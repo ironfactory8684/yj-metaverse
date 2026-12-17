@@ -145,11 +145,13 @@ export function libraryHall(n){
   label(stories[i][0],x,h+.08,z+.31,2.42,.29,junior?'#af5026':'#215c59')
   story(x,z,i)
  }
+ const seats=[]
  function desk(x,z,pc=false){
   block(x,z,3.45,1.86)
   box(x,.77,z,3.25,.105,1.05,birch)
   for(const s of [-1,1]){
    box(x+s*1.45,.37,z,.1,.76,.9,ink)
+   seats.push({x:x+s*.81,z:z+.87,yaw:-PI/2})
    box(x+s*.81,.45,z+.87,.52,.11,.54,accent)
    box(x+s*.81,.74,z+1.08,.5,.56,.09,accent)
    box(x+s*.81,.21,z+.87,.15,.42,.15,ink)
@@ -183,6 +185,7 @@ export function libraryHall(n){
   }
   for(let i=0;i<4;i++){
    const x=3+i*1.36,z=3.5+sin(i)*.56
+   seats.push({x,z,yaw:PI/2})
    form(round,x,.035,z,1.72,.05,1.72,playful[i])
    form(round,x,.24,z,.88,.44,.88,playful[(i+1)%4])
    form(round,x,.47,z,.91,.08,.91,birch);block(x,z,.79,.79)
@@ -236,9 +239,15 @@ export function libraryHall(n){
   c.fillStyle='#eaddc4';c.fillRect(-22,-13,44,22)
   c.fillStyle='#916a4b';for(const [x,z,w,d] of blocks)c.fillRect(x-w,z-d,2*w,2*d)
   c.fillStyle='#639976';c.beginPath();c.ellipse(5,-2.6,5,3.2,0,0,2*PI);c.fill()
-  c.fillStyle='white';c.textAlign='center';c.font='bold 2.4px sans-serif';c.fillText(n+'F',0,14)
+  c.textAlign='center';c.font='bold 1.95px sans-serif'
+  for(const [x,title] of [[-11,junior?'어린이자료실':'종합자료실'],[14,junior?'북카페':'디지털 코너']]){
+   c.fillStyle='#153345df';c.fillRect(x-6,-4,12,3)
+   c.fillStyle='white';c.fillText(title,x,-1.8)
+  }
+  c.fillStyle='#176898'
+  for(const seat of seats)c.fillRect(seat.x-.38,seat.z-.38,.76,.76)
   c.translate(h.x,h.z);c.rotate(yaw);c.fillStyle='#f04931';c.beginPath()
   c.moveTo(1.55,0);c.lineTo(-.94,-.88);c.lineTo(-.94,.88);c.fill();c.restore()
  }
- return {scene,free,nearest,mini,spots,video(){}}
+ return {scene,seats,free,nearest,mini,spots,video(){}}
 }

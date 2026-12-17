@@ -101,7 +101,7 @@ export function connect(state,onTicket,onLost,makeCar){
   }
   for(const [id,v] of people)if(!seen.has(id)){v.dispose();people.delete(id)}
  }
- return {now,draw,matches:()=>matches,occupied:p=>peers.some(v=>v.sitting&&v.room==='world'&&Math.hypot(p.x-v.x,p.z-v.z)<.45),myId:()=>myId,kick(pitch,kind){
+ return {now,draw,matches:()=>matches,occupied:p=>peers.some(v=>v.sitting&&v.room===state().room&&Math.hypot(p.x-v.x,p.z-v.z)<.45),myId:()=>myId,kick(pitch,kind){
   if(!ready)return false
   publish();send({type:'kick',pitch,kind});return true
  },motions:()=>motions,fleet:()=>fleet,queue(target){targetBike=target;if(!ready){pending=socket?.readyState<=1;return pending}publish();send({type:'queue',target:targetBike});return true},

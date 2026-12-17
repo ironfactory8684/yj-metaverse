@@ -55,6 +55,7 @@ const assert=require('node:assert/strict')
    assert.equal((await run(400))[0],i)
   }
   await snap('mobile')
+  await inspect(0,8,Math.PI/2)
   await p.click('#inside')
   await p.waitForSelector('body:not(.in-museum)')
   await p.goto('http://127.0.0.1:8092/?memorial&inside')

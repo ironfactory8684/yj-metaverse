@@ -1,3 +1,5 @@
+import {atDoor,floorPlan} from './map/interior.js'
+import {closestSeat} from './player/seats.js'
 import {balls,tentAt,campWalk,campLane} from './regions/play.js'
 import {pitchPoint,pitches,park as stadium} from './regions/football.js'
 import {connect,kickPhase} from './network/live.js'
@@ -138,17 +140,24 @@ import {entries,stops as railStops,cargoExterior,railway,journey,rideStep,railFr
 const cargoStation=cargoExterior(scene,data)
 const arex=stationModel(scene,data)
 import {church,churchViews} from './landmarks/church.js'
-const sanctuary=church(scene,car)
-const city=district(scene,car)
+// Parking lots are built in local coordinates. Cache their final world poses.
+const lotCars=[]
+function lotCar(color){
+ const o=car(color)
+ lotCars.push({o,lot:true})
+ return o
+}
+const sanctuary=church(scene,lotCar)
+const city=district(scene,lotCar)
 const net=network(data.roads),places=locations(net)
 gradeAirport(net.edges)
-const platforms=bridges(scene,net.edges,car)
+const platforms=bridges(scene,net.edges,lotCar)
 seaBridges(scene,net)
 const projectRoad=roadSurface(net.edges)
 const terrain=scenery(scene,data,net),signs=roadSigns(scene)
 
 import {buildSouth} from './regions/south-scene.js'
-buildSouth(scene,data,car)
+buildSouth(scene,data,lotCar)
 import {harbor,makeSea,street} from './regions/harbor.js'
 import {parks,jinViews,railViews} from './regions/parks.js'
 // Load the west coast only on approach, independently of airport startup.
@@ -163,8 +172,9 @@ function westViews(x,z){
 }
 import {section,track,shorePoint} from './transport/rail.js'
 const coast=parks(scene)
-const sea=makeSea(),port=harbor(scene,car)
+const sea=makeSea(),port=harbor(scene,lotCar)
 scene.add(sea)
+for(const t of lotCars)t.position=t.o.getWorldPosition(new V())
 const player=car(0xe12217,true),driver={path:[],target:null}
 const animatePerson=avatar(scene),parkedCar=car(0xe12217,true)
 let portrait=false
@@ -179,7 +189,7 @@ function beginTransfer(entering){
   if(entering){
    const road=parkedRoad
    jump(road,true)
-   player.position.copy(parkedCar.position);player.rotation.copy(parkedCar.rotation)
+   if(!road.lot){player.position.copy(parkedCar.position);player.rotation.copy(parkedCar.rotation)}
    announce('자동차 탑승 · C 하차')
   }
   cameraReturn={position:cam.position.clone(),rotation:cam.quaternion.clone(),time:0}
@@ -191,7 +201,7 @@ function parkCar(road){
 }
 let panorama=0,look=0,dragX=null,dragY=0,tilt=0
 let speed=0,heading=0,paused=false,notice='',noticeTime=0,clock=0,travel=0
-const keys={},traffic=Array.from({length:10},(_,i)=>({o:car([0xe6e6e1,0x233449,0xf5ab30,0x637885][i%4]),v:9+i%4*2}))
+const keys={},traffic=Array.from({length:26},(_,i)=>({o:car([0xe6e6e1,0x233449,0xf5ab30,0x637885][i%4]),v:9+i%4*2}))
 function announce(s){notice=s;noticeTime=2.5}
 import {railPoint,railCoords,rideAt,total,leg,angle,walkable,floorAt} from './player/walking.js'
 const walkIsland=walkable(data)
@@ -202,11 +212,11 @@ const pad=controls(onFoot)
 const drawBalls=balls(scene)
 const lantern=new T.PointLight(0xffcb79,5,4,1.7)
 lantern.visible=false;scene.add(lantern)
-let fieldHud,chair=null,lastTouch=-Infinity
+let seatOrigin=null,fieldHud,chair=null,lastTouch=-Infinity
 let live,waiting=false,ticket=null,sitting=false,vault=null,fastWalk=false,lastTap=-Infinity
 let mode='walk',rideDistance=0,pitch=0
 function setFoot({x,z},yaw){
- chair=null;sitting=false;vault=null;walkVelocity=0;fastWalk=false
+ seatOrigin=null;chair=null;sitting=false;vault=null;walkVelocity=0;fastWalk=false
  mode='walk';speed=0;pitch=0;heading=yaw
  driver.pose={x,z,yaw}
  player.position.set(x,floorAt(x,z),z)
@@ -220,7 +230,7 @@ function jump(p,carMode=false){
  clearBooking();chair=null;sitting=false;vault=null;fastWalk=false;mode='car';pitch=0
  Object.assign(driver,{e:p.e,s:p.s,path:[],target:null})
  driver.pose=null;panorama=0;speed=0;heading=driver.e.angle;noticeTime=0
- for(const t of traffic)t.e=null
+ for(const t of traffic){t.e=null;t.retry=0}
  const {x,z}=point(driver);terrain(x,z);place(player,driver);paused=false
  if(!carMode&&!p.e.crossing&&!p.arrival&&!p.site?.key.startsWith("t")){
   if(p.shore){const [x,,z,a,elevation]=p.shore.spawn;setFoot({x,z},a);pitch=elevation??0}
@@ -331,17 +341,22 @@ function interact(){
  }
 }
 function nearbyCar(){
- if(mode!=='walk'||indoor||panorama||accessMotion)return null
+ if(mode!=='walk'||sitting||indoor||panorama||accessMotion)return null
  let best=null,limit=platformWalk?5.15:3.85
- for(const t of [parkedRoad&&{o:parkedCar},...traffic]){
-  if(!t||t.o!==parkedCar&&(!t.e||!t.o.visible))continue
-  const d=t.o.position.distanceTo(player.position)
-  if(d<=limit&&Math.abs(t.o.position.y-player.position.y)<.85){best=t;limit=d}
+ for(const t of [parkedRoad&&{o:parkedCar},...traffic,...lotCars]){
+  if(!t||t.o!==parkedCar&&((!t.e&&!t.lot)||!t.o.visible||!t.o.parent.visible))continue
+  const pos=t.position??t.o.position,d=pos.distanceTo(player.position)
+  if(d<=limit&&Math.abs(pos.y-player.position.y)<.85){best=t;limit=d}
  }
  return best
 }
 const probe=new V()
 function blockedByCar(x,z,y){
+ for(const t of lotCars){
+  if(!t.o.visible||!t.o.parent.visible||t.position.distanceToSquared(probe.set(x,y,z))>10)continue
+  t.o.worldToLocal(probe)
+  if(Math.abs(probe.x)<1.25&&Math.abs(probe.z)<2.56&&Math.abs(probe.y)<1)return true
+ }
  for(const o of [parkedRoad&&parkedCar,...traffic.map(t=>t.o)]){
   if(!o||!o.visible||o.position.distanceToSquared(probe.set(x,y,z))>10)continue
   o.worldToLocal(probe)
@@ -356,9 +371,16 @@ function switchMode(){
   const t=nearbyCar()
   if(!t)return
   if(t.o!==parkedCar){
-   t.o.visible=false
+   t.o.visible=false;pad.reset()
    for(const car of [parkedCar,player])car.userData.paint.color.copy(t.o.userData.paint.color)
-   parkCar(t)
+   if(t.lot){
+    const {x,y,z}=t.position
+    const road=net.nearest(x,z,e=>y>5?!!e.platform:!e.bridge&&!e.platform)
+    parkCar(road)
+    parkedRoad.lot=true
+    parkedCar.position.copy(t.position)
+    t.o.getWorldQuaternion(parkedCar.quaternion)
+   }else{parkCar(t);t.e=null}
   }
   beginTransfer(true)
  }
@@ -438,7 +460,7 @@ function enterGallery(site,build,floor){
  if(!halls.has(key))halls.set(key,build(floor))
  pad.reset()
  const outdoor=indoor?.outdoor??{mode,heading,pitch}
- indoor={site,hall:halls.get(key),floor,x:site===library?0:1.9,y:0,z:8.15,outdoor}
+ indoor={site,hall:halls.get(key),floor,x:0,y:0,z:8.15,outdoor}
  mode='walk';heading=-PI/2;pitch=.025;speed=walkVelocity=panorama=0;paused=false
  cameraReturn=null;taxiOverview=null;portrait=false;look=tilt=0
  document.body.classList.remove('viewing')
@@ -457,7 +479,7 @@ function enterMuseum(){
 }
 function climb(dir){
  const h=indoor
- if(!inGallery()||h.stair||paused)return
+ if(!inGallery()||h.stair||paused||seatOrigin)return
  if(h.site===library){
   if(!h.reading&&h.floor+dir>=1&&h.floor+dir<=2)enterLibrary(h.floor+dir)
   return
@@ -505,12 +527,12 @@ function museumHud(){
  readButton.hidden=h.stair||(!near&&!h.zoom&&!h.reading)
  readButton.textContent=h.reading||h.zoom?'닫기 Q':near?.kind==='zoom'?'망원경 Q':'해설 Q'
  if(readingRoom){
-  $('help').textContent='W/S 걷기　 A/D 회전　 Q 책 읽기　 F/G 층 이동　 E 나가기'
+  $('help').textContent='W/S 걷기　 A/D 회전　 Q 책 읽기　 F/G 층 이동　 출구에서 E'
   readButton.textContent=h.reading?'책 덮기 Q':'책 읽기 Q'
   if(!busy&&!paused)$('msg').textContent=''
   if(near&&!busy)$('goal').textContent='《'+near.title+'》'
  }
- h.hall.mini($('map'),h,heading)
+
 }
 function nearbyTerminal(){
  return sites.slice(0,2).find(s=>Math.hypot(player.position.x-s.x,player.position.z-s.z)<320)
@@ -520,7 +542,7 @@ railButton.id='arex';railButton.textContent='공항철도 타는 곳 T';$('actio
 let railwayHall
 function byRail(){
  if(panorama||paused||waiting||accessMotion||mode==='ride'||vault||sitting)return -1
- if(indoor)return sites.slice(0,2).includes(indoor.site)?sites.indexOf(indoor.site)+3:-1
+ if(indoor)return atDoor(indoor)&&sites.slice(0,2).includes(indoor.site)?sites.indexOf(indoor.site)+3:-1
  const {x,z}=player.position
  if(Math.hypot(x-2144,z+2448)<74)return 0
  for(const i of [1,2])if(Math.hypot(x-entries[i].x,z-entries[i].z)<78)return i
@@ -538,6 +560,7 @@ function enterRail(n){
  cam.fov=74;cam.updateProjectionMatrix()
 }
 function exitStation(){
+ if(!atDoor(indoor)||sitting)return
  const n=indoor.n
  if(indoor.aboard)return
  const p=places.find(p=>n<3?p.label===railStops[n][0]:p.arrival&&p.label.includes((n-2)+'터미널'))
@@ -546,7 +569,7 @@ function exitStation(){
 }
 function railAction(dir){
  const h=indoor
- if(!h?.hall.updateRail||paused)return
+ if(!h?.hall.updateRail||paused||sitting)return
  if(h.aboard){
   if(h.travel||h.dwell<.7){h.request=!h.request;return}
   if(h.open<.75)return
@@ -580,6 +603,7 @@ function moveTrain(h,dt,gas){
   h.hall.updateRail(h,dt,cam,heading,pitch,{...walkPose(),angle:0},0)
   return
  }
+ if(!h.aboard&&x< -11.4&&x<h.x&&atDoor(h))return exitStation()
  if(railFree(h,x,h.z))h.x=x
  if(railFree(h,h.x,z))h.z=z
  speed=dt?Math.hypot(h.x-ox,h.z-oz)/dt:0
@@ -613,21 +637,23 @@ for(const label of ['영종','운서','화물청사','공항 T1','공항 T2']){
 }
 $('hud').append(routeStrip)
 function enterHall(site,floor){
+ pad.reset()
  const key=site.key+floor
  if(!halls.has(key))halls.set(key,terminalHall(Number(site.key[1]),floor))
  const hall=halls.get(key)
  hall.person??=avatar(hall.scene)
  const outdoor=indoor?.outdoor??{mode,heading,pitch}
- indoor={site,floor,hall,outdoor,x:indoor?0:2.5,z:indoor?10:hall.depth-4}
+ indoor={site,floor,hall,outdoor,x:hall.doors[6],z:hall.depth-2.5}
  heading=-PI/2;pitch=.06;panorama=0;paused=false;mode='walk';speed=0;taxiOverview=null
  cam.fov=72;cam.updateProjectionMatrix()
  document.body.classList.remove('viewing')
 }
 function leaveHall(){
  if(!indoor)return
+ pad.reset();seatOrigin=null;sitting=false
  if(indoor.site===library){
   indoor.outdoor.heading=PI/2-library.r;indoor.outdoor.pitch=0
-  setFoot({x:library.x+24*sin(library.r),z:library.z+24*cos(library.r)},indoor.outdoor.heading)
+  setFoot({x:library.x+26*sin(library.r),z:library.z+26*cos(library.r)},indoor.outdoor.heading)
  }
  if(indoor.site===historySite&&indoor.outdoor.mode==='walk'){
   const yard=indoor.yard
@@ -647,7 +673,12 @@ function leaveHall(){
 function toggleHall(){
  if(indoor?.hall.updateRail)return railKey('e')
  if(accessMotion)return
- if(indoor)return leaveHall()
+ if(indoor){
+  if(!canLeave()||sitting)return
+  indoor.yard=isYard()
+  return leaveHall()
+ }
+ if(sitting)return
  if(nearLibrary())return enterLibrary()
  if(nearHistory())return enterHistory()
  if(nearMuseum())return enterMuseum()
@@ -661,7 +692,7 @@ function walkHall(dt,gas){
  if(h.hall.updateRail)return moveTrain(h,dt,gas)
  if(inGallery()){
   const turn=Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft))
-  const next=museumWalk(h,dt,h.zoom?0:gas*((keys.shift||fastWalk||pad.power>.78)?4.8:2.35),turn,heading,pitch,cam,clock,pad.angle,pad.air)
+  const next=museumWalk(h,dt,h.zoom?0:gas*((keys.shift||fastWalk||pad.power>.78)?4.8:2.35),turn,heading,pitch,cam,clock,pad.angle,seatOrigin?-.44:pad.gesture==='sit'?-.86:pad.air)
   heading=next.yaw;pitch=next.pitch;speed=next.speed
   if(h.site===historySite&&h.floor===3&&!h.reading&&Math.abs(h.x)<1.7&&h.z>8.62&&gas*sin(heading+pad.angle)>0){
    h.exit=true;h.yard=true
@@ -673,6 +704,7 @@ function walkHall(dt,gas){
  const step=gas*dt*((keys.shift||fastWalk||pad.power>.78)?6:2.85)
  const x=h.x+step*cos(heading+pad.angle),z=h.z+step*sin(heading+pad.angle)
  const prevX=h.x,prevZ=h.z
+ if(z>h.hall.depth-1.3&&z>h.z&&canLeave())return leaveHall()
  if(h.hall.free(x,h.z))h.x=x
  if(h.hall.free(h.x,z))h.z=z
  speed=dt?Math.hypot(h.x-prevX,h.z-prevZ)/dt:0
@@ -690,14 +722,14 @@ function hallHud(){
  $('place').textContent='제'+site.key[1]+'여객터미널 · '+(floor===3?'3F 출발':'1F 도착')
  $('lap').textContent='PUBLIC HALL'
  $('goal').textContent=Math.abs(x)<10?'중앙 안내데스크':floor===3?'체크인 카운터':'입국장 · 만남의 장소'
- $('help').textContent='W/S 걷기　 A/D 회전　 드래그 둘러보기　 F 층 이동　 Esc 밖으로'
+ $('help').textContent='W/S 걷기　 A/D 회전　 드래그 둘러보기　 F 층 이동　 출구에서 E'
  $('speed').textContent=Math.round(speed*3.6)
  $('time').textContent='일반구역'
  $('msg').textContent=paused?'일시정지 · P':''
  $('w').textContent='걷기';$('s').textContent='뒤로'
  insideButton.textContent='밖으로 E'
  liftButton.textContent=floor===3?'1F 도착장 F':'3F 출발장 F'
- hall.mini($('map'),x,z,heading)
+
 }
 if(railStart>=0)enterRail(railStart)
 if(start===library.label&&query.has('inside'))enterLibrary(query.get('floor')==='2'?2:1)
@@ -741,6 +773,7 @@ const shoreButton=document.createElement('button')
 shoreButton.hidden=true;shoreButton.id='shoreAction'
 $('actions').append(shoreButton)
 function shoreAction(){
+ if(seatOrigin)return
  if(mode!=='walk'||indoor||waiting||panorama||vault||accessMotion)return
  const q=shorePoint(player.position.x,player.position.z)
  if(!q||q.b<8.6)return
@@ -801,10 +834,35 @@ function sitInCamp(){
 }
 const tentButton=recreationButton('useTent','텐트 들어가기 E',useTent)
 const chairButton=recreationButton('campChair','의자에 앉기 F',sitInCamp)
-document.querySelector('[data-pose="sit"]').onclick=()=>{
- if(!chairButton.hidden)sitInCamp()
- else pad.act('sit')
+function isYard(){return indoor?.site===historySite&&indoor.floor===3}
+function canLeave(){return atDoor(indoor,isYard())}
+function toggleMap(){
+ if(!indoor)return map.toggle()
+ document.body.classList.toggle('map-large')
 }
+$('map').onclick=$('openMap').onclick=toggleMap
+function seatNearby(){
+ if(!onFoot()||pad.air||platformWalk&&!indoor||nearTent()?.inside)return
+ return closestSeat(indoor,indoor??player.position,live.occupied)
+}
+function useSeat(){
+ if(seatOrigin){
+  const p=seatOrigin
+  if(indoor){indoor.x=p.x;indoor.z=p.z;heading=p.yaw}
+  else setFoot(p,p.yaw)
+  sitting=false;seatOrigin=null
+  return
+ }
+ const s=seatNearby()
+ if(!s)return
+ const {x,z}=indoor??player.position
+ const origin={x,z,yaw:heading}
+ pad.reset();portrait=false;speed=0
+ if(indoor){indoor.x=s.x;indoor.z=s.z;heading=s.yaw;pitch=0}
+ else{setFoot(s,s.yaw);player.position.y+=s.height}
+ seatOrigin=origin;sitting=true
+}
+const seatButton=recreationButton('seat','의자에 앉기 X',useSeat)
 function onFoot(){
  return mode==='walk'&&!panorama&&!waiting&&!accessMotion&&!vault&&!sitting&&!paused&&!indoor?.reading&&!indoor?.zoom&&!indoor?.stair&&$('atlas').hidden
 }
@@ -818,13 +876,14 @@ function key(k,b){
  }
  if(accessMotion&&b)return
  if(b&&!keys[k]){
-  if(k==='m'||k==='escape'&&!$('atlas').hidden)map.toggle()
+  if(k==='m'||k==='escape'&&(!$('atlas').hidden||document.body.classList.contains('map-large')))toggleMap()
+  else if(k==='x'&&!seatButton.hidden)useSeat()
+  else if(seatOrigin&&['f','g','e','escape','t','c'].includes(k))useSeat()
   else if(!$('atlas').hidden)return
   else if(indoor?.hall.updateRail&&['e','f','g','escape'].includes(k))railKey(k)
   else if(k==='t'&&byRail()>=0)enterRail(byRail())
   else if(k===' '&&mode==='walk')pad.jump()
-  else if(k==='2'&&!chairButton.hidden)sitInCamp()
-  else if(onFoot()&&!inGallery()&&['1','2','3'].includes(k))pad.act(['','wave','sit','dance'][k])
+  else if(onFoot()&&(!inGallery()||k==='2')&&['1','2','3'].includes(k))pad.act(['','wave','sit','dance'][k])
   else if(k==='e'&&fieldHud?.near&&!indoor)shoot('pass')
   else if(k==='f'&&fieldHud?.near&&!indoor)shoot('shoot')
   else if((k==='f'||k==='e'&&chair)&&!chairButton.hidden)sitInCamp()
@@ -835,7 +894,7 @@ function key(k,b){
   else if(inGallery()&&k==='q')inspectExhibit()
   else if(inGallery()&&k==='g')climb(-1)
   else if(k==='e'&&(indoor||nearbyTerminal()||nearMuseum()||nearHistory()||nearLibrary()))toggleHall()
-  else if(indoor&&k==='escape')leaveHall()
+  else if(indoor&&k==='escape')toggleHall()
   else if(indoor&&k==='f')liftButton.click()
   else if(indoor&&['c','r','v'].includes(k))return
   else if(k==='v'&&mode!=='ride')cycle()
@@ -982,6 +1041,7 @@ function explore(dt,gas){
 function tick(dt){
  clock+=dt;noticeTime-=dt
  const keyboard=Number(keys.w||keys.arrowup||false)-Number(keys.s||keys.arrowdown||false)
+ if(seatOrigin&&!indoor?.reading&&(keyboard||keys.a||keys.d||keys.arrowleft||keys.arrowright))useSeat()
  pad.step(dt,pad.power||keyboard)
  const gas=panorama?0:pad.power||keyboard
  if(accessMotion){
@@ -1035,14 +1095,18 @@ function tick(dt){
  terrain(center.x,center.z);signs(driver.e)
  for(const [i,t] of traffic.entries()){
   if(!t.e||distance(t.o.position,player.position)>530){
-   const a=rand()*tau,r=80+rand()*360
+   if(t.retry>clock)continue
+   const a=rand()*tau,r=i<10?15+rand()*85:80+rand()*360
    Object.assign(t,net.nearest(x+cos(a)*r,z+sin(a)*r,e=>e.width>=7))
-   if(distance(point(t),player.position)<50){t.e=driver.e;t.s=driver.s;move(t,80+i*28)}
+   if(distance(point(t),player.position)<(i<10?9:50)){t.e=driver.e;t.s=driver.s;move(t,80+i*28)}
   }
   const gap=t.o.position.distanceTo(player.position)
   const yieldToWalker=mode==='walk'&&!view&&gap<6
-  if(!yieldToWalker)move(t,t.v*dt)
+  if(!yieldToWalker&&i>=4)move(t,t.v*dt)
   place(t.o,t)
+  if(i<4&&((parkedRoad&&parkedCar.position.distanceTo(t.o.position)<6)||traffic.slice(0,i).some(a=>a.o.position.distanceTo(t.o.position)<6))){
+   t.o.visible=false;t.e=null;t.retry=clock+2;continue
+  }
   t.o.visible=!campLane(t.o.position)&&(mode==='walk'||distance(t.o.position,player.position)>5)
 
  }
@@ -1113,11 +1177,13 @@ function walkPose(){
  return {kick:live?kickPhase(live.matches(),live.myId(),live.now()):0,air:pad.air,gesture:pad.gesture,phase:pad.phase,reverse:walkVelocity<0,resting:rest,seat:rest?1:0,seatIndex:ticket?.seat}
 }
 function hud(){
+ seatButton.hidden=!seatOrigin&&!seatNearby()
+ seatButton.textContent=seatOrigin?'일어나기 X':'의자에 앉기 X'
  document.body.classList.toggle('playing-ball',!!fieldHud&&!indoor&&mode==='walk'&&!panorama)
  const tent=nearTent()
- tentButton.hidden=!tent||!!chair||(!tent.inside&&!tent.entry)
+ tentButton.hidden=!!seatOrigin||!tent||!!chair||(!tent.inside&&!tent.entry)
  tentButton.textContent=tent?.inside?'텐트 나가기 E':'텐트 들어가기 E'
- chairButton.hidden=!tent||tent.inside||(!chair&&tent.chair.d>2.3)
+ chairButton.hidden=!!seatOrigin||!tent||tent.inside||(!chair&&tent.chair.d>2.3)
  chairButton.textContent=chair?'일어나기 F':'의자에 앉기 F'
  passButton.hidden=shotButton.hidden=!fieldHud?.near||!onFoot()||!!indoor
  const atStadium=onFoot()&&!indoor&&Math.hypot(player.position.x-stadium.x,player.position.z-stadium.z)<130
@@ -1135,9 +1201,19 @@ function hud(){
  downButton.hidden=readButton.hidden=true
  const historyDoor=nearHistory(),libraryEntry=nearLibrary()
  if(historyDoor)jinWalk.hidden=true
- insideButton.hidden=!indoor&&!nearbyTerminal()&&!nearMuseum()&&!historyDoor&&!libraryEntry
+ insideButton.hidden=sitting||!indoor&&!nearbyTerminal()&&!nearMuseum()&&!historyDoor&&!libraryEntry
  liftButton.hidden=!indoor
- if(indoor)return hallHud()
+ document.body.classList.toggle('indoors',!!indoor)
+ $('openMap').textContent=!indoor?'전체 지도　M':document.body.classList.contains('map-large')?'지도 닫기 M':'실내 지도 M'
+ if(indoor){
+  hallHud()
+  if(indoor.hall.updateRail)downButton.hidden=!canLeave()
+  else insideButton.hidden=!canLeave()
+  if(seatOrigin)insideButton.hidden=liftButton.hidden=downButton.hidden=railButton.hidden=true
+  floorPlan(indoor,heading,isYard()?'yard':indoor.site===library?'library':indoor.site===museum?'museum':'')
+  return
+ }
+ document.body.classList.remove('map-large')
  insideButton.textContent=libraryEntry?'도서관 입장 E':historyDoor?'영종역사관 입장 E':nearMuseum()?'기념관 입장 E':'터미널 입장 E'
  const pos=driver.pose??point(driver)
  const nearby=places.reduce((a,b)=>distance(pos,point(a))<distance(pos,point(b))?a:b)

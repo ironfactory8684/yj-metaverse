@@ -10,6 +10,7 @@ const assert=require('node:assert/strict')
   await p.route('**/game.js*',async route=>{
    const response=await route.fetch()
    await route.fulfill({response,body:(await response.text()).replace('frame(last)','tick(0);hud()')+`
+   window.atExit=()=>{indoor.x=-11;indoor.z=5.55;window.advance()}
    window.faceDoor=()=>{heading=Math.atan2((indoor.aboard?-1:0)-indoor.z,5*Math.round(indoor.x/5)-indoor.x)}
    window.advance=(seconds=0)=>{
     for(let i=0;i<seconds*10;i++)tick(.1)
@@ -30,6 +31,8 @@ const assert=require('node:assert/strict')
     console.log(state)
     assert.deepEqual(state.slice(0,2),[i,false])
     await shot('platform'+i+'-'+dir)
+    assert.equal(await p.isVisible('#descend'),false)
+    await p.evaluate(()=>window.atExit())
     const out=await tap('#descend')
     if(i>=3)assert.equal(out[3],'t'+(i-2))
     await shot('exit'+i+'-'+dir)

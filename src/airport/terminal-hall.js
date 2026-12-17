@@ -72,9 +72,11 @@ export function terminalHall(number,floor){
   box(x,.48,z,.53,.96,.53,metal,0,cylinder)
   if(depart)for(const s of [-1,1])box(x+s*1.4,h-2.1,z,.32,5,.32,ice,-s*.59)
  }
+ const seats=[],doors=[]
  function bench(x,z){
   block(x,z,5,1.45)
   for(let i=-2;i<=2;i++){
+   for(const side of [-1,1])seats.push({x:x+i,z:z+side*.35,yaw:side*Math.PI/2})
    box(x+i,.46,z,.96,.16,1.32,metal)
    box(x+i,.8,z,.94,.8,.13,ink)
    box(x+i,.24,z,.12,.5,1,ink)
@@ -116,6 +118,7 @@ export function terminalHall(number,floor){
    for(const z of [-9,0,9])bench(x,z)
    if(j%2===0)planter(x,15)
   }
+  doors.push(x)
   const exit=j+1
   box(x,1.68,depth-.45,4.7,3.4,.25,0x577b91)
   box(x,1.65,depth-.65,.09,3.3,.1,ice)
@@ -205,15 +208,5 @@ export function terminalHall(number,floor){
  function free(x,z){
   return Math.abs(x)<half-.65&&Math.abs(z)<depth-1.2&&!barriers.some(([u,v,w,d])=>Math.abs(u-x)<w&&Math.abs(v-z)<d)
  }
- function mini(canvas,x,z,a){
-  const c=canvas.getContext('2d')
-  c.save();c.fillStyle='#18334a';c.fillRect(0,0,300,300);c.translate(150,150);c.scale(3,3);c.translate(-x,-z)
-  c.fillStyle='#c9dbe0';c.fillRect(-half,-depth,2*half,2*depth)
-  c.fillStyle='#55748c'
-  for(const [u,v,w,d] of barriers)c.fillRect(u-w,v-d,2*w,2*d)
-  c.fillStyle='#eaa63a'
-  for(const s of [-1,1])c.fillRect(8*s-2,4,4,4)
-  c.translate(x,z);c.rotate(a);c.fillStyle='#eb5033';c.beginPath();c.moveTo(4,0);c.lineTo(-3,-2.6);c.lineTo(-3,2.6);c.fill();c.restore()
- }
- return {scene,free,mini,depth}
+ return {scene,free,depth,half,barriers,doors,seats}
 }

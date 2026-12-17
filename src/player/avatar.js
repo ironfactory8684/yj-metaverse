@@ -141,19 +141,12 @@ export function avatar(scene){
   aim(knee,foot,ankle.clone().sub(position(knee)),weight)
   aim(foot,bones[side+'ToeBase'],forward.setY(-.32),weight)
  }
- const stool=new T.Group()
- const seatGeo=new T.BoxGeometry(),seatMat=new T.MeshStandardMaterial({color:0x90613b})
- for(const [x,y,z,w,h,d] of [[0,.42,0,.54,.08,.46],[-.21,.2,0,.07,.4,.4],[.21,.2,0,.07,.4,.4]]){
-  const part=new T.Mesh(seatGeo,seatMat)
-  part.position.set(x,y,z);part.scale.set(w,h,d);stool.add(part)
- }
- root.add(stool)
  let move=0,run=0,cycle=0,pedal=0
  const update=(p,yaw,speed,mode,dt,visible,pose={})=>{
   root.visible=visible
   if(!visible)return
   const ride=mode==='ride',seat=ride?1:pose.seat||0
-  stool.visible=pose.gesture==='sit'
+  const ground=pose.gesture==='sit'
   shadow.visible=!ride&&seat<.15
   root.position.copy(p);root.rotation.y=Math.PI/2-yaw
   if(ride)root.translateZ(pose.seatIndex>=2?-.66:.66).translateX(pose.seatIndex%2?-.38:.38)
@@ -176,7 +169,7 @@ export function avatar(scene){
   }
   const foot=Math.min(position(bones.LeftFoot).y,position(bones.RightFoot).y)
   const correction=T.MathUtils.clamp(p.y+.087-foot,-.06,.09)
-  skin.position.y=correction*(1-run*.85)*(1-seat)+(p.y+(ride?1.17:.525)-position(bones.Hips).y)*seat
+  skin.position.y=correction*(1-run*.85)*(1-seat)+(p.y+(ride?1.17:ground?.14:.525)-position(bones.Hips).y)*seat
   if(seat||pose.bend||pose.grip){
    if(pose.twist){
     bones.Spine1.rotateY(.32*pose.twist)
@@ -190,8 +183,8 @@ export function avatar(scene){
     const i=s==='Left'?1:-1,k=ride?i*Math.sin(pedal):0
     const thigh=bones[s+'UpLeg'],knee=bones[s+'Leg'],foot=bones[s+'Foot']
     const fold=pose[s]??seat
-    aim(thigh,knee,world(.07*i,-.14+.35*k,1),fold)
-    aim(knee,foot,world(0,-1,.58+(ride?.36*i*Math.cos(pedal):0)),fold)
+    aim(thigh,knee,ground?world(.46*i,.55,1):world(.07*i,-.14+.35*k,1),fold)
+    aim(knee,foot,ground?world(-.19*i,-.6,1):world(0,-1,.58+(ride?.36*i*Math.cos(pedal):0)),fold)
     aim(foot,bones[s+'ToeBase'],world(0,-.23,1),fold)
     if(pose.resting){
      aim(bones[s+'Arm'],bones[s+'ForeArm'],world(i*.16,-1,.21),1)
@@ -230,6 +223,6 @@ export function avatar(scene){
   root.userData.action=pose.action|| (ride?'pedal':move<.1?'idle':run>.5?'run':'walk')
  }
  update.root=root
- update.dispose=()=>{seatGeo.dispose();seatMat.dispose();shadow.geometry.dispose();shadow.material.dispose();mixer.stopAllAction();mixer.uncacheRoot(skin);root.removeFromParent()}
+ update.dispose=()=>{shadow.geometry.dispose();shadow.material.dispose();mixer.stopAllAction();mixer.uncacheRoot(skin);root.removeFromParent()}
  return update
 }
