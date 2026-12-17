@@ -1,3 +1,4 @@
+import {stationFloor} from './yeongjong-station.js'
 import {shorePoint} from './rail.js'
 import {jinHill,jinFloor,jinBlocked} from './jin-layout.js'
 import {relief,village} from './south.js'
@@ -12,6 +13,7 @@ export function railCoords(x,z){
 }
 export const hill=jinHill
 export function floorAt(x,z,previous){
+ if(Math.abs(x-2144)<130&&Math.abs(z+2448)<130)return stationFloor(x,z)
  if(z>5200&&x< -4800)return relief(x,z)
  if(abs(x-2932)<55&&abs(z-1640)<40)return deckHeight(x,z)
  const u=x-7102,v=z-23

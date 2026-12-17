@@ -88,7 +88,8 @@ export function historyHall(n){
  }
  const map=new T.CanvasTexture(tile)
  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(34,27);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
- box(0,-.08,-1.25,28,.16,22,0xa5a29e,0,cube,new T.MeshPhongMaterial({map,specular:0x716456,shininess:34}))
+ const floorMat=new T.MeshPhongMaterial({map,specular:0x716456,shininess:34})
+ box(0,-.08,-1.25,28,.16,22,0xa5a29e,0,cube,floorMat)
  box(0,4.19,-1.25,28,.2,22,0x6c655e)
  box(0,4.05,6.8,28,.14,5.6,chalk)
  for(const s of [-1,1])wall(13.9*s,-1.25,.2,22)
@@ -116,7 +117,7 @@ export function historyHall(n){
   box(s*2.1,1.56,9.35,4.1,3.1,.12,0x547581)
   box(s*1.8,1.55,9.19,.1,3.1,.16,iron)
  }
- label(0,3.26,9.09,3.8,.48,n===1?'출구    EXIT':'영종진  /  바다 전망',blue,ivory,PI)
+ label(0,3.26,9.09,3.8,.48,n===1?'출구    EXIT':n===3?'야외전시장   ↑':'영종진  /  바다 전망',blue,ivory,PI)
  box(10.5,1.58,4.26,2.3,3.16,.14,0x83898f)
  box(10.5,1.54,4.35,.034,3,.02,iron)
  label(10.5,2.93,4.36,1.6,.37,'↕    '+n+'F')
@@ -148,9 +149,9 @@ export function historyHall(n){
   box(x,y+.2*h,z+.425*h,.35*h,.4*h,.03,iron)
  }
  if(n===1){
-  wall(-7.6,-3.95,.2,15.9)
-  wall(-11.5,6,.15,3.8);wall(-7.7,5.4,.18,2.8)
-  label(-10,2.7,6.91,2.82,.52,'키즈룸',blue)
+  wall(-7.6,-5,.2,13.9)
+  wall(-11.5,5.47,.15,2.93);wall(-7.7,5.4,.18,2.8)
+  label(-9.7,2.7,4.22,2.82,.52,'키즈룸',blue)
   label(-5.9,3,4.26,3.3,.51,'어린이 선사시대 체험마을',blue)
   panorama(-5.8,1.86,-3.7,3.5,2.9,'선사시대 체험마을')
   wall(-5.8,-3.86,3.6,.2)
@@ -158,7 +159,6 @@ export function historyHall(n){
   for(let i=0;i<3;i++)box(-6.75+i,.21,-1,.8,.42,.8,[0x56809c,0xe69c46,0x799d72][i],0,pole)
   block(-5.75,-1,2.8,.8)
   spot(-5.8,1,'어린이 선사시대 체험마을','체험','마을을 그려 보세요','물과 먹을거리를 구하고 바람을 피할 곳을 찾아보세요. 바닷가 가까이에 움집을 짓는다면 어디에 출입구를 내고 싶나요?',2.65)
-  label(-10.65,2.8,4.26,3.1,.52,'교육실  ←',blue)
   panorama(-10.7,2,-12,4.4,2.45,'영종역사관   교육실')
   for(const x of [-12,-9.25])for(const z of [-8,-5,-2,1]){
    box(x,.77,z,1.92,.09,.8,chalk)
@@ -183,7 +183,7 @@ export function historyHall(n){
   box(6,1.9,-8,1,1,1,0xb58a53,0,roof)
   for(let i=0;i<24;i++){
    const a=i*PI/12
-   box(6+sin(a)*1.13,1.88,-8+cos(a)*1.13,.065,3.3,.07,wood,a+PI/2,pole,solid,.76)
+   box(6+sin(a)*1.13,1.88,-8+cos(a)*1.13,.065,3.3,.07,wood,a+PI/2,pole,solid,-.76)
   }
   box(6,.52,-8,4.32,.7,4.32,wood,0,pole)
   box(6,.75,-5.89,.96,1.13,.53,0x31241c)
@@ -253,8 +253,77 @@ export function historyHall(n){
   box(7,1.58,-6.17,.39,.39,.1,0x275254,0,ball)
   spot(7,-5.98,'여행자의 시선','기획전','한 장의 사진','기록을 상징하는 사진기 모형입니다. 전시실을 천천히 돌며 한 장면만 남긴다면 어느 방향을 고를지 찾아보세요.')
  }
+ // Classroom doorway opens into the children's area. The alcove in the
+ // lobby is separate so its visitors can return to the exit directly.
+ if(n===1){
+  box(-10.65,3.46,-4.1,6.12,.14,15.8,chalk)
+  for(const x of [-12,-9.35]){
+   for(const z of [-10,-6,-2,2])box(x,3.37,z,1.51,.045,.84,0xf5fcff,0,cube,luminous)
+   box(x,1.33,-11.9,1.6,.78,.12,wood)
+  }
+  for(let i=0;i<24;i++)box(-13.7,.49,-11.64+i*.66,.13,.98,.63,0xb78355)
+  box(-7.56,2.89,2.94,.29,.78,2.05,iron)
+  label(-7.39,2.89,2.94,1.85,.44,'교육실',blue,ivory,PI/2)
+  spot(-10.5,2.64,'교육실','교육','역사 수업이 열리는 곳','전시를 돌아본 뒤 함께 이야기를 나누는 공간입니다. 가장 기억에 남은 유물을 하나 골라 모양과 쓰임새를 설명해 보세요.',2.35)
+  box(-9.77,.04,5.56,3.24,.06,2.66,0xe2b27b)
+  for(let i=0;i<4;i++)box(-10.7+i*.62,.28,5.11,.5,.55,.5,[gold,0x77999c,wood,chalk][i])
+  block(-9.73,5.11,2.42,.5)
+  spot(-9.55,6.22,'키즈룸','편의시설','로비 옆 휴식 공간','어린이와 함께 온 가족을 위한 휴식 공간입니다. 교육실은 옆 체험마을 안쪽에 있습니다.',1.95)
+  for(let i=0;i<9;i++){
+   const x=-12.75+i*.58
+   box(x,.39,-11.62,.5,.78,.58,0xbe9364)
+  }
+  box(9.92,2.02,-11.86,2.5,2.78,.11,0x916748)
+  label(9.92,2.4,-11.79,2.4,.57,'바닷가에 살다','#8b5138')
+  label(9.92,1.94,-11.79,2.35,.26,'움집과 빗살무늬토기','#8b5138')
+  for(let j=0;j<18;j++){
+   const a=j*PI/9
+   box(6+cos(a)*2.78,.36,-8+sin(a)*2.78,.27,.24,.26,0x898074,a,stone)
+  }
+  for(const s of [-1,1])box(6+s*.5,.74,-5.58,.12,1.28,.12,wood,0,pole)
+  box(6,1.4,-5.72,1.32,.18,.96,wood)
+  for(let i=0;i<6;i++)box(-4.9+i*.43,1.12,-7.8,.05,.72,.06,wood,0,cube,solid,-.66)
+ }else if(n===2){
+  for(let i=0;i<13;i++){
+   box(-11.48+i*.15,1.06,-8.65,.12,.6,.12,0x71401e)
+   box(-11.48+i*.15,1.83,-9.32,.13,.078,1.7,0x54412d)
+  }
+  for(let j=0;j<4;j++){
+   const x=11.82,y=1.32+j*.08
+   box(x,y, -4.73,1.36-j*.26,.09,.85-j*.14,0x36423f)
+  }
+  // Timber battlements on the fortress model.
+  for(let i=0;i<18;i++)box(6.6+i*.25,.89,-3.94,.23,i%2?.2:.27,.18,0x978c7e)
+  box(1,.3,-4.34,4.7,.61,1.8,wood);block(1,-4.34,4.7,1.8)
+  box(1,.63,-4.34,4.66,.08,1.78,0x36616a)
+  box(1,.9,-4.34,3.85,.57,1.16,iron,0,ball)
+  box(1,1.25,-4.34,1.35,.38,.74,chalk)
+  box(.9,1.72,-4.34,.23,.77,.23,iron,0,pole)
+  for(const s of [-1,1]){
+   box(1+s*1.18,1.69,-4.34,.046,1.59,.046,wood)
+   box(1+s*1.18,2.12,-4.34,.68,.05,.06,wood)
+  }
+  label(1,.4,-3.41,3.52,.28,'1875    /    운요호 사건')
+  spots.find(p=>p.stat==='04').z=-2.96
+ }else{
+  for(let i=0;i<7;i++){
+   const x=-4.8+i*1.6
+   box(x,1.4,-11.84,1.42,1.14,.16,wood)
+   panorama(x,1.4,-11.74,1.3,1.02,'')
+  }
+  spot(0,8,'야외전시장으로','야외','고인돌과 토기 조형물','출입문을 향해 걸어가면 영종진 공원의 선사문화마당으로 이어집니다.',2.4)
+ }
+ // Two-tone threshold bands and embedded floor shadows.
+ for(const z of [3.87,4.09])box(0,.008,z,27.5,.014,.062,iron)
+ const shade=document.createElement('canvas');shade.width=1024;shade.height=800
+ const c=shade.getContext('2d')
+ c.fillStyle='#ffffff';c.fillRect(0,0,1024,800)
+ c.scale(1024/28,800/22);c.translate(14,12.25)
+ c.shadowBlur=19;c.shadowColor='#181416';c.fillStyle='#625c55'
+ for(const [x,z,w,d] of blocks)c.fillRect(x-w+.22,z-d+.22,2*w-.44,2*d-.44)
+ const aoMap=new T.CanvasTexture(shade)
+ floorMat.aoMap=aoMap;floorMat.aoMapIntensity=.72
  // Diagram at the entrance and the live minimap share the collision footprints.
- label(6.43,2.32,4.28,3,.52,n===3?'기 획 전 시 실':'제 '+n+' 전 시 실',ivory,dark)
  panel(6.45,1.48,4.26,2.75,1.06,0,(c,W,H)=>{
   c.fillStyle=dark;c.fillRect(0,0,W,H);c.save();c.translate(223,180);c.scale(13,13);drawPlan(c);c.restore()
   c.font='bold 39px sans-serif';c.fillStyle=ivory

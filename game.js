@@ -130,6 +130,8 @@ import {extendSouth,southern,onCrossing} from './south.js'
 extendSouth(data,await (await fetch('south.json')).json())
 refineRoads(data)
 prepareGateways(data)
+import {stationModel,stationEntry,stationOpen,stationFloor} from './yeongjong-station.js'
+const arex=stationModel(scene,data)
 import {church,churchViews} from './church.js'
 const sanctuary=church(scene,car)
 const city=district(scene,car)
@@ -188,9 +190,10 @@ const keys={},traffic=Array.from({length:10},(_,i)=>({o:car([0xe6e6e1,0x233449,0
 function announce(s){notice=s;noticeTime=2.5}
 import {railPoint,railCoords,rideAt,total,leg,angle,walkable,floorAt} from './walking.js'
 const walkIsland=walkable(data)
-const canWalk=(x,z,y)=>(!west||west.outside(x,z))&&outsideGateways(x,z)&&(onCrossing(data,x,z)||walkIsland(x,z,y))
+const canWalk=(x,z,y)=>stationOpen(x,z)&&(!west||west.outside(x,z))&&outsideGateways(x,z)&&(onCrossing(data,x,z)||walkIsland(x,z,y))
 let indoor=null
 let platformWalk=null,taxiOverview=null
+const pad=controls(onFoot)
 let live,waiting=false,ticket=null,sitting=false,vault=null,fastWalk=false,lastTap=-Infinity
 let mode='walk',rideDistance=0,pitch=0
 function setFoot({x,z},yaw){
@@ -200,6 +203,7 @@ function setFoot({x,z},yaw){
  player.position.set(x,floorAt(x,z),z)
 }
 function jump(p,carMode=false){
+ pad.reset()
  portrait=false
  accessMotion?.reset();accessMotion=null;cameraReturn=null;walkVelocity=0
  leaveHall()
@@ -215,6 +219,7 @@ function jump(p,carMode=false){
   else if(p.label==='마시안해변')setFoot({x:-7334,z:6595},-2.35)
   else if(p.label==='왕산마리나항')setFoot({x:-12476,z:3594},1.42)
   else if(p.label==='을왕리해수욕장')setFoot({x:-11308,z:4825},-1.51)
+  else if(p.label==='영종역'){setFoot(stationEntry,stationEntry.yaw);pitch=.17}
   else if(p.label==='영종진')setFoot({x:6804,z:23},0)
   else if(p.label==='씨사이드파크')setFoot(railPoint(-17,7),-Math.PI/2-angle)
   else if(p.site)setFoot({x,z},-PI/2-p.site.a)
@@ -250,7 +255,7 @@ const query=new URLSearchParams(location.search)
 import {sites,gateways,prepareGateways,outsideGateways} from './gateways.js'
 const fly=airfield(scene,data.runways,sites)
 const requestedSite=sites.find(s=>query.has(s.key))
-const start=crossings.find(c=>query.has(c.key))?.label??(query.has('walk')?'영종하늘도시':null)??southern.find(q=>query.has(q.key))?.label??waterfront.find(q=>query.has(q.key))?.label??(requestedSite&&query.has("arrival")?places.find(p=>p.arrival&&p.label.includes(requestedSite.key[1]+"터미널")).label:requestedSite?.label??(query.has('wangsan-beach')?'왕산해수욕장':query.has('masian')?'마시안해변':query.has('wangsan')?'왕산마리나항':query.has('eulwang')?'을왕리해수욕장':query.has('church')?'영종중앙교회':query.has('jin')?'영종진':query.has('seaside')?'씨사이드파크':query.has('port')?'구읍뱃터':query.has('drive')||query.has('city')?'영종하늘도시':'씨사이드파크'))
+const start=query.has('yeongjong-station')?'영종역':crossings.find(c=>query.has(c.key))?.label??(query.has('walk')?'영종하늘도시':null)??southern.find(q=>query.has(q.key))?.label??waterfront.find(q=>query.has(q.key))?.label??(requestedSite&&query.has("arrival")?places.find(p=>p.arrival&&p.label.includes(requestedSite.key[1]+"터미널")).label:requestedSite?.label??(query.has('wangsan-beach')?'왕산해수욕장':query.has('masian')?'마시안해변':query.has('wangsan')?'왕산마리나항':query.has('eulwang')?'을왕리해수욕장':query.has('church')?'영종중앙교회':query.has('jin')?'영종진':query.has('seaside')?'씨사이드파크':query.has('port')?'구읍뱃터':query.has('drive')||query.has('city')?'영종하늘도시':'씨사이드파크'))
 jump(places.find(p=>p.label===start),query.has('drive')||query.has('city'))
 function showTaxi(p){
  jump(p.bounds(0).b,true)
@@ -370,7 +375,8 @@ $('ride').onclick=interact
 $('mode').onclick=switchMode
 $('tour').onclick=()=>jump(places.find(p=>p.label===$('tour').dataset.target))
 player.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})
-const map=atlas(data,net,driver,places,jump,navigate)
+const mapPlaces=places.filter(p=>!p.arrival).map(p=>p.site?.key.startsWith('t')?{...p,label:p.label.split(' 출발')[0]}:p)
+const map=atlas(data,net,driver,mapPlaces,jump,navigate)
 const portViews=[null,[-19,2.42,2.4,-.08,0,'상가 입구'],[65,2.58,1.3,.18,0,'어시장'],[151,2.65,-2,-.55,0,'은하수광장'],[147,2.65,-33,-1.66,0,'바다']]
 if(!query.has('drive')&&!query.has('taxi')&&(requestedSite||query.has('church')))panorama=query.has('runway')?4:query.has('arrival')?2:1
 if(query.has('seawall')){
@@ -393,6 +399,24 @@ import {createMuseum,stairPath,museumWalk,floors} from './memorial-hall.js'
 const downButton=document.createElement('button'),readButton=document.createElement('button')
 downButton.id='descend';readButton.id='readExhibit'
 $('actions').append(downButton,readButton)
+import {historyHall,historySite,historyTitles} from './history-hall.js'
+function nearHistory(){
+ if(panorama)return streetViews===jinViews&&jinViews[panorama]?.[5]==='영종역사관'
+ return mode==='walk'&&Math.hypot(player.position.x-historySite.x,player.position.z-historySite.z)<13
+}
+function inGallery(){
+ return indoor?.site===museum||indoor?.site===historySite
+}
+function enterHistory(floor=1){
+ const key='history-'+floor
+ if(!halls.has(key))halls.set(key,historyHall(floor))
+ const outdoor=indoor?.outdoor??{mode,heading,pitch}
+ indoor={site:historySite,hall:halls.get(key),floor,x:1.9,y:0,z:8.15,outdoor}
+ mode='walk';heading=-PI/2;pitch=.025;speed=walkVelocity=panorama=0;paused=false
+ cameraReturn=null;taxiOverview=null;portrait=false;look=tilt=0
+ document.body.classList.remove('viewing')
+ document.body.classList.add('in-museum')
+}
 function nearMuseum(){
  return Math.hypot(player.position.x-museum.x,player.position.z-museum.z)<95
 }
@@ -406,13 +430,17 @@ function enterMuseum(){
 }
 function climb(dir){
  const h=indoor
- if(h?.site!==museum||h.stair||paused)return
+ if(!inGallery()||h.stair||paused)return
+ if(h.site===historySite){
+  if(!h.reading&&h.floor+dir>=1&&h.floor+dir<=3)enterHistory(h.floor+dir)
+  return
+ }
  h.reading=null;h.zoom=false
  h.stair=stairPath(h,dir)
 }
 function inspectExhibit(){
  const h=indoor
- if(h?.site!==museum||h.stair||paused)return
+ if(!inGallery()||h.stair||paused)return
  const p=h.hall.nearest(h.floor,h.x,h.z)
  if(h.zoom){h.zoom=false;return}
  if(h.reading){h.reading=null;return}
@@ -433,14 +461,15 @@ function museumHud(){
  const h=indoor,n=h.floor,near=h.hall.nearest(n,h.x,h.z)
  const busy=!!(h.stair||h.reading||h.zoom)
  $('exhibit').hidden=!h.reading
- $('place').textContent='인천대교 기념관'
- $('lap').textContent=n+'F   /   4F'
- $('goal').textContent=floors[n]
- $('help').textContent='W/S 걷기　 A/D 회전　 드래그 시선　 Q 관람　 F/G 계단　 Esc 닫기'
+ const history=h.site===historySite,levels=history?3:4
+ $('place').textContent=history?'영종역사관':'인천대교 기념관'
+ $('lap').textContent=n+'F   /   '+levels+'F'
+ $('goal').textContent=history?historyTitles[n]:floors[n]
+ $('help').textContent='W/S 걷기　 A/D 회전　 드래그 시선　 Q 관람　 F/G 층 이동　 Esc 닫기'
  $('msg').textContent=paused?'일시정지 · P':h.stair?'중앙 계단  ·  '+(n+h.stair.dir)+'층으로 이동 중':h.zoom?'망원경  ·  드래그로 둘러보기':near&&!h.reading?near.title:''
  insideButton.textContent='밖으로 E'
  insideButton.hidden=busy
- liftButton.hidden=busy||n===4;downButton.hidden=busy||n===1
+ liftButton.hidden=busy||n===levels;downButton.hidden=busy||n===1
  liftButton.textContent='↑ '+(n+1)+'층 F';downButton.textContent='↓ '+(n-1)+'층 G'
  readButton.hidden=h.stair||(!near&&!h.zoom&&!h.reading)
  readButton.textContent=h.reading||h.zoom?'닫기 Q':near?.kind==='zoom'?'망원경 Q':'해설 Q'
@@ -462,6 +491,11 @@ function enterHall(site,floor){
 }
 function leaveHall(){
  if(!indoor)return
+ if(indoor.site===historySite&&indoor.outdoor.mode==='walk'){
+  const yard=indoor.yard
+  indoor.outdoor.heading=yard?-1.36:PI/2;indoor.outdoor.pitch=0
+  setFoot(yard?{x:6867,z:122}:historySite,indoor.outdoor.heading)
+ }
  if(indoor.site===museum&&indoor.outdoor.mode==='walk'){
   const out={x:museum.x+26*sin(museum.r),z:museum.z+26*cos(museum.r)}
   indoor.outdoor.heading=PI/2-museum.r;indoor.outdoor.pitch=0
@@ -475,29 +509,33 @@ function leaveHall(){
 function toggleHall(){
  if(accessMotion)return
  if(indoor)return leaveHall()
+ if(nearHistory())return enterHistory()
  if(nearMuseum())return enterMuseum()
  const site=nearbyTerminal()
  if(site)enterHall(site,player.position.y>5||panorama===1?3:1)
 }
 insideButton.onclick=toggleHall
-liftButton.onclick=()=>{if(indoor?.site===museum)return climb(1);if(indoor)enterHall(indoor.site,4-indoor.floor)}
+liftButton.onclick=()=>{if(inGallery())return climb(1);if(indoor)enterHall(indoor.site,4-indoor.floor)}
 function walkHall(dt,gas){
  const h=indoor
- if(h.site===museum){
+ if(inGallery()){
   const turn=Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft))
-  const next=museumWalk(h,dt,h.zoom?0:gas*((keys.shift||fastWalk)?4.8:2.35),turn,heading,pitch,cam,clock)
+  const next=museumWalk(h,dt,h.zoom?0:gas*((keys.shift||fastWalk||pad.power>.78)?4.8:2.35),turn,heading,pitch,cam,clock,pad.angle,pad.air)
   heading=next.yaw;pitch=next.pitch;speed=next.speed
+  if(h.site===historySite&&h.floor===3&&!h.reading&&Math.abs(h.x)<1.7&&h.z>8.62&&gas*sin(heading+pad.angle)>0){
+   h.exit=true;h.yard=true
+  }
   if(h.exit)leaveHall()
   return
  }
  heading+=dt*1.85*(Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft)))
- const step=gas*dt*((keys.shift||fastWalk)?6:2.85)
- const x=h.x+step*cos(heading),z=h.z+step*sin(heading)
+ const step=gas*dt*((keys.shift||fastWalk||pad.power>.78)?6:2.85)
+ const x=h.x+step*cos(heading+pad.angle),z=h.z+step*sin(heading+pad.angle)
  const prevX=h.x,prevZ=h.z
  if(h.hall.free(x,h.z))h.x=x
  if(h.hall.free(h.x,z))h.z=z
  speed=dt?Math.hypot(h.x-prevX,h.z-prevZ)/dt:0
- h.hall.person(new V(h.x,0,h.z),heading,speed,'walk',dt,true)
+ h.hall.person(new V(h.x,0,h.z),heading+pad.angle,speed,'walk',dt,true,walkPose())
  let dist=3.2
  while(dist>1&&!h.hall.free(h.x-dist*cos(heading),h.z-dist*sin(heading)))dist-=.2
  cam.position.set(h.x-dist*cos(heading),2.04-pitch*.9,h.z-dist*sin(heading))
@@ -506,7 +544,7 @@ function walkHall(dt,gas){
 function hallHud(){
  const {site,floor,hall,x,z}=indoor
  for(const b of [$('pan'),$('ride'),$('r'),$('tour'),$('mode'),taxiButton])b.hidden=true
- if(site===museum)return museumHud()
+ if(inGallery())return museumHud()
  $('place').textContent='제'+site.key[1]+'여객터미널 · '+(floor===3?'3F 출발':'1F 도착')
  $('lap').textContent='PUBLIC HALL'
  $('goal').textContent=Math.abs(x)<10?'중앙 안내데스크':floor===3?'체크인 카운터':'입국장 · 만남의 장소'
@@ -520,6 +558,7 @@ function hallHud(){
  hall.mini($('map'),x,z,heading)
 }
 if(query.has('memorial')&&query.has('inside'))enterMuseum()
+if(query.get('jin')==='museum'&&query.has('inside'))enterHistory([2,3].includes(+query.get('floor'))?+query.get('floor'):1)
 if(requestedSite?.key.startsWith('t')&&query.has('inside'))enterHall(requestedSite,query.has('arrival')?1:3)
 
 const jinWalk=document.createElement('button')
@@ -576,6 +615,9 @@ function crossWall(){
  }else vault={d,b,end:b<11.6?13.35:9.65,t:0}
 }
 shoreButton.onclick=crossWall
+function onFoot(){
+ return mode==='walk'&&!panorama&&!waiting&&!accessMotion&&!vault&&!sitting&&!paused&&!indoor?.reading&&!indoor?.zoom&&!indoor?.stair&&$('atlas').hidden
+}
 function key(k,b){
  if(k==='w'||k==='arrowup'){
   if(!b)fastWalk=false
@@ -588,12 +630,14 @@ function key(k,b){
  if(b&&!keys[k]){
   if(k==='m'||k==='escape'&&!$('atlas').hidden)map.toggle()
   else if(!$('atlas').hidden)return
+  else if(k===' '&&mode==='walk')pad.jump()
+  else if(onFoot()&&!inGallery()&&['1','2','3'].includes(k))pad.act(['','wave','sit','dance'][k])
   else if(k==='e'&&shoreAction())crossWall()
-  else if(k==='e'&&!jinWalk.hidden)walkFromView()
-  else if(indoor?.site===museum&&k==='escape'&&(indoor.reading||indoor.zoom))inspectExhibit()
-  else if(indoor?.site===museum&&k==='q')inspectExhibit()
-  else if(indoor?.site===museum&&k==='g')climb(-1)
-  else if(k==='e'&&(indoor||nearbyTerminal()||nearMuseum()))toggleHall()
+  else if(k==='e'&&!jinWalk.hidden&&!nearHistory())walkFromView()
+  else if(inGallery()&&k==='escape'&&(indoor.reading||indoor.zoom))inspectExhibit()
+  else if(inGallery()&&k==='q')inspectExhibit()
+  else if(inGallery()&&k==='g')climb(-1)
+  else if(k==='e'&&(indoor||nearbyTerminal()||nearMuseum()||nearHistory()))toggleHall()
   else if(indoor&&k==='escape')leaveHall()
   else if(indoor&&k==='f')liftButton.click()
   else if(indoor&&['c','r','v'].includes(k))return
@@ -614,7 +658,7 @@ onkeydown=e=>{
  if(!e.repeat)key(keyName(e),true)
 }
 onkeyup=e=>key(keyName(e),false)
-onblur=()=>{fastWalk=false;lastTap=-Infinity;for(let k in keys)keys[k]=false}
+onblur=()=>{pad.reset();fastWalk=false;lastTap=-Infinity;for(let k in keys)keys[k]=false}
 for(const k of 'wasdr'){
  $(k).onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);key(k,true)}
  $(k).onlostpointercapture=()=>key(k,false)
@@ -696,10 +740,10 @@ function explore(dt,gas){
  }
  if(mode==='walk'){
   heading+=turn*dt*1.85
-  walkVelocity=T.MathUtils.damp(walkVelocity,gas*((keys.shift||fastWalk)?5.45:1.82),gas?10:18,dt)
+  walkVelocity=T.MathUtils.damp(walkVelocity,gas*((keys.shift||fastWalk||pad.power>.78)?5.45:1.82),gas?10:18,dt)
   if(Math.abs(walkVelocity)<.012)walkVelocity=0
   const step=walkVelocity*dt
-  const x=p.x+step*cos(heading),z=p.z+step*sin(heading)
+  const x=p.x+step*cos(heading+pad.angle),z=p.z+step*sin(heading+pad.angle)
   const before=p.clone()
   if(platformWalk){
    const h=platformWalk.platform.floor(x,z)
@@ -710,6 +754,9 @@ function explore(dt,gas){
   p.y=floorAt(p.x,p.z,p.y)
   }
   speed=dt?p.distanceTo(before)/dt:0
+  if(step&&Math.abs(p.x-historySite.x)<1.85&&p.z>131&&p.z<133.4&&p.z<before.z){
+   enterHistory();return
+  }
   if(step&&nearMuseum()){
    const dx=p.x-museum.x,dz=p.z-museum.z
    const u=dx*cos(museum.r)-dz*sin(museum.r),v=dx*sin(museum.r)+dz*cos(museum.r)
@@ -732,7 +779,9 @@ function explore(dt,gas){
 }
 function tick(dt){
  clock+=dt;noticeTime-=dt
- const gas=panorama?0:Number(keys.w||keys.arrowup||false)-Number(keys.s||keys.arrowdown||false)
+ const keyboard=Number(keys.w||keys.arrowup||false)-Number(keys.s||keys.arrowdown||false)
+ pad.step(dt,pad.power||keyboard)
+ const gas=panorama?0:pad.power||keyboard
  if(accessMotion){
   accessMotion.step(dt,animatePerson)
   sky.position.copy(cam.position)
@@ -775,6 +824,7 @@ function tick(dt){
  document.body.classList.toggle("viewing",!!view)
  if(coast.visible){coast.update(center.x,center.z,clock);coast.updateFleet(live.now(),center.x,center.z,{...live.fleet(),...(ticket&&!waiting?{[ticket.depart]:1}:{})},live.motions())}
  sun.target.position.set(center.x,0,center.z);sun.position.set(center.x-120,155,center.z-143)
+ arex.visible=Math.hypot(center.x-2144,center.z+2448)<950
  terrain(center.x,center.z);signs(driver.e)
  for(const [i,t] of traffic.entries()){
   if(!t.e||distance(t.o.position,player.position)>530){
@@ -797,6 +847,8 @@ function tick(dt){
   const dist=riding?4.65:4.15,eye=riding?2.15:2.18
   const lift=T.MathUtils.clamp(pitch,-.65,.32)
   cam.position.set(x-dist*cos(a),player.position.y+eye-lift*dist,z-dist*sin(a))
+  if(!riding&&Math.abs(x-2144)<130&&Math.abs(z+2448)<130)
+   cam.position.y=Math.max(cam.position.y,stationFloor(cam.position.x,cam.position.z)+1.5)
   cam.lookAt(x+1.5*cos(heading),player.position.y+(riding?1.38:1.04)+lift,z+1.5*sin(heading))
  }
  if(portrait){
@@ -818,7 +870,7 @@ function tick(dt){
  }
  player.visible=mode==='car'&&!view
  parkedCar.visible=mode==='walk'&&!view&&!!parkedRoad
- animatePerson(player.position,heading,speed,mode,dt,!view&&mode!=='car',{reverse:walkVelocity<0,resting:sitting,seat:sitting?1:0,seatIndex:ticket?.seat})
+ animatePerson(player.position,heading+pad.angle,speed,mode,dt,!view&&mode!=='car',walkPose())
  if(cameraReturn){
   cameraReturn.time+=dt
   const t=1-T.MathUtils.smoothstep(cameraReturn.time,0,.55)
@@ -831,17 +883,25 @@ function tick(dt){
  plane.position.set(-4800+(clock*64)%3200,108,2900-(clock*80)%4000)
  plane.rotation.y=.9
 }
+function walkPose(){
+ const rest=sitting||pad.gesture==='sit'
+ return {air:pad.air,gesture:pad.gesture,phase:pad.phase,reverse:walkVelocity<0,resting:rest,seat:rest?1:0,seatIndex:ticket?.seat}
+}
 function hud(){
+ if(!onFoot()&&pad.power)pad.reset()
+ document.body.classList.toggle('onfoot',onFoot())
  const action=shoreAction()
  shoreButton.hidden=!action
  if(action)shoreButton.textContent=action+' E'
 
  jinWalk.hidden=!!indoor||!panorama||streetViews!==jinViews||panorama===jinViews.length-1
  downButton.hidden=readButton.hidden=true
- insideButton.hidden=!indoor&&!nearbyTerminal()&&!nearMuseum()
+ const historyDoor=nearHistory()
+ if(historyDoor)jinWalk.hidden=true
+ insideButton.hidden=!indoor&&!nearbyTerminal()&&!nearMuseum()&&!historyDoor
  liftButton.hidden=!indoor
  if(indoor)return hallHud()
- insideButton.textContent=nearMuseum()?'기념관 입장 E':'터미널 입장 E'
+ insideButton.textContent=historyDoor?'영종역사관 입장 E':nearMuseum()?'기념관 입장 E':'터미널 입장 E'
  const pos=driver.pose??point(driver)
  const nearby=places.reduce((a,b)=>distance(pos,point(a))<distance(pos,point(b))?a:b)
  $('place').textContent=panorama&&streetViews===cityViews?['','자연대로','자연대로','자연대로','하늘중앙로195번길','하늘별빛로65번길','하늘중앙로'][panorama]:driver.e.name||nearby.label
@@ -880,7 +940,7 @@ function hud(){
  $('s').textContent=walking?'뒤로':'후진'
  $('r').hidden=riding||!!platformWalk
  $('r').title='가까운 도로로 복귀'
- $('help').textContent=riding?'자동 운행　 A/D 또는 드래그로 둘러보기　 E 하차':walking?'W/S 걷기　 A/D 회전　 W 두 번 또는 Shift 달리기　 B 얼굴 보기　 드래그 둘러보기　 M 지도':'W/S 가속·후진　 A/D 좌우 조향　 Space 제동　 M 지도　 P 정지'
+ $('help').textContent=riding?'자동 운행　 A/D 또는 드래그로 둘러보기　 E 하차':walking?'W/S 걷기　 A/D 회전　 Shift 달리기　 Space 점프　 1 인사 2 앉기 3 춤　 B 얼굴 보기　 드래그 둘러보기　 M 지도':'W/S 가속·후진　 A/D 좌우 조향　 Space 제동　 M 지도　 P 정지'
  if(mode!=='car'){
   $('place').textContent=jin?'영종진':streetViews===railViews?'씨사이드파크':nearby.label
   $('lap').textContent=riding?'RAIL BIKE':'ON FOOT'
@@ -930,7 +990,7 @@ function hud(){
 live=connect(()=>{
  const {x,y=0,z}=indoor??player.position
  const room=indoor?(indoor.site===museum?'memorial':indoor.site.key)+'-'+indoor.floor:'world'
- return {x,y,z,sitting,rideDistance,yaw:mode==='car'?-player.rotation.y-PI/2:heading,speed,mode,room:room.toLowerCase()}
+ return {x,y:y+pad.air,z,sitting:sitting||pad.gesture==='sit',gesture:pad.gesture,phase:pad.phase,rideDistance,yaw:mode==='car'?-player.rotation.y-PI/2:heading+pad.angle,speed,mode,room:room.toLowerCase()}
 },(booking,arrived)=>{
  if(arrived&&mode==='ride'){rideDistance=total;dismount();return}
  if(mode==='ride'&&booking){
@@ -947,6 +1007,7 @@ live=connect(()=>{
   announce('연결이 끊겨 예약을 취소했습니다')
  }
 },()=>car(0x3273ad))
+import {controls} from './mobile.js'
 let last=performance.now()
 function frame(now){
  const dt=T.MathUtils.clamp((now-last)/1000,0,.1);last=now

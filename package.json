@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "test": "node --test rail.test.js steering.test.js && node verify.js && node steering-test.cjs && node walk-test.cjs && node coast-test.cjs && node memorial-test.cjs && node check.cjs",
+    "test": "node --test rail.test.js steering.test.js && node verify.js && node steering-test.cjs && node walk-test.cjs && node coast-test.cjs && node memorial-test.cjs && node history-test.cjs && node mobile-test.cjs && node check.cjs",
     "start": "node server.mjs",
     "test:multiplayer": "node multiplayer-test.cjs",
     "build": "node build.mjs"

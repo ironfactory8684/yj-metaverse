@@ -39,11 +39,11 @@ export function avatar(scene){
   limbs.push({side,thigh,knee,arm,elbow})
  }
  let phase=0,weight=0
- return (p,yaw,speed,mode,dt,visible)=>{
+ return (p,yaw,speed,mode,dt,visible,pose={})=>{
   root.visible=visible
   if(!visible)return
   const ride=mode==='ride'
-  root.position.copy(p);root.rotation.y=Math.PI/2-yaw
+  root.position.copy(p);root.position.y+=pose.air||0;root.rotation.y=Math.PI/2-yaw
   if(ride)root.translateZ(.66).translateX(.38)
   weight+=(Math.min(1,speed/2.4)-weight)*(1-Math.exp(-14*dt))
   phase+=dt*speed*(ride?1.4:speed>4?2.2:3.75)
@@ -56,6 +56,10 @@ export function avatar(scene){
    knee.rotation.x=ride?1.2+.37*weight*Math.cos(a):.06+Math.max(0,Math.cos(a))*weight*(.78+.085*speed)
    arm.rotation.x=ride?-.87:s*.56
    elbow.rotation.x=ride?-.48:-.21-weight*.38
+   if(pose.resting){hips.position.y=.48;thigh.rotation.x=-1.55;knee.rotation.x=1.55}
+   arm.rotation.z=pose.air?side*1.1:0
+   if(pose.gesture==='dance'||pose.gesture==='wave'&&side<0)
+    arm.rotation.z=side*2.4+.55*Math.sin(pose.phase*10)
   }
  }
 }

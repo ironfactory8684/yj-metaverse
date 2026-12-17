@@ -402,7 +402,7 @@ export function stairPath(h,dir){
   }
  }
 }
-export function museumWalk(h,dt,gas,turnInput,yaw,pitch,cam,clock){
+export function museumWalk(h,dt,gas,turnInput,yaw,pitch,cam,clock,angle=0,air=0){
  const beforeX=h.x,beforeZ=h.z
  h.hall.video(clock)
  if(h.stair){
@@ -425,14 +425,14 @@ export function museumWalk(h,dt,gas,turnInput,yaw,pitch,cam,clock){
   }
  }else if(!h.reading){
   yaw+=turnInput*dt*1.85
-  const x=h.x+gas*dt*cos(yaw),z=h.z+gas*dt*sin(yaw)
+  const x=h.x+gas*dt*cos(yaw+angle),z=h.z+gas*dt*sin(yaw+angle)
   if(h.floor===1&&gas&&abs(h.x)<1.69&&z>9)h.exit=true
   if(h.hall.free(h.floor,x,h.z))h.x=x
   if(h.hall.free(h.floor,h.x,z))h.z=z
  }
  const speed=dt?hypot(h.x-beforeX,h.z-beforeZ)/dt:0
  // In binocular view use the optical axis beyond the window mullions.
- cam.position.set(h.x,h.y+1.61,h.zoom?9.95:h.z)
+ cam.position.set(h.x,h.y+1.61+air,h.zoom?9.95:h.z)
  cam.lookAt(cam.position.x+cos(yaw),cam.position.y+Math.tan(pitch),cam.position.z+sin(yaw))
  const fov=h.zoom?Math.max(28,2*Math.atan(.32/cam.aspect)*180/PI):72
  if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}

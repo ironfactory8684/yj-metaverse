@@ -141,11 +141,19 @@ export function avatar(scene){
   aim(knee,foot,ankle.clone().sub(position(knee)),weight)
   aim(foot,bones[side+'ToeBase'],forward.setY(-.32),weight)
  }
+ const stool=new T.Group()
+ const seatGeo=new T.BoxGeometry(),seatMat=new T.MeshStandardMaterial({color:0x90613b})
+ for(const [x,y,z,w,h,d] of [[0,.42,0,.54,.08,.46],[-.21,.2,0,.07,.4,.4],[.21,.2,0,.07,.4,.4]]){
+  const part=new T.Mesh(seatGeo,seatMat)
+  part.position.set(x,y,z);part.scale.set(w,h,d);stool.add(part)
+ }
+ root.add(stool)
  let move=0,run=0,cycle=0,pedal=0
  const update=(p,yaw,speed,mode,dt,visible,pose={})=>{
   root.visible=visible
   if(!visible)return
   const ride=mode==='ride',seat=ride?1:pose.seat||0
+  stool.visible=pose.gesture==='sit'
   shadow.visible=!ride&&seat<.15
   root.position.copy(p);root.rotation.y=Math.PI/2-yaw
   if(ride)root.translateZ(pose.seatIndex>=2?-.66:.66).translateX(pose.seatIndex%2?-.38:.38)
@@ -193,9 +201,29 @@ export function avatar(scene){
    if(pose.plant)plantFoot(pose.arm,pose.ankle,pose.plant)
    if(pose.grip)reach(pose.arm,pose.handle,pose.grip)
   }
+  const lift=pose.air||0
+  skin.position.y+=lift
+  if(lift||pose.gesture==='wave'||pose.gesture==='dance'){
+   const wave=pose.gesture==='wave',dance=pose.gesture==='dance'
+   const beat=Math.sin((pose.phase||0)*10),w=Math.min(1,lift*3)
+   if(dance){bones.Spine.rotateZ(.24*beat);skin.position.y+=.08*Math.abs(beat)}
+   root.updateMatrixWorld(true)
+   const axis=(x,y,z)=>new V(x,y,z).applyQuaternion(root.quaternion)
+   for(const s of ['Left','Right']){
+    const i=s==='Left'?1:-1
+    if(lift){
+     aim(bones[s+'UpLeg'],bones[s+'Leg'],axis(.15*i,-.74,.4+.42*i),w)
+     aim(bones[s+'Leg'],bones[s+'Foot'],axis(0,-.75,-.64),w)
+     aim(bones[s+'Arm'],bones[s+'ForeArm'],axis(i,-.2,-i*.4),w)
+    }else if(dance||i<0){
+     aim(bones[s+'Arm'],bones[s+'ForeArm'],axis(i,wave?.46:beat*i,.27),1)
+     aim(bones[s+'ForeArm'],bones[s+'Hand'],axis(beat*.58,1,.26),1)
+    }
+   }
+  }
   root.userData.action=pose.action|| (ride?'pedal':move<.1?'idle':run>.5?'run':'walk')
  }
  update.root=root
- update.dispose=()=>{shadow.geometry.dispose();shadow.material.dispose();mixer.stopAllAction();mixer.uncacheRoot(skin);root.removeFromParent()}
+ update.dispose=()=>{seatGeo.dispose();seatMat.dispose();shadow.geometry.dispose();shadow.material.dispose();mixer.stopAllAction();mixer.uncacheRoot(skin);root.removeFromParent()}
  return update
 }

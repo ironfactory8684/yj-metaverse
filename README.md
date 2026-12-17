@@ -94,7 +94,7 @@ district.js의 상세 모델은 자연대로 약 250m 구간과 인근 상가 �
 - [야외공연장](http://127.0.0.1:8092/?jin=stage)의 중앙 통로는 원형 무대로 이어진다. [영종진기념비](http://127.0.0.1:8092/?jin=monument)는 태평루 북서쪽 원형 광장에 있다.
 - [태평루](http://127.0.0.1:8092/?jin=pavilion)의 서쪽 계단을 따라 올라가면 [마루 전망](http://127.0.0.1:8092/?jin=sea)을 볼 수 있다. 아래 돌기둥 사이로도 걸어갈 수 있다. [성곽 산책길](http://127.0.0.1:8092/?jin=wall)은 바다 쪽에 있다.
 
-제공된 배치도와 [위기브 영종진 소개 및 한국관광공사 사진](https://prd-test.wegive.co.kr/contents/wetownDetail/2753108)을 참고했다. 시설 크기, 고도, 공연장 좌석과 산책로는 게임용 추정치다. 역사관은 외부만 구현했다. `node --test jin-layout.test.js`로 산책로의 연속성을, 로컬 서버에서 `node jin-test.cjs`로 각 시점과 계단, 모바일 걷기 전환을 확인한다.
+제공된 배치도와 [위기브 영종진 소개 및 한국관광공사 사진](https://prd-test.wegive.co.kr/contents/wetownDetail/2753108)을 참고했다. 시설 크기, 고도, 공연장 좌석과 산책로는 게임용 추정치다. `node --test jin-layout.test.js`로 산책로의 연속성을, 로컬 서버에서 `node jin-test.cjs`로 각 시점과 계단, 모바일 걷기 전환을 확인한다.
 
 [영종진](http://127.0.0.1:8092/?jin)과 [씨사이드파크](http://127.0.0.1:8092/?seaside)는 각각 산책로 입구와 승강장 앞에서 시작한다. 전체 지도에서 목적지를 선택하거나 해당 구간에서 V를 눌러 주요 시점을 둘러본다. Esc로 주행에 복귀한다.
 
@@ -161,3 +161,23 @@ M 지도에서 목적지를 선택하거나 다음 링크로 바로 걷기를 �
 [인천대교 공식 기념관 층별 안내](https://www.incheonbridge.com/company/memorial)의 안내도 4장과 실내 사진 17장을 참고했다. [사업 소개](https://www.incheonbridge.com/company/business)를 참고해 교량 수치와 해설을 작성했다. 공식 사진과 홍보 영상은 게임에 포함하지 않았다. 각 층의 공간 비율과 계단 치수, 전시 패널, 모형, 주행 애니메이션, 바다와 도시 원경은 게임용으로 재구성했다. 실제 관내 AR 기기, 카페 영업과 화장실 내부는 재현하지 않았다.
 
 로컬 서버 실행 중 `node memorial-test.cjs`로 정문 진입, 해설, 계단 왕복, 망원경, 모바일 버튼과 퇴장을 확인한다.
+
+### 영종역사관 실내
+
+[정문](http://127.0.0.1:8092/?jin=museum)에서 E 또는 입장 버튼을 누르거나 유리문으로 걸어 들어간다. W/S로 걷고 A/D로 회전하며 드래그로 시선을 돌린다. 전시물 근처에서 Q로 해설을 읽는다. F/G는 위층과 아래층 로비로 바로 이동한다. E로 정문 밖으로 나가거나 3층 출구로 걸어 나가 선사문화마당을 둘러볼 수 있다.
+
+- [1층](http://127.0.0.1:8092/?jin=museum&inside) 선사시대부터 고려까지의 전시, 어린이 체험 공간과 교육실
+- [2층](http://127.0.0.1:8092/?jin=museum&inside&floor=2) 영종진과 근현대 생활, 공항
+- [3층](http://127.0.0.1:8092/?jin=museum&inside&floor=3) [김찬삼 세계여행 기획전](https://www.yeongjong.go.kr/tour/pst/view.do?pst_id=culture_history&pst_sn=338380&search=c2xUTFRHb29DZVZtaUxhRGVtSk1XQT09)을 주제로 구성한 전시
+
+[층별 시설표](https://www.yeongjong.go.kr/tour/content/view.do?sn=827), [상설전시 입구의 안내도](https://www.yeongjong.go.kr/tour/pst/view.do?pst_id=culture_history&pst_sn=332343&search=c2xUTFRHb29DZVZtaUxhRGVtSk1XQT09), [문화재단 실내 사진](https://www.jcf.or.kr/main/space/museum7.jsp)을 참고했다. 통로 폭과 진열 위치는 추정했고 전시물은 주제를 보여주는 게임용 모형이다. 로컬 서버 실행 후 `node history-test.cjs`로 각 층 해설 접근성, 입장과 퇴장, 모바일 화면 전환을 확인한다.
+
+### 모바일 도보 조작과 영종역
+
+오른쪽 스틱을 조금 밀면 걷고 바깥까지 밀면 달린다. 스틱을 누른 상태에서 다른 손으로 점프할 수 있다. 화면을 드래그하면 시선이 돌아간다. 3인칭에서는 인사, 앉기, 춤을 선택할 수 있다. 앉기는 다시 누르거나 움직이면 해제된다. PC에서는 Shift로 달리고 Space로 점프하며 숫자 1, 2, 3으로 각각 인사, 앉기, 춤을 실행한다. 운전할 때는 기존 조향 버튼과 제동 키를 사용한다.
+
+전체 지도에는 공항 터미널당 목적지 하나만 표시한다. 층 이동은 입장 후 실내 버튼을 사용한다.
+
+[영종역 앞 광장](http://127.0.0.1:8092/?yeongjong-station)에서 중앙 계단을 따라 3층 대합실과 연결통로를 지나 반대편 출구로 갈 수 있다. [공항철도 역 안내](https://www.airportrailroad.com/train/normal/info/077/0)와 [국가철도공단 역사 소개](https://www.kr.or.kr/boardCnts/view.do?boardID=52&boardSeq=1104247)를 참고했다. 치수와 배치는 게임용으로 조정했고 승강장과 전동차는 관람용이다.
+
+서버 실행 후 `node mobile-test.cjs`로 Chrome에서 두 손가락 입력, 모션, 역사 횡단, 지도 목적지와 가로 화면 조작을 확인한다.

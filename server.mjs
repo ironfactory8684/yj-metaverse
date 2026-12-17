@@ -55,7 +55,9 @@ wss.on('connection',c=>{
   if(!m)return
   if(m.type==='position'&&valid(m)){
    const {x,y,z,yaw,speed,room,mode}=m
-   c.state={x,y,z,yaw,speed,room,mode,sitting:m.sitting===true}
+   c.state={x,y,z,yaw,speed,room,mode,sitting:m.sitting===true,
+    gesture:['wave','dance','sit'].includes(m.gesture)?m.gesture:'',
+    phase:Number.isFinite(m.phase)?Math.max(0,Math.min(3,m.phase)):0}
    clients.add(c);world.start()
   }else if(m.type==='resume'&&!c.booking&&c.state?.mode==='ride'&&c.state.room==='world'){
    const {depart,seat}=m,elapsed=Date.now()-depart
