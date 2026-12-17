@@ -1,0 +1,234 @@
+{
+  "schemaVersion": 1,
+  "id": "pedestrian",
+  "kind": "character",
+  "status": "runtime",
+  "provenance": {
+    "pipeline": "Mixamo via Three.js r170, motion retargeted from Xbot",
+    "source": "https://github.com/mrdoob/three.js/tree/r170/examples/models/gltf",
+    "referenceImage": "pedestrian/card.png",
+    "sources": {
+      "Michelle": "7a87e15a99ccbc5e5877be66e1e4ecae0a581adcafa0cce1a5569f49909e968e",
+      "Xbot": "002f8d269de68e5dce3d25195caf390d1aa359bbfaae3fcf4c8dc78ec36c3ba5"
+    }
+  },
+  "files": {
+    "sourceModel": "https://raw.githubusercontent.com/mrdoob/three.js/r170/examples/models/gltf/Michelle.glb",
+    "mainModel": "pedestrian/actor.glb",
+    "runtimeModel": "pedestrian/actor.glb",
+    "catalogPng": "pedestrian/card.png"
+  },
+  "budget": {
+    "runtimeTriangles": 40000,
+    "runtimeBytes": 10000000,
+    "materials": 4,
+    "textures": 8,
+    "skinnedMeshes": 4,
+    "bones": 90
+  },
+  "rig": {
+    "skeletonId": "mixamo-michelle",
+    "rootBone": "Character",
+    "actorHeightMeters": 1.76,
+    "upAxis": "Y",
+    "forwardAxis": "+Z",
+    "maxSkinInfluences": 4,
+    "sockets": [
+      {
+        "role": "root",
+        "name": "Character"
+      },
+      {
+        "role": "hips",
+        "name": "mixamorigHips"
+      },
+      {
+        "role": "head",
+        "name": "mixamorigHead"
+      },
+      {
+        "role": "left-hand",
+        "name": "mixamorigLeftHand"
+      },
+      {
+        "role": "right-hand",
+        "name": "mixamorigRightHand"
+      },
+      {
+        "role": "back",
+        "name": "mixamorigBack"
+      },
+      {
+        "role": "left-foot",
+        "name": "mixamorigLeftFoot"
+      },
+      {
+        "role": "right-foot",
+        "name": "mixamorigRightFoot"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "idle",
+      "role": "idle",
+      "file": "pedestrian/actor.glb",
+      "loop": true,
+      "rootMotion": "in-place",
+      "durationSeconds": 2.5,
+      "contactEvents": []
+    },
+    {
+      "id": "walk",
+      "role": "walk",
+      "file": "pedestrian/actor.glb",
+      "loop": true,
+      "rootMotion": "in-place",
+      "durationSeconds": 0.96667,
+      "contactEvents": [
+        "left-foot",
+        "right-foot"
+      ]
+    },
+    {
+      "id": "run",
+      "role": "run",
+      "file": "pedestrian/actor.glb",
+      "loop": true,
+      "rootMotion": "in-place",
+      "durationSeconds": 0.7,
+      "contactEvents": [
+        "left-foot",
+        "right-foot"
+      ]
+    },
+    {
+      "id": "pedal",
+      "role": "pedal",
+      "file": "avatar.js",
+      "loop": true,
+      "rootMotion": "in-place",
+      "durationSeconds": 1,
+      "contactEvents": []
+    },
+    {
+      "id": "enter",
+      "role": "enter",
+      "file": "avatar.js",
+      "loop": false,
+      "rootMotion": "in-place",
+      "durationSeconds": 2.3,
+      "contactEvents": [
+        "handle",
+        "seat",
+        "close"
+      ]
+    },
+    {
+      "id": "exit",
+      "role": "exit",
+      "file": "avatar.js",
+      "loop": false,
+      "rootMotion": "in-place",
+      "durationSeconds": 2.3,
+      "contactEvents": [
+        "handle",
+        "ground",
+        "close"
+      ]
+    }
+  ],
+  "equipment": {
+    "separateFromMainModel": true,
+    "slots": [
+      {
+        "id": "headgear",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      },
+      {
+        "id": "vestment",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      },
+      {
+        "id": "gloves",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      },
+      {
+        "id": "leggings",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      },
+      {
+        "id": "boots",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      },
+      {
+        "id": "main-hand",
+        "supported": false,
+        "asset": null,
+        "socket": null,
+        "stowedSocket": "back"
+      },
+      {
+        "id": "offhand",
+        "supported": false,
+        "asset": null,
+        "socket": null,
+        "stowedSocket": "back"
+      },
+      {
+        "id": "back-ranged",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      }
+    ]
+  },
+  "collision": {
+    "navigation": {
+      "shape": "capsule",
+      "radius": 0.4,
+      "height": 1.4
+    },
+    "hurtboxes": [
+      {
+        "id": "body",
+        "shape": "capsule",
+        "socket": "hips"
+      }
+    ]
+  },
+  "catalog": {
+    "cardImage": "pedestrian/card.png",
+    "inspectorRoute": "/?walk",
+    "cardCanvasCount": 0,
+    "inspectorCanvasCount": 1,
+    "controls": [
+      "gameplay"
+    ]
+  },
+  "verification": {
+    "focusedTests": false,
+    "build": false,
+    "lint": false,
+    "fullTestsRun": false,
+    "fullTestsPassedOrBaselineDocumented": false,
+    "browserDesktop": false,
+    "browserNarrow": false,
+    "consoleClean": false,
+    "scroll": false,
+    "dragRotation": false,
+    "allActions": false,
+    "equipmentOffArtifactFree": false
+  },
+  "scope": "Noncombat traversal only, no combat clips, equipment or separate asset catalog."
+}

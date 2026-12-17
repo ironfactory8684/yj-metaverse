@@ -1,0 +1,72 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="data:,"><title>영종 산책 · Yeongjong</title>
+<style>
+body{margin:0;background:#25364b;color:white;font:600 14px system-ui;touch-action:none;user-select:none;overflow:hidden;text-shadow:0 2px 6px #12132299}
+#hud{position:fixed;inset:0;pointer-events:none}section,aside,footer,header,nav{position:absolute}header{left:4%;top:5%}small{font:bold 11px monospace;letter-spacing:2px;color:#ffdd96}h1{margin:4px 0;font-size:28px;letter-spacing:-1px}aside{right:4%;top:5%;background:#142336be;padding:14px 20px;border-left:3px solid #ffcf73;border-radius:4px}section{bottom:5%;right:4%;text-align:right}strong{font:italic 900 64px Arial}footer{left:4%;bottom:5%}#map{width:148px;border-radius:50%;border:2px solid #ffffff89}nav{bottom:5%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#111c2c99;padding:10px 18px;border-radius:22px;font-size:12px}
+#msg{position:absolute;top:22%;width:100%;text-align:center;font-size:24px}button{pointer-events:auto;color:white;background:#142336aa;border:1px solid #ffffff88;border-radius:14px;padding:16px;font-size:17px}#touch{display:none}
+@media(pointer:coarse),(max-width:750px){nav{display:none}#touch{display:flex;position:absolute;bottom:4%;width:94%;left:3%;justify-content:space-between}section,footer{bottom:25%}#map{width:78px}strong{font-size:36px}h1{font-size:19px}aside{font-size:12px;padding:8px}small{font-size:9px}}
+
+footer{display:grid;gap:8px;justify-items:center}
+#openMap{padding:8px 15px;border-radius:24px;background:#0d2135e6}
+button,canvas#map,a{pointer-events:auto;cursor:pointer}
+#atlas{position:fixed;inset:0;background:#102738f7;display:grid;grid-template-rows:auto 1fr auto;gap:12px;padding:3vh 4vw}
+#atlas[hidden]{display:none}
+#atlas canvas{width:100%;height:100%;min-height:0;touch-action:none;border-radius:14px;background:#20485e}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row button{font-size:14px;padding:9px 14px;border-radius:24px}
+.row button.active,#navigate{background:#ffd28b;color:#192733;border-color:transparent}
+button:hover{border-color:#ffc873}
+#close{margin-left:auto}a{color:white}
+#credit{position:fixed;bottom:4px;right:8px;font:11px sans-serif;background:#152537b0;padding:2px}
+#choice{margin-right:auto}#choice small{display:block;margin-top:6px;letter-spacing:0}
+@media(max-width:750px),(pointer:coarse){#openMap,.row button{font-size:12px;padding:6px 9px}#atlas{padding:10px 10px 22px;gap:6px}#choice{font-size:12px}footer{bottom:26%}#msg{font-size:16px}aside{max-width:40%}}
+#pan{font-size:13px;padding:8px 13px;background:#18334aee;border-radius:20px} #msg{font-size:16px} body>canvas{touch-action:none}.viewing #map,.viewing section,.viewing aside,.viewing nav{display:none}.viewing #msg{top:auto;bottom:5%;font-size:13px}.viewing footer{bottom:5%}
+@media(max-width:750px),(pointer:coarse){.viewing #msg{bottom:22%}.viewing footer{bottom:32%}}
+#actions{position:absolute;left:50%;transform:translateX(-50%);bottom:14%;display:flex;gap:6px;white-space:nowrap}
+#actions button{font-size:14px;padding:10px 16px;background:#142c3ee8;border-radius:30px}
+#actions #ride{background:#ffda91;color:#192733;font-weight:800}
+.viewing #actions{display:none}
+@media(max-width:750px),(pointer:coarse){#actions{bottom:16%}#actions button{padding:9px;font-size:12px}}
+#actions #inside{background:#ffdb8d;color:#16283d;font-weight:700}
+.viewing #actions:has(#inside:not([hidden])){display:flex;bottom:12%}
+.viewing #actions button:not(#inside){display:none}
+#jinWalk{font-size:13px;padding:8px 13px;background:#ffdb8d;color:#152a39;border-radius:20px;font-weight:700}
+body.in-museum section{display:none}
+.in-museum #msg{top:17%;font-size:15px}
+.in-museum #msg:not(:empty){width:fit-content;left:50%;transform:translateX(-50%);padding:6px 14px;background:#10283ad9;border-radius:20px;white-space:nowrap}
+#exhibit{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);box-sizing:border-box;width:min(460px,90%);max-height:60%;overflow:auto;background:#0d2335f7;border-top:4px solid #ffcd78;border-radius:6px;padding:26px;pointer-events:auto;touch-action:pan-y;box-shadow:0 18px 55px #0006}
+#exTitle{font-size:25px;margin:16px 0 5px}#exSub{color:#93dded}#exBody{font-weight:400;line-height:1.8;font-size:16px}
+#exClose{padding:6px 12px;float:right;border:none}
+#actions #readExhibit{color:#092c38;background:#9becdf}
+@media(max-width:750px),(pointer:coarse){.in-museum #actions{width:96%;justify-content:center;flex-wrap:wrap;bottom:17%}.in-museum #actions button{padding:8px 9px}.in-museum #msg{top:21%;font-size:12px}.in-museum h1{font-size:16px}.in-museum #map{width:68px}.in-museum aside{max-width:35%}}
+#online{color:#adffdf;background:#10283be0;padding:4px 9px;border-radius:12px;letter-spacing:0;font:700 12px sans-serif}
+#touch button[hidden]{display:none}
+</style>
+<div id="hud"><article id="exhibit" hidden><button id="exClose" aria-label="해설 닫기">×</button><small id="exNumber"></small><h2 id="exTitle"></h2><div id="exSub"></div><p id="exBody"></p></article><header><small><span id="online">접속 확인 중</span></small><h1 id="place"></h1>영종도 · 실제 도로망</header><aside><small id="lap">ISLAND DRIVE</small><div id="goal"></div></aside><footer><button id="pan" hidden>거리 보기 V</button><canvas id="map" width="300" height="300"></canvas><button id="openMap">전체 지도　M</button></footer><section><strong id="speed">0</strong> KM/H<br><small id="time"></small></section><div id="actions"><button id="ride" hidden>레일바이크 타기 E</button><button id="tour"></button><button id="mode"></button></div><nav id="help">W/S 가속·후진　 A/D 좌우 조향　 Space 제동　 M 지도　 P 정지</nav><div id="msg">영종도 지도 불러오는 중…</div><div id="touch"><div><button id="a">◀</button> <button id="d">▶</button></div><div><button id="r">↻</button> <button id="s">후진</button> <button id="w">가속</button></div></div></div>
+<div id="atlas" hidden>
+<div class="row" id="locations"><button id="close">닫기 ×</button></div>
+<canvas id="world"></canvas>
+<div class="row"><div id="choice"><span id="selection"></span><small>도로 선택 · 드래그 이동 · 휠 확대</small></div>
+<button id="minus">−</button><button id="plus">＋</button><button id="fit">전역</button>
+<button id="jump">바로 이동</button><button id="navigate">자동차 길안내</button><a href="loop.html">순환 코스</a></div>
+</div>
+<a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a>
+<script type="importmap">{
+  "imports": {
+    "three": "./node_modules/three/build/three.module.js",
+    "./sea-bridges.js": "./sea-bridges.js?v=1217-person4",
+    "./avatar.js": "./avatar.js?v=portrait7",
+    "./vehicle-access.js": "./vehicle-access.js?v=portrait7",
+    "./atlas.js": "./atlas.js?v=1217-person4",
+    "./airport-roads.js": "./airport-roads.js?v=1217-person4",
+    "./departure.js": "./departure.js?v=1217-person4",
+    "./gateways.js": "./gateways.js?v=1217-person4",
+    "./district-roads.js": "./district-roads.js?v=1217-person4",
+    "./steering.js": "./steering.js?v=1217-person4",
+    "./scenery.js": "./scenery.js?v=1217-person4",
+    "./places.js": "./places.js?v=1217-person4",
+    "./west.js": "./west.js?v=1217-person4",
+    "./parks.js": "./parks.js?v=1217-person4",
+    "./walking.js": "./walking.js?v=1217-person4"
+  }
+}</script>
+<script type="module" src="game.js?v=portrait7"></script></html>
