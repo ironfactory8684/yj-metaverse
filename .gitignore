@@ -4,11 +4,7 @@ dist/
 .env*
 .DS_Store
 *.log
-/*.png
-!facades.png
-!tree.png
-!waterfront.png
-!skycity.png
+/artifacts/
 pedestrian/*.glb
 pedestrian/card.png
 /*.zip

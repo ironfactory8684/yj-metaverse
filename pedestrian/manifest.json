@@ -105,7 +105,7 @@
     {
       "id": "pedal",
       "role": "pedal",
-      "file": "avatar.js",
+      "file": "src/player/avatar.js",
       "loop": true,
       "rootMotion": "in-place",
       "durationSeconds": 1,
@@ -114,7 +114,7 @@
     {
       "id": "enter",
       "role": "enter",
-      "file": "avatar.js",
+      "file": "src/player/avatar.js",
       "loop": false,
       "rootMotion": "in-place",
       "durationSeconds": 2.3,
@@ -127,7 +127,7 @@
     {
       "id": "exit",
       "role": "exit",
-      "file": "avatar.js",
+      "file": "src/player/avatar.js",
       "loop": false,
       "rootMotion": "in-place",
       "durationSeconds": 2.3,

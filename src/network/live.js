@@ -1,0 +1,104 @@
+import * as T from '../../node_modules/three/build/three.module.js'
+import {avatar} from '../player/avatar.js'
+import {rideAt} from '../player/walking.js'
+import {bikeMotion,duration} from '../transport/timetable.js'
+
+function visitor(id){
+ const group=new T.Group(),animate=avatar(group),position=new T.Vector3()
+ const canvas=document.createElement('canvas')
+ canvas.width=256;canvas.height=64
+ const ctx=canvas.getContext('2d')
+ ctx.fillStyle='#10283be0';ctx.beginPath();ctx.roundRect(0,0,256,64,32);ctx.fill()
+ ctx.fillStyle='hsl('+id*137+' 85% 76%)';ctx.font='bold 32px sans-serif'
+ ctx.textAlign='center';ctx.fillText('방문객 '+id,128,44)
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
+ const tag=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}))
+ tag.scale.set(1.45,.36,1);group.add(tag)
+ return {group,animate,position,tag,dispose(){
+  group.removeFromParent();animate.dispose?.();tag.material.dispose();map.dispose()
+ }}
+}
+
+export function connect(state,onTicket,onLost,makeCar){
+ const badge=document.getElementById('online'),people=new Map()
+ let assigned=null,fleet={},motions={},targetBike=null,socket,retry,carTemplate,pending=false,offset=0,peers=[],ready=false
+ const now=()=>Date.now()+offset
+ function send(data){
+  if(socket?.readyState===1)socket.send(JSON.stringify(data))
+ }
+ function publish(){send({type:'position',...state()})}
+ function open(){
+  const host=location.port==='8091'?location.hostname+':8092':location.host
+  const ws=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+host+'/api/live')
+  ws.onopen=()=>{
+   publish()
+   if(assigned&&state().mode==='ride')send({type:'resume',...assigned,distance:state().rideDistance})
+  }
+  ws.onmessage=e=>{
+   if(ws!==socket)return
+   const m=JSON.parse(e.data)
+   if(m.type==='arrived'){assigned=null;onTicket(null,true);return}
+   if(m.type==='ticket'){assigned=m.ticket;return onTicket(m.ticket)}
+   const delta=m.now-Date.now()
+   if(!ready||Math.abs(delta-offset)>1000)offset=delta
+   ready=true;peers=m.peers;fleet=m.fleet??{};motions=m.motions??{}
+   if(pending){pending=false;publish();send({type:'queue',target:targetBike})}
+   const label='● 접속 '+m.count+'명 · 나 #'+m.id
+   if(badge.textContent!==label)badge.textContent=label
+  }
+  ws.onclose=()=>{
+   if(ws!==socket)return
+   pending=false;ready=false;peers=[];fleet={};motions={};badge.textContent='오프라인 · 재연결 중'
+   if(state().mode!=='ride')onLost()
+   retry=setTimeout(open,1500)
+  }
+ }
+ open();setInterval(publish,100)
+ addEventListener('pagehide',()=>{clearTimeout(retry);socket.close();socket=null;ready=false;if(state().mode!=='ride')onLost()})
+ addEventListener('pageshow',e=>{if(e.persisted)open()})
+ function draw(scene,dt){
+  const self=state(),seen=new Set(),time=now()
+  for(const p of peers){
+   if(p.room!==self.room)continue
+   const elapsed=time-p.ticket?.depart
+   const riding=elapsed>=0&&elapsed<duration
+   const target=riding?{...rideAt(bikeMotion(p.ticket.depart,time,motions).distance),y:0}:p
+   if(Math.hypot(self.x-target.x,self.z-target.z)>110)continue
+   seen.add(p.id)
+   let v=people.get(p.id)
+   if(!v){
+    v=visitor(p.id);people.set(p.id,v);scene.add(v.group)
+    v.position.copy(target);v.yaw=target.yaw
+   }
+   const k=riding?1:1-Math.exp(-14*dt)
+   v.position.lerp(target,k)
+   const diff=target.yaw-v.yaw
+   v.yaw+=Math.atan2(Math.sin(diff),Math.cos(diff))*k
+   const seatIndex=p.ticket?.seat??0
+   const pos=v.position.clone()
+   if(!riding&&p.mode==='walk'&&Math.hypot(self.x-pos.x,self.z-pos.z)<.85){
+    const side=p.id%2?1.2:-1.2
+    pos.x-=side*Math.sin(self.yaw);pos.z+=side*Math.cos(self.yaw)
+   }
+   const driving=p.mode==='car'&&!riding
+   if(driving&&!v.car){
+    carTemplate??=makeCar().removeFromParent()
+    v.car=carTemplate.clone();v.group.add(v.car)
+   }
+   if(v.car){
+    v.car.visible=driving;v.car.position.copy(pos);v.car.rotation.y=-v.yaw-Math.PI/2
+   }
+   v.animate(pos,v.yaw,Math.abs(p.speed),riding?'ride':'walk',dt,!driving,{seatIndex,gesture:p.gesture,phase:p.phase,resting:p.sitting,seat:p.sitting?1:0})
+   v.tag.position.copy(pos);v.tag.position.y+=riding?3.1:p.sitting?1.65:2.15
+   if(riding){
+    const f=seatIndex>=2?-.66:.66,s=seatIndex%2?-.42:.42
+    v.tag.position.x+=f*Math.cos(v.yaw)+s*Math.sin(v.yaw)
+    v.tag.position.z+=f*Math.sin(v.yaw)-s*Math.cos(v.yaw)
+    v.tag.scale.set(.76,.19,1)
+   }else v.tag.scale.set(1.45,.36,1)
+  }
+  for(const [id,v] of people)if(!seen.has(id)){v.dispose();people.delete(id)}
+ }
+ return {now,draw,motions:()=>motions,fleet:()=>fleet,queue(target){targetBike=target;if(!ready){pending=socket?.readyState<=1;return pending}publish();send({type:'queue',target:targetBike});return true},
+ cancel(){assigned=null;pending=false;send({type:'cancel'})}}
+}
