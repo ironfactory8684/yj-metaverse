@@ -1,3 +1,5 @@
+import {body,blocks,contact,safeSpeed,separate} from './player/traffic-physics.js'
+import {busCabin} from './transport/bus-cabin.js'
 import {routes,busAt,journeyAt} from './transport/bus-service.js'
 import {busFleet} from './transport/buses.js'
 import {atDoor,floorPlan} from './map/interior.js'
@@ -176,7 +178,11 @@ import {section,track,shorePoint} from './transport/rail.js'
 const coast=parks(scene)
 const sea=makeSea(),port=harbor(scene,lotCar)
 scene.add(sea)
-for(const t of lotCars)t.position=t.o.getWorldPosition(new V())
+for(const t of lotCars){
+ t.position=t.o.getWorldPosition(new V())
+ const front=t.o.getWorldDirection(new V()).negate()
+ t.body=body(t.position,Math.atan2(front.z,front.x))
+}
 const player=car(0xe12217,true),driver={path:[],target:null}
 const animatePerson=avatar(scene),parkedCar=car(0xe12217,true)
 let portrait=false
@@ -208,9 +214,9 @@ function announce(s){notice=s;noticeTime=2.5}
 import {railPoint,railCoords,rideAt,total,leg,angle,walkable,floorAt} from './player/walking.js'
 const walkIsland=walkable(data)
 const canWalk=(x,z,y)=>campWalk(x,z)&&stationOpen(x,z)&&(!west||west.outside(x,z))&&outsideGateways(x,z)&&(onCrossing(data,x,z)||walkIsland(x,z,y))
-let busTrip=null,indoor=null
+let salon,busTrip=null,indoor=null
 let platformWalk=null,taxiOverview=null
-const pad=controls(onFoot)
+const pad=controls(()=>busTrip?!salon.state.seat:onFoot())
 const drawBalls=balls(scene)
 const lantern=new T.PointLight(0xffcb79,5,4,1.7)
 lantern.visible=false;scene.add(lantern)
@@ -760,13 +766,22 @@ function cycle(){
  speed=0;look=0;tilt=0;paused=false
 }
 $('pan').onclick=cycle
-renderer.domElement.onpointerdown=e=>{if(panorama||mode!=='car'){dragX=e.clientX;dragY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}}
+let seatTap
+renderer.domElement.addEventListener('pointerup',e=>{
+ if(!busTrip||!seatTap||Math.hypot(e.clientX-seatTap.x,e.clientY-seatTap.y)>6)return
+ const s=salon.pick(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2,live.occupied)
+ if(s){salon.sit(s);pad.reset();pitch=0}
+})
+renderer.domElement.onpointerdown=e=>{
+ seatTap=busTrip&&{x:e.clientX,y:e.clientY}
+ if(panorama||mode!=='car'){dragX=e.clientX;dragY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}}
 renderer.domElement.onpointermove=e=>{
  if(dragX===null||paused||accessMotion)return
  const dx=(dragX-e.clientX)*.006,dy=(e.clientY-dragY)*.005
  if(panorama){look+=dx;tilt=T.MathUtils.clamp(tilt+dy,-.76,1.5)}
  else{
-  if(mode==='walk')heading+=dx
+  if(busTrip)salon.state.yaw+=dx
+  else if(mode==='walk')heading+=dx
   else look=T.MathUtils.clamp(look+dx,-2.6,2.6)
   pitch=T.MathUtils.clamp(pitch+dy,-1.25,1.25)
  }
@@ -884,10 +899,18 @@ function boardBus(route){
  if(!canBoard())return
  const trip=buses.available(live.now()).find(t=>t.route===route)
  if(!trip)return announce('버스가 출발했습니다')
+ salon??=busCabin()
+ salon.reset()
  busTrip=trip
  mode='bus';platformWalk=taxiOverview=cameraReturn=null
  pad.reset();portrait=false;look=.48;pitch=0;walkVelocity=0
  heading=journeyAt(trip,live.now()).angle
+}
+const busSeat=recreationButton('busSeat','빈자리 앉기 X',toggleBusSeat)
+function toggleBusSeat(){
+ if(!busTrip)return
+ salon.sit(salon.nearest(live.occupied))
+ pad.reset();pitch=0
 }
 let bellAudio
 function ringBell(){
@@ -911,7 +934,7 @@ function ringBell(){
 function exitBus(){
  const {route,request}=busTrip
  const p=busAt(route,request.next.start)
- busTrip=null;look=0
+ busTrip=null;look=0;pad.reset();busSeat.hidden=true;pitch=0
  // Start at the rear door, leaving the stop pole clear.
  let out={x:p.x-3.2*sin(p.angle)-cos(p.angle),z:p.z+3.2*cos(p.angle)-sin(p.angle)}
  if(p.y>5){
@@ -934,12 +957,15 @@ function exitBus(){
  if(platformWalk)player.position.y=platformWalk.platform.floor(out.x,out.z)
  announce(request.next.name+' · 하차했습니다')
 }
-function moveBus(dt,now){
+function moveBus(dt,now,gas){
  if(busTrip.request&&now>=busTrip.request.arrival){exitBus();return}
  const p=journeyAt(busTrip,now)
  busTrip.current=p
  heading+=wrap(p.angle-heading)*(1-Math.exp(-dt*6))
- look+=dt*1.6*(Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft)))
+ if(salon.state.seat&&live.seatConflict(salon.state)){
+  salon.sit();announce('다른 승객이 먼저 앉았습니다')
+ }
+ salon.step(dt,gas,Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft)),pad.angle)
  player.position.set(p.x,p.y,p.z)
  Object.assign(driver.pose,{x:p.x,z:p.z,yaw:p.angle})
 }
@@ -950,12 +976,14 @@ function busHud(){
  document.body.classList.toggle('bus-trip',!!busTrip)
  if(!busTrip)return false
  const {route,room,request}=busTrip,p=busTrip.current??journeyAt(busTrip,live.now())
- document.body.classList.remove('onfoot')
+ document.body.classList.toggle('onfoot',!salon.state.seat)
+ busSeat.hidden=!salon.state.seat&&!salon.nearest(live.occupied)
+ busSeat.textContent=salon.state.seat?'일어나기 X':'빈자리 앉기 X'
  $('place').textContent=route.number+'번 · 탑승 '+live.passengers(room)+'명'
  $('lap').textContent=p.stopped?'정차 중 · '+route.legs[p.i].name:'운행 중'
  $('goal').textContent='다음 정류장 · '+p.next.name
- $('msg').textContent=request?request.next.name+'에서 내립니다':''
- $('help').textContent='드래그로 둘러보기　 E 하차벨 · 다음 정류장에서 자동 하차'
+ $('msg').textContent=request?request.next.name+'에서 내립니다':noticeTime>0?notice:''
+ $('help').textContent='W/S 통로 이동　 드래그 시선　 X 앉기·일어나기　 E 하차벨'
  bell.disabled=!!request
  bell.textContent=request?'하차 예약 완료':'하차벨 E'
  map.render()
@@ -964,7 +992,8 @@ function busHud(){
 function key(k,b){
  if(busTrip&&b){
   if(k==='e')ringBell()
-  if(!['a','d','arrowleft','arrowright'].includes(k))return
+  if(k==='x')toggleBusSeat()
+  if(!['w','s','arrowup','arrowdown','a','d','arrowleft','arrowright'].includes(k))return
  }
  if(k==='w'||k==='arrowup'){
   if(!b)fastWalk=false
@@ -1048,6 +1077,96 @@ function place(o,obj){
  o.rotation.set(obj.e.crossing?Math.atan2((obj.e.b.level||0)-(obj.e.a.level||0),obj.e.length):0,-angle-PI/2,0,'YXZ')
 }
 const frontWheels=player.children.filter(m=>m.geometry?.type==='CylinderGeometry'&&m.position.z<0)
+function carBody(o){
+ return body(o.position,-o.rotation.y-PI/2)
+}
+function obstacles(){
+ const fixed=lotCars.filter(t=>t.o.visible&&t.o.parent.visible&&t.position.distanceToSquared(player.position)<600**2).map(t=>t.body)
+ if(mode==='walk'&&parkedRoad)fixed.push(carBody(parkedCar))
+ for(const p of live.cars())fixed.push(body(p,p.yaw))
+ for(const p of buses.positions){
+  if(Math.abs(p.x-player.position.x)<600&&Math.abs(p.z-player.position.z)<600)
+   fixed.push(body(p,p.angle,10.9,2.65))
+ }
+ return fixed
+}
+function driveSafely(dt){
+ const others=obstacles()
+ for(const t of traffic)if(t.e&&t.o.visible)others.push(carBody(t.o))
+ const current=carBody(player),resolved=separate(current,others)
+ if(resolved.x!==current.x||resolved.z!==current.z){
+  const yaw=-player.rotation.y-PI/2
+  const road=projectRoad(resolved.x,resolved.z,yaw,current.y)
+  if(road&&!blocks(current,body({x:road.x,y:road.level,z:road.z},yaw),others)){
+   player.position.set(road.x,road.level,road.z)
+   driver.pose={x:road.x,z:road.z,yaw,level:road.level,road,wheel:0}
+   driver.target=null;driver.path=[];speed=0
+  }
+ }
+ // Limit motion between tests so a fast car cannot cross a narrow obstacle.
+ const steps=Math.max(1,Math.ceil(Math.abs(speed)*dt/.32))
+ for(let i=0;i<steps;i++){
+  const before=carBody(player),rotation=player.rotation.clone()
+  const {e,s,target,pose,path}=driver,size=path.length
+  const pending=e.length-driver.s<.5&&size?path.slice():null
+  const prior=pose&&{...pose}
+  steerPlayer(dt/steps)
+  if(blocks(before,carBody(player),others)){
+   if(path.length<size&&pending)path.splice(0,path.length,...pending)
+   Object.assign(driver,{e,s,target,pose:prior,path})
+   player.position.set(before.x,before.y,before.z);player.rotation.copy(rotation)
+   speed=0
+   break
+  }
+  travel+=Math.abs(speed)*dt/steps
+ }
+}
+function advanceTraffic(dt,view){
+ const fixed=obstacles()
+ if(mode==='car')fixed.push(carBody(player))
+ const bodies=traffic.map(t=>t.e&&t.o.visible?carBody(t.o):null)
+ for(const [i,t] of traffic.entries()){
+  const fresh=!t.e||distance(t.o.position,player.position)>530
+  if(fresh){
+   if(t.retry>clock)continue
+   const a=rand()*tau,r=i<10?24+rand()*85:80+rand()*360
+   Object.assign(t,net.nearest(player.position.x+cos(a)*r,player.position.z+sin(a)*r,e=>e.width>=7))
+   place(t.o,t)
+   t.velocity=0;t.dx=t.dz=0
+  }
+  const others=fixed.concat(bodies.filter((b,j)=>b&&j!==i))
+  let before=carBody(t.o)
+  if(fresh&&(distance(t.o.position,player.position)<(i<10?18:50)||others.some(b=>contact(before,b)))){
+   t.o.visible=false;t.e=null;t.retry=clock+.65;bodies[i]=null;continue
+  }
+  // Return toward the lane gradually after a side impact.
+  const offsetX=t.dx||0,offsetZ=t.dz||0
+  place(t.o,t)
+  const lane=carBody(t.o)
+  const decay=Math.exp(-dt*1.6)
+  const corrected=separate({...lane,x:lane.x+offsetX*decay,z:lane.z+offsetZ*decay},others)
+  t.dx=corrected.x-lane.x;t.dz=corrected.z-lane.z
+  t.o.position.x=corrected.x;t.o.position.z=corrected.z
+  before=corrected
+  const yieldToWalker=mode==='walk'&&!view&&t.o.position.distanceTo(player.position)<6
+  const desired=i<4||yieldToWalker?0:safeSpeed(before,others,t.v)
+  t.velocity=T.MathUtils.clamp(desired,t.velocity-6*dt,t.velocity+3.4*dt)
+  const steps=Math.ceil(t.velocity*dt/.35)
+  for(let n=0;n<steps;n++){
+   const {e,s}=t
+   move(t,t.velocity*dt/steps);place(t.o,t)
+   t.o.position.x+=t.dx;t.o.position.z+=t.dz
+   const after=carBody(t.o)
+   if(blocks(before,after,others)){
+    Object.assign(t,{e,s,velocity:0});place(t.o,t)
+    t.o.position.x=before.x;t.o.position.z=before.z;break
+   }
+   before=after
+  }
+  t.o.visible=!campLane(t.o.position)
+  bodies[i]=before
+ }
+}
 function steerPlayer(dt){
  const input=Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft))
  if(input&&!panorama&&!driver.pose){
@@ -1151,14 +1270,13 @@ function tick(dt){
  }
  if(indoor){lantern.visible=false;return walkHall(dt,gas)}
  if(gas||panorama||mode!=='walk')portrait=false
- if(busTrip)moveBus(dt,busTime)
+ if(busTrip)moveBus(dt,busTime,gas)
  else if(mode!=='car')explore(dt,gas)
  else{
  speed+=gas*(gas*speed<0?24:11)*dt
  speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-(keys[' ']?30:gas?.4:3.6)*dt)
  speed=T.MathUtils.clamp(speed,-10,49)
- travel+=Math.abs(speed*dt)
- steerPlayer(dt)
+ driveSafely(dt)
  }
  if(accessMotion)return
  const {x,z}=player.position
@@ -1193,25 +1311,9 @@ function tick(dt){
  sun.target.position.set(center.x,0,center.z);sun.position.set(center.x-120,155,center.z-143)
  cargoStation.visible=Math.hypot(center.x+1994,center.z-3439)<850
  arex.visible=Math.hypot(center.x-2144,center.z+2448)<950
- buses.update(busTime,center)
+ buses.update(busTime,center,busTrip?.room)
  terrain(center.x,center.z);signs(driver.e)
- for(const [i,t] of traffic.entries()){
-  if(!t.e||distance(t.o.position,player.position)>530){
-   if(t.retry>clock)continue
-   const a=rand()*tau,r=i<10?15+rand()*85:80+rand()*360
-   Object.assign(t,net.nearest(x+cos(a)*r,z+sin(a)*r,e=>e.width>=7))
-   if(distance(point(t),player.position)<(i<10?9:50)){t.e=driver.e;t.s=driver.s;move(t,80+i*28)}
-  }
-  const gap=t.o.position.distanceTo(player.position)
-  const yieldToWalker=mode==='walk'&&!view&&gap<6
-  if(!yieldToWalker&&i>=4)move(t,t.v*dt)
-  place(t.o,t)
-  if(i<4&&((parkedRoad&&parkedCar.position.distanceTo(t.o.position)<6)||traffic.slice(0,i).some(a=>a.o.position.distanceTo(t.o.position)<6))){
-   t.o.visible=false;t.e=null;t.retry=clock+2;continue
-  }
-  t.o.visible=!campLane(t.o.position)&&(mode==='walk'||distance(t.o.position,player.position)>5)
-
- }
+ advanceTraffic(dt,view)
  if(mode==='car')heading+=wrap((driver.pose?.yaw??driver.e.angle)-heading)*(1-Math.exp(-dt*7))
  const back=new V(-cos(heading),0,-sin(heading))
  cam.position.copy(player.position).addScaledVector(back,8.6);cam.position.y=player.position.y+3.9
@@ -1261,12 +1363,7 @@ function tick(dt){
  }
  player.visible=mode==='car'&&!view
  parkedCar.visible=mode==='walk'&&!view&&!!parkedRoad
- if(busTrip){
-  const a=heading+look
-  const dist=cam.aspect<.85?16:12
-  cam.position.set(x-dist*cos(a),player.position.y+5.5-T.MathUtils.clamp(pitch,-.7,.3)*9,z-dist*sin(a))
-  cam.lookAt(x+cos(heading),player.position.y+1.7,z+sin(heading))
- }
+ if(busTrip)salon.view(cam,busTrip.current,pitch,busTrip.route.number+'번',busTrip.current.next.name,busTrip.request)
  animatePerson(player.position,heading+pad.angle,speed,mode,dt,!busTrip&&!insideTent&&!view&&mode!=='car',walkPose())
  if(cameraReturn){
   cameraReturn.time+=dt
@@ -1426,7 +1523,10 @@ function hud(){
  map.render()
 }
 live=connect(()=>{
- if(busTrip)return {room:busTrip.room,mode:'walk',sitting:true,x:0,y:0,z:0,yaw:0,speed:0}
+ if(busTrip){
+  const {x,z,yaw,seat}=salon.state
+  return {room:busTrip.room,mode:'walk',sitting:!!seat,x,y:0,z,yaw,speed:seat?0:salon.state.speed||0}
+ }
  const {x,y=0,z}=indoor??player.position
  const room=indoor?.hall.updateRail?(indoor.aboard?'train-'+indoor.n+'-'+(indoor.dir+1):'platform-'+indoor.n):indoor?(indoor.site===museum?'memorial':indoor.site.key)+'-'+indoor.floor:'world'
  return {x,y:y+pad.air,z,sitting:sitting||pad.gesture==='sit',gesture:pad.gesture,phase:pad.phase,rideDistance,yaw:mode==='car'?-player.rotation.y-PI/2:heading+pad.angle,speed,mode,room:room.toLowerCase()}
@@ -1452,7 +1552,15 @@ function frame(now){
  const dt=T.MathUtils.clamp((now-last)/1000,0,.1);last=now
  if($('atlas').hidden){
   if(!paused)tick(dt)
-  hud();live.draw(indoor?.hall.scene??scene,dt);renderer.render(indoor?.hall.scene??scene,cam)
+  hud()
+  live.draw(busTrip?salon.scene:indoor?.hall.scene??scene,dt)
+  renderer.render(indoor?.hall.scene??scene,cam)
+  if(busTrip){
+   renderer.autoClear=false
+   renderer.clearDepth()
+   renderer.render(salon.scene,salon.cam)
+   renderer.autoClear=true
+  }
  }
  requestAnimationFrame(frame)
 }

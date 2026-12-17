@@ -61,7 +61,7 @@ export function connect(state,onTicket,onLost,makeCar){
  function draw(scene,dt){
   const self=state(),seen=new Set(),time=now()
   for(const p of peers){
-   if(p.room!==self.room||self.room.startsWith('bus-'))continue
+   if(p.room!==self.room)continue
    const elapsed=time-p.ticket?.depart
    const riding=elapsed>=0&&elapsed<duration
    const target=riding?{...rideAt(bikeMotion(p.ticket.depart,time,motions).distance),y:0}:p
@@ -72,6 +72,7 @@ export function connect(state,onTicket,onLost,makeCar){
     v=visitor(p.id);people.set(p.id,v);scene.add(v.group)
     v.position.copy(target);v.yaw=target.yaw
    }
+   if(v.group.parent!==scene)scene.add(v.group)
    const k=riding?1:1-Math.exp(-14*dt)
    v.position.lerp(target,k)
    const diff=target.yaw-v.yaw
@@ -79,8 +80,13 @@ export function connect(state,onTicket,onLost,makeCar){
    const seatIndex=p.ticket?.seat??0
    const pos=v.position.clone()
    if(!riding&&!p.sitting&&p.mode==='walk'&&Math.hypot(self.x-pos.x,self.z-pos.z)<.85){
-    const side=p.id%2?1.2:-1.2
-    pos.x-=side*Math.sin(self.yaw);pos.z+=side*Math.cos(self.yaw)
+    if(self.room.startsWith('bus-')){
+     pos.z=self.z+(self.z<0?1.24:-1.24)
+     pos.x=p.id%2?.21:-.21
+    }else{
+     const side=p.id%2?1.2:-1.2
+     pos.x-=side*Math.sin(self.yaw);pos.z+=side*Math.cos(self.yaw)
+    }
    }
    const driving=p.mode==='car'&&!riding
    if(driving&&!v.car){
@@ -92,7 +98,12 @@ export function connect(state,onTicket,onLost,makeCar){
    }
    v.animate(pos,v.yaw,Math.abs(p.speed),riding?'ride':'walk',dt,!driving,{seatIndex,kick:kickPhase(matches,p.id,time),gesture:p.gesture,phase:p.phase,resting:p.sitting,seat:p.sitting?1:0})
    v.tag.position.copy(pos);v.tag.position.y+=riding?3.1:p.sitting?1.65:2.15
-   if(riding){
+   v.tag.visible=true
+   if(self.room.startsWith('bus-')){
+    v.tag.scale.set(.56,.14,1)
+    v.tag.visible=pos.distanceTo(self)>1.65
+    v.tag.position.y=p.sitting?1.52:1.92
+   }else if(riding){
     const f=seatIndex>=2?-.66:.66,s=seatIndex%2?-.42:.42
     v.tag.position.x+=f*Math.cos(v.yaw)+s*Math.sin(v.yaw)
     v.tag.position.z+=f*Math.sin(v.yaw)-s*Math.cos(v.yaw)
@@ -101,7 +112,7 @@ export function connect(state,onTicket,onLost,makeCar){
   }
   for(const [id,v] of people)if(!seen.has(id)){v.dispose();people.delete(id)}
  }
- return {now,draw,passengers:room=>1+peers.filter(p=>p.room===room).length,matches:()=>matches,occupied:p=>peers.some(v=>v.sitting&&v.room===state().room&&Math.hypot(p.x-v.x,p.z-v.z)<.45),myId:()=>myId,kick(pitch,kind){
+ return {now,draw,cars:()=>peers.filter(p=>p.room==='world'&&p.mode==='car'),seatConflict:p=>peers.some(v=>v.room===state().room&&v.sitting&&v.id<myId&&Math.hypot(p.x-v.x,p.z-v.z)<.42),passengers:room=>1+peers.filter(p=>p.room===room).length,matches:()=>matches,occupied:p=>peers.some(v=>v.sitting&&v.room===state().room&&Math.hypot(p.x-v.x,p.z-v.z)<.45),myId:()=>myId,kick(pitch,kind){
   if(!ready)return false
   publish();send({type:'kick',pitch,kind});return true
  },motions:()=>motions,fleet:()=>fleet,queue(target){targetBike=target;if(!ready){pending=socket?.readyState<=1;return pending}publish();send({type:'queue',target:targetBike});return true},

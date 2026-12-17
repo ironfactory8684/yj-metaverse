@@ -91,7 +91,7 @@ export function busFleet(scene){
    const elapsed=((ms/1000-leg.start)%gap+gap)%gap
    return route.number+'번 '+(elapsed<8?'정차 중':Math.ceil(gap-elapsed)+'초 후 도착')
   }).join(' / ')
- },update(ms,center){
+ },update(ms,center,room){
   positions.length=0
   nearby=null
   let best=10**2
@@ -105,6 +105,7 @@ export function busFleet(scene){
    for(let j=0;j<route.count;j++){
     const p=busAt(route,ms/1000+j*route.duration/route.count)
     positions.push(p)
+    if(room==='bus-'+route.number+'-'+j)continue
     if(Math.hypot(p.x-center.x,p.z-center.z)>420)continue
     if(!pool[used]){pool[used]=coach(route.number);scene.add(pool[used])}
     const g=pool[used++]
