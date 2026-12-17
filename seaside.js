@@ -1,4 +1,5 @@
-import {cloud,deck,museum} from './coast-sites.js'
+import {cloud,deck,museum,sports,camp} from './coast-sites.js'
+import {athletics,campsite} from './recreation.js'
 import * as T from './node_modules/three/build/three.module.js'
 import {track,leg} from './rail.js'
 const {sin,cos,PI}=Math
@@ -18,7 +19,7 @@ export function seaside(site){
   segments.push([origin,group])
  }
  at(leg,0,turntable)
- for(const [p,build] of [[cloud,cloudSquare],[deck,lookout],[museum,memorial]]){
+ for(const [p,build] of [[cloud,cloudSquare],[deck,lookout],[museum,memorial],[sports,athletics],[camp,campsite]]){
   segments.push([p,site(p.x,p.z,p.r,build)])
  }
  const horizon=site(2870,2250,-.35,bridgeVista)

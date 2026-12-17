@@ -16,7 +16,7 @@ const assert=require('node:assert/strict')
      let lo=0,hi=duration
      for(let i=0;i<32;i++){
       const mid=(lo+hi)/2
-      if(trip(mid).distance<d)lo=mid
+      if(bikeMotion(0,mid,{}).distance<d)lo=mid
       else hi=mid
      }
      sim=ticket.depart+hi;look=a;pitch=0;speed=0;tick(0);hud()
@@ -49,7 +49,9 @@ const assert=require('node:assert/strict')
    if(i>=4)await snap('view'+i)
   }
   await p.keyboard.press('Escape')
-  assert.equal((await run(24)).mode,'ride')
+  assert.equal((await run(18)).mode,'walk')
+  await p.click('#ride')
+  assert.equal((await run(1)).mode,'ride')
   await run(240)
   await snap('bike')
   assert.ok((await run(1600)).rideDistance>650)
@@ -78,7 +80,9 @@ const assert=require('node:assert/strict')
   await p.setViewportSize({width:390,height:844})
   await p.goto('http://127.0.0.1:8092/?seaside')
   await p.waitForFunction(()=>window.advance!==undefined)
-  assert.equal((await run(24)).mode,'ride')
+  assert.equal((await run(18)).mode,'walk')
+  await p.click('#ride')
+  assert.equal((await run(1)).mode,'ride')
   await snap('mobile')
   await p.click('#ride')
   assert.equal((await run(0)).mode,'walk')

@@ -23,7 +23,7 @@ export function sharedWorld(clients){
   const players=[...clients].map(({id,state,booking,motion})=>({id,state,booking,motion}))
   const body=JSON.stringify(players)
   const others=[...directory.keys()].filter(id=>id!==node)
-  if(body!==lastBody||now-lastWrite>3000){
+  if((body!==lastBody&&(others.length||!clients.size||!lastWrite))||now-lastWrite>3000){
    await cache.set(node,{at:now,players},{ttl:15})
    lastBody=body;lastWrite=now
   }
@@ -52,6 +52,7 @@ export function sharedWorld(clients){
   else running=false
  }
  return {
+  worker:node.slice(0,8),
   start(){
    if(running||(!url&&!process.env.VERCEL))return
    running=true;loop()

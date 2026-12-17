@@ -48,7 +48,7 @@ export function connect(state,onTicket,onLost,makeCar){
   }
   ws.onclose=()=>{
    if(ws!==socket)return
-   pending=false;ready=false;peers=[];fleet={};badge.textContent='오프라인 · 재연결 중'
+   pending=false;ready=false;peers=[];fleet={};motions={};badge.textContent='오프라인 · 재연결 중'
    if(state().mode!=='ride')onLost()
    retry=setTimeout(open,1500)
   }
@@ -88,7 +88,7 @@ export function connect(state,onTicket,onLost,makeCar){
    if(v.car){
     v.car.visible=driving;v.car.position.copy(pos);v.car.rotation.y=-v.yaw-Math.PI/2
    }
-   v.animate(pos,v.yaw,Math.abs(p.speed),riding?'ride':'walk',dt,!driving,{seatIndex,seat:p.sitting?1:0})
+   v.animate(pos,v.yaw,Math.abs(p.speed),riding?'ride':'walk',dt,!driving,{seatIndex,resting:p.sitting,seat:p.sitting?1:0})
    v.tag.position.copy(pos);v.tag.position.y+=riding?3.1:p.sitting?1.65:2.15
    if(riding){
     const f=seatIndex>=2?-.66:.66,s=seatIndex%2?-.42:.42

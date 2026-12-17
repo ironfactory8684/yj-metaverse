@@ -373,6 +373,9 @@ player.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})
 const map=atlas(data,net,driver,places,jump,navigate)
 const portViews=[null,[-19,2.42,2.4,-.08,0,'상가 입구'],[65,2.58,1.3,.18,0,'어시장'],[151,2.65,-2,-.55,0,'은하수광장'],[147,2.65,-33,-1.66,0,'바다']]
 if(!query.has('drive')&&!query.has('taxi')&&(requestedSite||query.has('church')))panorama=query.has('runway')?4:query.has('arrival')?2:1
+if(query.has('seawall')){
+ const p=track(320,10);setFoot(p,p.yaw-PI/2)
+}
 if(start==='씨사이드파크'&&query.has('railview'))panorama=Math.max(0,railViews.findIndex(v=>v?.[5]===query.get('railview')?.replace('하늘구름광장 전망대','하늘구름광장 전경')))
 if(start==='영종진'){
  const stop=['','pavilion','monument','stage','museum','pottery','wall','sea','overview'].indexOf(query.get('jin'))
@@ -566,7 +569,7 @@ function crossWall(){
  if(paused||!$('atlas').hidden||!shoreAction())return
  const {d,b}=shorePoint(player.position.x,player.position.z)
  walkVelocity=speed=0;portrait=false
- if(sitting){sitting=false;return}
+ if(sitting){setFoot(track(d,13.35),heading+PI);return}
  if(b>=14){
   const p=track(d,16.28)
   setFoot(p,p.yaw-PI/2);sitting=true
@@ -815,7 +818,7 @@ function tick(dt){
  }
  player.visible=mode==='car'&&!view
  parkedCar.visible=mode==='walk'&&!view&&!!parkedRoad
- animatePerson(player.position,heading,speed,mode,dt,!view&&mode!=='car',{reverse:walkVelocity<0,seat:sitting?1:0,seatIndex:ticket?.seat})
+ animatePerson(player.position,heading,speed,mode,dt,!view&&mode!=='car',{reverse:walkVelocity<0,resting:sitting,seat:sitting?1:0,seatIndex:ticket?.seat})
  if(cameraReturn){
   cameraReturn.time+=dt
   const t=1-T.MathUtils.smoothstep(cameraReturn.time,0,.55)
@@ -917,7 +920,10 @@ function hud(){
    $('help').textContent='출발 시간에 자동 탑승합니다　 E 대기 취소'
   }
  }
- if(sitting)$('goal').textContent='제방 · 바다 감상 중'
+ if(action){
+  $('tour').hidden=true
+  $('goal').textContent=sitting?'제방 · 바다 감상 중':'해안 산책로 · '+action
+ }
  if(riding&&live.motions()[ticket.depart]?.pushing)$('goal').textContent='앞뒤 차량 연결 운행'
  map.render()
 }
@@ -927,7 +933,11 @@ live=connect(()=>{
  return {x,y,z,sitting,rideDistance,yaw:mode==='car'?-player.rotation.y-PI/2:heading,speed,mode,room:room.toLowerCase()}
 },(booking,arrived)=>{
  if(arrived&&mode==='ride'){rideDistance=total;dismount();return}
- if(mode==='ride'&&booking){ticket=booking;return}
+ if(mode==='ride'&&booking){
+  ticket=booking
+  if(booking.depart>live.now()){setFoot(railPoint(-17,7),-PI/2-angle);waiting=true}
+  return
+ }
  if(!waiting)return
  ticket=booking
  if(!ticket){waiting=false;announce('탑승 가능한 차량이 멀어졌습니다')}

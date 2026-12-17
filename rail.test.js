@@ -51,3 +51,16 @@ test('automatic round trip is continuous and brakes at station',()=>{
  assert.equal(trip(duration/2).distance,2800)
  assert.deepEqual(trip(duration),{distance:total,speed:0})
 })
+
+import {advanceTrain} from './timetable.js'
+test('rear motor closes the gap and pushes without passing',()=>{
+ const a={depart:1000,distance:75,speed:6},b={depart:4000,distance:68,speed:9}
+ for(let i=0;i<60;i++){
+  advanceTrain([b,a],.1)
+  assert.ok(a.distance-b.distance>=3.14999)
+ }
+ assert.equal(a.pushing,true)
+ assert.equal(b.pushing,true)
+ assert.ok(a.speed>9)
+ assert.equal(a.speed,b.speed)
+})

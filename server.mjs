@@ -5,7 +5,7 @@ import {createReadStream,statSync} from 'node:fs'
 import {networkInterfaces} from 'node:os'
 import {WebSocketServer,WebSocket} from 'ws'
 import {rideAt} from './rail.js'
-import {capacity,reserve,trip,advanceTrain} from './timetable.js'
+import {capacity,duration,reserve,trip,advanceTrain} from './timetable.js'
 
 const port=Number(process.env.PORT||8092)
 const types={html:'text/html; charset=utf-8',js:'text/javascript',json:'application/json',glb:'model/gltf-binary',png:'image/png'}
@@ -126,7 +126,7 @@ setInterval(()=>{
    if(Math.hypot(c.state.x-v.state.x,c.state.z-v.state.z)>320)continue
    peers.push({id:v.id,...v.state,ticket:v.booking})
   }
-  send(c,{type:'state',now,id:c.id,count:players.length,peers,fleet,motions})
+  send(c,{type:'state',now,id:c.id,worker:world.worker,count:players.length,peers,fleet,motions})
  }
 },100)
 setInterval(()=>{for(const c of wss.clients)c.rate=0},1000)

@@ -185,7 +185,10 @@ export function avatar(scene){
     aim(thigh,knee,world(.07*i,-.14+.35*k,1),fold)
     aim(knee,foot,world(0,-1,.58+(ride?.36*i*Math.cos(pedal):0)),fold)
     aim(foot,bones[s+'ToeBase'],world(0,-.23,1),fold)
-    if(seat)reach(s,root.localToWorld(new V(i*.2,ride?1.53:.97,ride?.6:.45)),seat)
+    if(pose.resting){
+     aim(bones[s+'Arm'],bones[s+'ForeArm'],world(i*.16,-1,.21),1)
+     aim(bones[s+'ForeArm'],bones[s+'Hand'],world(-i*.35,-.58,1),1)
+    }else if(seat)reach(s,root.localToWorld(new V(i*.2,ride?1.53:.97,ride?.6:.45)),seat)
    }
    if(pose.plant)plantFoot(pose.arm,pose.ankle,pose.plant)
    if(pose.grip)reach(pose.arm,pose.handle,pose.grip)
