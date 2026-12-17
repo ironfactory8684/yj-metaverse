@@ -1,3 +1,4 @@
+import {park} from './football.js'
 import {track} from '../transport/rail.js'
 const {cos,sin,PI}=Math
 const plaza=track(875,-53)
@@ -24,10 +25,10 @@ export function deckHeight(x,z){
 }
 
 // Approximate local footprints aligned to Haneuldalbit-ro and Keunmal-ro.
-export const sports={key:'sports',label:'하늘체육공원',x:4974,z:125,r:-.7,offset:-34}
+export const sports={key:'sports',label:'하늘체육공원',...park,offset:-34}
 export const camp={key:'camp',label:'씨사이드파크 텐트캠핑장',x:2135,z:1914,r:.46,offset:26}
 sports.spawn=view(sports,-30,0,41,-1.05,.03)
 sports.views=[null,view(sports,-82,77,80,-.84,-.63,'육상 트랙과 축구장'),view(sports,-109,6,16,-1.19,-.21,'풋살장'),view(sports,3,4,-43,1.61,-.08,'관람석')]
-camp.spawn=view(camp,-36,0,1,-.12,.025)
+camp.spawn=view(camp,-39,0,4.35,PI/2,.06)
 camp.views=[null,view(camp,-49,5,1,-.16,-.16,'텐트 사이트'),view(camp,-18,41,46,-1.27,-.62,'캠핑장 전경'),view(camp,28,3,-5,-.68,-.09,'야외 쉼터')]
 waterfront.push(sports,camp)

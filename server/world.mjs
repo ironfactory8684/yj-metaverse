@@ -1,9 +1,10 @@
+import {mergeMatches} from '../src/regions/football.js'
 import {randomUUID} from 'node:crypto'
 import {getCache} from '@vercel/functions'
 
 // Each process owns a short-lived snapshot. Directory merges heal concurrent
 // arrivals without letting one writer replace another process's player list.
-export function sharedWorld(clients){
+export function sharedWorld(clients,matches){
  const url=process.env.YJ_REDIS_URL||process.env.REDIS_URL||process.env.KV_URL
  const node=randomUUID(),remote=new Map(),directory=new Map()
  const scope='yj-v3-'+(process.env.VERCEL_ENV||'local')
@@ -21,10 +22,10 @@ export function sharedWorld(clients){
   const now=Date.now()
   if(!cache)await init()
   const players=[...clients].map(({id,state,booking,motion})=>({id,state,booking,motion}))
-  const body=JSON.stringify(players)
+  const body=JSON.stringify([players,matches])
   const others=[...directory.keys()].filter(id=>id!==node)
   if((body!==lastBody&&(others.length||!clients.size||!lastWrite))||now-lastWrite>3000){
-   await cache.set(node,{at:now,players},{ttl:15})
+   await cache.set(node,{at:now,players,matches},{ttl:15})
    lastBody=body;lastWrite=now
   }
   if(now-lastRead>1000||!clients.size){
@@ -41,7 +42,7 @@ export function sharedWorld(clients){
   }
   await Promise.all(others.map(async id=>{
    const snap=await cache.get(id)
-   if(snap&&now-snap.at<10000)remote.set(id,snap)
+   if(snap&&now-snap.at<10000){remote.set(id,snap);mergeMatches(matches,snap.matches)}
    else remote.delete(id)
   }))
  }

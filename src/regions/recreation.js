@@ -63,6 +63,9 @@ function field({group,box},x,z,small){
    for(let j=0;j<=8;j++)goal(j*.18,height/2,v,.02,height,.02,0xb7bebb)
   }
   goal(0,height,0,.13,.13,width+.12)
+  const team=s>0?0x1766d6:0xe03e39
+  goal(.21,height+.09,0,.42,.14,width+.25,team)
+  for(const v of [-width/2,width/2])goal(.15,height/2,v,.18,height,.16,team)
   for(let j=0;j<=12;j++)goal(1.46,height*j/12,0,.027,.027,width,0xd6ded2)
   for(let v=-width/2;v<width/2;v+=.23){
    goal(1.46,height/2,v,.025,height,.025,0xd6ded2)
@@ -126,7 +129,7 @@ export function campsite({box,tree,sign,pole,rand}){
   // Two fly panels over a dark inner tent, edged in pale webbing.
   for(const s of [-1,1]){
    box(x+s*1.03,1.13,z,2.94,.066,4.1,color,0,-s*.76)
-   box(x+s*.82,.86,z,2.27,.085,3.7,0x303733,0,-s*.76)
+   box(x+s*.82,.86,z,2.27,.085,3.7,0x66523c,0,-s*.76)
    for(const e of [-1,1])box(x+s*1.03,1.14,z+e*2.06,3,.046,.055,0xd6c8ad,0,-s*.76)
    box(x+s*1.43,.85,z-side*4,.042,1.7,.042,metal)
    box(x+s*2.42,.54,z+1.5,.03,1.55,.035,white,0,s*.73)
@@ -135,22 +138,40 @@ export function campsite({box,tree,sign,pole,rand}){
   for(let j=0;j<14;j++){
    const w=3.9-j*.27
    box(x,.18+j*.135,z+side*1.92,w,.143,.07,color)
-   box(x,.18+j*.135,z-side*1.94,w,.143,.066,j<11?0x2c3435:color)
+   const gap=Math.min(w,.16+(13-j)*.15)
+   for(const s of [-1,1])box(x+s*(w+gap)/4,.18+j*.135,z-side*1.94,(w-gap)/2,.143,.066,color)
   }
+  // Central woven runner, quilted sleeping pads and a hanging lantern.
+  box(x,.133,z,1.26,.03,3.74,0x9c4939)
+  for(let n=-4;n<=4;n++)box(x,.151,z+n*.39,1.26,.012,.054,0xf2d09b)
+  for(const s of [-1,1]){
+   box(x+s*.99,.204,z,.75,.16,2.64,0x35474c)
+   box(x+s*.99,.354,z+side*1.01,.61,.14,.41,0xf4dfb0)
+   for(let j=0;j<9;j++)box(x+s*.99,.32,z+side*(.59-j*.22),.73,.11,.208,s>0?0x41777a:0xb27437)
+  }
+  for(const s of [-1,1]){
+   box(x+s*.68,.9,z+side*1.86,.032,2.03,.042,0xe9c18e,0,s*.66)
+   box(x+s*.66,.59,z+side*1.79,.47,.29,.055,0x5b4430)
+   box(x+s*.66,.74,z+side*1.78,.49,.032,.076,0xe6bf89)
+   for(const k of [-1,1])box(x+s*.8,.82,z+k*1.06,2.23,.049,.043,0xb19e80,0,-s*.76)
+  }
+  box(x,1.85,z+side*1.64,.02,.29,.02,metal)
+  box(x,1.53,z+side*1.64,.26,.38,.26,0xffde8d,0,0,pole)
+  for(const h of [1.31,1.75])box(x,h,z+side*1.64,.31,.075,.31,metal,0,0,pole)
   box(x,1.88,z-side*2.93,3,.043,2.4,color,0,0,undefined,-side*.17)
   box(x,2.17,z,.07,.09,4.2,0x514737)
   box(x-3.7,.6,z-side*3.8,.12,1.25,.12,oak)
   if(!row)sign('A · '+String(++count).padStart(2,'0'),x-3.7,1.18,z-side*3.8,.88,.38,side<0?0:PI)
   // Open folding chairs and small coolers along the avenue.
-  if(!row){
+  {
    for(const a of [-1,1]){
     const cx=x+a*.93,cz=z-side*3.27
     box(cx,.41,cz,.56,.06,.52,0x414b45)
     box(cx,.71,cz+side*.24,.56,.54,.05,0x414b45,0,0,undefined,side*.18)
     for(const f of [-1,1])for(const tilt of [-1,1])box(cx+f*.245,.24,cz,.036,.6,.036,metal,0,0,undefined,tilt*.73)
    }
-   box(x,.2,z-side*3.7,.68,.34,.42,0x59737d)
-   box(x,.41,z-side*3.7,.71,.08,.45,white)
+   box(x+2.03,.2,z-side*3.7,.68,.34,.42,0x59737d)
+   box(x+2.03,.41,z-side*3.7,.71,.08,.45,white)
    tree(x+4.3,0,z-side*4.3,5+rand()*4)
    for(let k=0;k<32;k++)box(x-4.5+rand()*9,.055,z-side*(4.4+rand()*1.8),.07,.012,.13,k%2?0xaa632e:0xe0b348,rand()*PI)
   }

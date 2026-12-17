@@ -1,4 +1,6 @@
-import {connect} from './network/live.js'
+import {balls,tentAt,campWalk,campLane} from './regions/play.js'
+import {pitchPoint,pitches,park as stadium} from './regions/football.js'
+import {connect,kickPhase} from './network/live.js'
 import {capacity,interval,bikeMotion,duration} from './transport/timetable.js'
 import {cabin,transfer} from './player/vehicle-access.js'
 import {jinPoints} from './landmarks/jin-layout.js'
@@ -192,14 +194,18 @@ const keys={},traffic=Array.from({length:10},(_,i)=>({o:car([0xe6e6e1,0x233449,0
 function announce(s){notice=s;noticeTime=2.5}
 import {railPoint,railCoords,rideAt,total,leg,angle,walkable,floorAt} from './player/walking.js'
 const walkIsland=walkable(data)
-const canWalk=(x,z,y)=>stationOpen(x,z)&&(!west||west.outside(x,z))&&outsideGateways(x,z)&&(onCrossing(data,x,z)||walkIsland(x,z,y))
+const canWalk=(x,z,y)=>campWalk(x,z)&&stationOpen(x,z)&&(!west||west.outside(x,z))&&outsideGateways(x,z)&&(onCrossing(data,x,z)||walkIsland(x,z,y))
 let indoor=null
 let platformWalk=null,taxiOverview=null
 const pad=controls(onFoot)
+const drawBalls=balls(scene)
+const lantern=new T.PointLight(0xffcb79,5,4,1.7)
+lantern.visible=false;scene.add(lantern)
+let fieldHud,chair=null,lastTouch=-Infinity
 let live,waiting=false,ticket=null,sitting=false,vault=null,fastWalk=false,lastTap=-Infinity
 let mode='walk',rideDistance=0,pitch=0
 function setFoot({x,z},yaw){
- sitting=false;vault=null;walkVelocity=0;fastWalk=false
+ chair=null;sitting=false;vault=null;walkVelocity=0;fastWalk=false
  mode='walk';speed=0;pitch=0;heading=yaw
  driver.pose={x,z,yaw}
  player.position.set(x,floorAt(x,z),z)
@@ -210,7 +216,7 @@ function jump(p,carMode=false){
  accessMotion?.reset();accessMotion=null;cameraReturn=null;walkVelocity=0
  leaveHall()
  platformWalk=null;taxiOverview=null
- clearBooking();sitting=false;vault=null;fastWalk=false;mode='car';pitch=0
+ clearBooking();chair=null;sitting=false;vault=null;fastWalk=false;mode='car';pitch=0
  Object.assign(driver,{e:p.e,s:p.s,path:[],target:null})
  driver.pose=null;panorama=0;speed=0;heading=driver.e.angle;noticeTime=0
  for(const t of traffic)t.e=null
@@ -230,7 +236,7 @@ function jump(p,carMode=false){
   else if(p.site)setFoot({x,z},-PI/2-p.site.a)
   else setFoot({x,z},p.label==='영종중앙교회'?churchViews[1][3]:heading)
   const pos=player.position
-  const road=p.shore?.road?{e:p.e,s:p.s}:net.nearest(pos.x,pos.z,e=>!e.bridge&&e.type!=='motorway')
+  const road=campLane(pos)?net.nearest(pos.x,pos.z,e=>e.name==='큰말로'):p.shore?.road?{e:p.e,s:p.s}:net.nearest(pos.x,pos.z,e=>!e.bridge&&e.type!=='motorway')
   if(distance(point(road),pos)<4){
    const s=road.s+(road.s+8<road.e.length?8:-8)
    if(s>=0)road.s=s
@@ -261,8 +267,10 @@ import {sites,gateways,prepareGateways,outsideGateways} from './airport/gateways
 const fly=airfield(scene,data.runways,sites)
 const requestedSite=sites.find(s=>query.has(s.key))
 const railStart=['yeongjong','unseo','cargo','t1','t2'].indexOf(query.get('arex'))
-const start=railStart>=0?(railStart<3?railStops[railStart][0]:sites[railStart-3].label):query.has('yeongjong-station')?'영종역':crossings.find(c=>query.has(c.key))?.label??(query.has('walk')?'영종하늘도시':null)??southern.find(q=>query.has(q.key))?.label??waterfront.find(q=>query.has(q.key))?.label??(requestedSite&&query.has("arrival")?places.find(p=>p.arrival&&p.label.includes(requestedSite.key[1]+"터미널")).label:requestedSite?.label??(query.has('wangsan-beach')?'왕산해수욕장':query.has('masian')?'마시안해변':query.has('wangsan')?'왕산마리나항':query.has('eulwang')?'을왕리해수욕장':query.has('church')?'영종중앙교회':query.has('jin')?'영종진':query.has('seaside')?'씨사이드파크':query.has('port')?'구읍뱃터':query.has('drive')||query.has('city')?'영종하늘도시':'씨사이드파크'))
+const initialPitch=query.has('soccer')?0:query.has('futsal')?1:-1
+const start=initialPitch>=0?'하늘체육공원':railStart>=0?(railStart<3?railStops[railStart][0]:sites[railStart-3].label):query.has('yeongjong-station')?'영종역':crossings.find(c=>query.has(c.key))?.label??(query.has('walk')?'영종하늘도시':null)??southern.find(q=>query.has(q.key))?.label??waterfront.find(q=>query.has(q.key))?.label??(requestedSite&&query.has("arrival")?places.find(p=>p.arrival&&p.label.includes(requestedSite.key[1]+"터미널")).label:requestedSite?.label??(query.has('wangsan-beach')?'왕산해수욕장':query.has('masian')?'마시안해변':query.has('wangsan')?'왕산마리나항':query.has('eulwang')?'을왕리해수욕장':query.has('church')?'영종중앙교회':query.has('jin')?'영종진':query.has('seaside')?'씨사이드파크':query.has('port')?'구읍뱃터':query.has('drive')||query.has('city')?'영종하늘도시':'씨사이드파크'))
 jump(places.find(p=>p.label===start),query.has('drive')||query.has('city'))
+if(initialPitch>=0)joinPitch(initialPitch)
 function showTaxi(p){
  jump(p.bounds(0).b,true)
  taxiOverview=p
@@ -722,6 +730,52 @@ function crossWall(){
  }else vault={d,b,end:b<11.6?13.35:9.65,t:0}
 }
 shoreButton.onclick=crossWall
+function recreationButton(id,label,fn){
+ const b=document.createElement('button')
+ b.id=id;b.hidden=true;b.textContent=label;b.onclick=fn
+ $('actions').append(b)
+ return b
+}
+function joinPitch(i){
+ pad.reset();portrait=false
+ setFoot(pitchPoint(i,-1.38,0),pitches[i].angle-stadium.r)
+}
+function shoot(kind){
+ if(!fieldHud?.near||!onFoot()||indoor||pad.air)return
+ if(pad.gesture)pad.reset()
+ if(!live.kick(fieldHud.i,kind))announce('서버 연결 후 공을 찰 수 있습니다')
+}
+const passButton=recreationButton('passBall','패스 E',()=>shoot('pass'))
+const shotButton=recreationButton('shootBall','슛 F',()=>shoot('shoot'))
+const fieldButtons=pitches.map((p,i)=>recreationButton('field'+i,p.name+' 입장',()=>joinPitch(i)))
+function nearTent(){
+ if(mode!=='walk'||indoor||panorama||paused||waiting||accessMotion||!$('atlas').hidden)return
+ return tentAt(player.position)
+}
+function useTent(){
+ const t=nearTent()
+ if(!t||chair||(!t.inside&&!t.entry))return
+ pad.reset();portrait=false
+ setFoot(t.at(0,t.inside?-4.65:-1.18),t.yaw+(t.inside?PI:0))
+ pitch=t.inside?0:.27
+}
+function sitInCamp(){
+ const t=nearTent()
+ if(!t)return
+ if(chair){setFoot(t.at(0,-4.65),t.yaw);return}
+ if(t.inside||t.chair.d>2.3)return
+ const free=t.chairs.find(c=>c.d<=2.3&&!live.occupied(c.p))
+ if(!free){announce('이미 사용 중인 의자입니다');return}
+ pad.reset();portrait=false
+ setFoot(free.p,t.yaw+PI)
+ chair=t;sitting=true
+}
+const tentButton=recreationButton('useTent','텐트 들어가기 E',useTent)
+const chairButton=recreationButton('campChair','의자에 앉기 F',sitInCamp)
+document.querySelector('[data-pose="sit"]').onclick=()=>{
+ if(!chairButton.hidden)sitInCamp()
+ else pad.act('sit')
+}
 function onFoot(){
  return mode==='walk'&&!panorama&&!waiting&&!accessMotion&&!vault&&!sitting&&!paused&&!indoor?.reading&&!indoor?.zoom&&!indoor?.stair&&$('atlas').hidden
 }
@@ -740,7 +794,12 @@ function key(k,b){
   else if(indoor?.hall.updateRail&&['e','f','g','escape'].includes(k))railKey(k)
   else if(k==='t'&&byRail()>=0)enterRail(byRail())
   else if(k===' '&&mode==='walk')pad.jump()
+  else if(k==='2'&&!chairButton.hidden)sitInCamp()
   else if(onFoot()&&!inGallery()&&['1','2','3'].includes(k))pad.act(['','wave','sit','dance'][k])
+  else if(k==='e'&&fieldHud?.near&&!indoor)shoot('pass')
+  else if(k==='f'&&fieldHud?.near&&!indoor)shoot('shoot')
+  else if((k==='f'||k==='e'&&chair)&&!chairButton.hidden)sitInCamp()
+  else if(k==='e'&&!tentButton.hidden)useTent()
   else if(k==='e'&&shoreAction())crossWall()
   else if(k==='e'&&!jinWalk.hidden&&!nearHistory())walkFromView()
   else if(inGallery()&&k==='escape'&&(indoor.reading||indoor.zoom))inspectExhibit()
@@ -840,6 +899,7 @@ function explore(dt,gas){
  }
  if(sitting){
   if(!gas&&!turn)return
+  if(chair){sitInCamp();return}
   sitting=false
  }
  if(waiting){
@@ -851,7 +911,7 @@ function explore(dt,gas){
   heading+=turn*dt*1.85
   walkVelocity=T.MathUtils.damp(walkVelocity,gas*((keys.shift||fastWalk||pad.power>.78)?5.45:1.82),gas?10:18,dt)
   if(Math.abs(walkVelocity)<.012)walkVelocity=0
-  const step=walkVelocity*dt
+  const step=walkVelocity*dt*(tentAt(p)?.inside ? .37 : 1)
   const x=p.x+step*cos(heading+pad.angle),z=p.z+step*sin(heading+pad.angle)
   const before=p.clone()
   if(platformWalk){
@@ -896,7 +956,7 @@ function tick(dt){
   sky.position.copy(cam.position)
   return
  }
- if(indoor)return walkHall(dt,gas)
+ if(indoor){lantern.visible=false;return walkHall(dt,gas)}
  if(gas||panorama||mode!=='walk')portrait=false
  if(mode!=='car')explore(dt,gas)
  else{
@@ -908,6 +968,10 @@ function tick(dt){
  }
  if(accessMotion)return
  const {x,z}=player.position
+ fieldHud=drawBalls(player.position,heading+pad.angle,live.matches(),live.now(),mode==='walk'&&!panorama)
+ if(fieldHud?.dribble&&walkVelocity>.35&&onFoot()&&!pad.air&&clock-lastTouch>.34){
+  live.kick(fieldHud.i,'touch');lastTouch=clock
+ }
  port.visible=Math.hypot(x-7200,z+200)<1150
  const range=Math.hypot(x-5355,z-191)
  city.visible=range<1150
@@ -946,7 +1010,7 @@ function tick(dt){
   const yieldToWalker=mode==='walk'&&!view&&gap<6
   if(!yieldToWalker)move(t,t.v*dt)
   place(t.o,t)
-  t.o.visible=mode==='walk'||distance(t.o.position,player.position)>5
+  t.o.visible=!campLane(t.o.position)&&(mode==='walk'||distance(t.o.position,player.position)>5)
 
  }
  if(mode==='car')heading+=wrap((driver.pose?.yaw??driver.e.angle)-heading)*(1-Math.exp(-dt*7))
@@ -960,6 +1024,11 @@ function tick(dt){
   if(!riding&&Math.abs(x-2144)<130&&Math.abs(z+2448)<130)
    cam.position.y=Math.max(cam.position.y,stationFloor(cam.position.x,cam.position.z)+1.5)
   cam.lookAt(x+1.5*cos(heading),player.position.y+(riding?1.38:1.04)+lift,z+1.5*sin(heading))
+ }
+ if(fieldHud&&!view){
+  const side=1.35
+  cam.position.set(x-3.4*cos(heading)-side*sin(heading),2.48-pitch*3,z-3.4*sin(heading)+side*cos(heading))
+  cam.lookAt(x+2.4*cos(heading),.48+pitch*3,z+2.4*sin(heading))
  }
  if(portrait){
   const a=heading+.17,dist=.71
@@ -978,9 +1047,22 @@ function tick(dt){
   cam.position.set(eye.x,cam.aspect<1?25:23,eye.z)
   cam.lookAt(focus.x,9.2,focus.z)
  }
+ const tent=mode==='walk'&&!view?tentAt(player.position):null
+ const insideTent=tent?.inside
+ lantern.visible=!!insideTent
+ if(insideTent){
+  const bulb=tent.at(0,1.32)
+  lantern.position.set(bulb.x,1.39,bulb.z)
+  cam.position.set(x,.98,z)
+  cam.lookAt(x+cos(heading),.98-Math.tan(T.MathUtils.clamp(pitch,-.8,.9)),z+sin(heading))
+ }else if(chair){
+  const eye=tent.at(tent.dx>0?-.38:.38,-5.78)
+  cam.position.set(eye.x,1.27,eye.z)
+  cam.lookAt(x,.87,z)
+ }
  player.visible=mode==='car'&&!view
  parkedCar.visible=mode==='walk'&&!view&&!!parkedRoad
- animatePerson(player.position,heading+pad.angle,speed,mode,dt,!view&&mode!=='car',walkPose())
+ animatePerson(player.position,heading+pad.angle,speed,mode,dt,!insideTent&&!view&&mode!=='car',walkPose())
  if(cameraReturn){
   cameraReturn.time+=dt
   const t=1-T.MathUtils.smoothstep(cameraReturn.time,0,.55)
@@ -995,9 +1077,18 @@ function tick(dt){
 }
 function walkPose(){
  const rest=sitting||pad.gesture==='sit'
- return {air:pad.air,gesture:pad.gesture,phase:pad.phase,reverse:walkVelocity<0,resting:rest,seat:rest?1:0,seatIndex:ticket?.seat}
+ return {kick:live?kickPhase(live.matches(),live.myId(),live.now()):0,air:pad.air,gesture:pad.gesture,phase:pad.phase,reverse:walkVelocity<0,resting:rest,seat:rest?1:0,seatIndex:ticket?.seat}
 }
 function hud(){
+ document.body.classList.toggle('playing-ball',!!fieldHud&&!indoor&&mode==='walk'&&!panorama)
+ const tent=nearTent()
+ tentButton.hidden=!tent||!!chair||(!tent.inside&&!tent.entry)
+ tentButton.textContent=tent?.inside?'텐트 나가기 E':'텐트 들어가기 E'
+ chairButton.hidden=!tent||tent.inside||(!chair&&tent.chair.d>2.3)
+ chairButton.textContent=chair?'일어나기 F':'의자에 앉기 F'
+ passButton.hidden=shotButton.hidden=!fieldHud?.near||!onFoot()||!!indoor
+ const atStadium=onFoot()&&!indoor&&Math.hypot(player.position.x-stadium.x,player.position.z-stadium.z)<130
+ for(const b of fieldButtons)b.hidden=!atStadium||!!fieldHud
  document.body.classList.toggle('rail-trip',!!indoor?.hall.updateRail)
  document.body.classList.toggle('aboard',!!indoor?.aboard)
  railButton.hidden=byRail()<0
@@ -1098,6 +1189,18 @@ function hud(){
   $('goal').textContent=sitting?'제방 · 바다 감상 중':'해안 산책로 · '+action
  }
  if(riding&&live.motions()[ticket.depart]?.pushing)$('goal').textContent='앞뒤 차량 연결 운행'
+ if(fieldHud&&walking&&!panorama){
+  $('place').textContent='하늘체육공원 · '+fieldHud.label
+  $('lap').textContent='빨강  '+fieldHud.score+'  파랑'
+  $('goal').textContent=fieldHud.hint
+  $('help').textContent='이동 W/S　 방향 A/D 또는 드래그　 패스 E　 슛 F'
+ }
+ if(tent&&(tent.inside||chair||tent.entry)){
+  $('goal').textContent=chair?'캠핑 의자 · 휴식 중':tent.inside?'텐트 안 · 드래그로 둘러보기':'텐트 입구'
+  $('mode').hidden=true
+  $('help').textContent=chair?'F 일어나기':tent.inside?'드래그로 둘러보기　 E 텐트 나가기':'E 텐트 들어가기　 F 의자에 앉기'
+  if(tent.inside||chair)$('pan').hidden=true
+ }
  map.render()
 }
 live=connect(()=>{

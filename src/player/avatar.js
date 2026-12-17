@@ -201,6 +201,12 @@ export function avatar(scene){
    if(pose.plant)plantFoot(pose.arm,pose.ankle,pose.plant)
    if(pose.grip)reach(pose.arm,pose.handle,pose.grip)
   }
+  if(pose.kick&&!seat){
+   const axis=(x,y,z)=>new V(x,y,z).applyQuaternion(root.quaternion)
+   aim(bones.RightUpLeg,bones.RightLeg,axis(-.08,-.43,1),pose.kick)
+   aim(bones.RightLeg,bones.RightFoot,axis(0,-.62,.83),pose.kick)
+   aim(bones.LeftArm,bones.LeftForeArm,axis(.9,-.5,-.24),pose.kick*.8)
+  }
   const lift=pose.air||0
   skin.position.y+=lift
   if(lift||pose.gesture==='wave'||pose.gesture==='dance'){

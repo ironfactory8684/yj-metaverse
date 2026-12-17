@@ -1,3 +1,4 @@
+import {kick} from '../src/regions/football.js'
 import {sharedWorld} from './world.mjs'
 import {randomInt} from 'node:crypto'
 import http from 'node:http'
@@ -33,7 +34,8 @@ const wss=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:false,
  }
 })
 const clients=new Set()
-const world=sharedWorld(clients),engines=new Map()
+const matches=[null,null]
+const world=sharedWorld(clients,matches),engines=new Map()
 let lastStep=Date.now()
 function send(c,payload){
  if(c.readyState===WebSocket.OPEN&&c.bufferedAmount<65536)c.send(JSON.stringify(payload))
@@ -68,6 +70,14 @@ wss.on('connection',c=>{
    if(!world.players().some(v=>v.booking?.depart===depart&&v.booking.seat===seat)){
     c.booking={depart,seat}
     if(!engines.has(depart))engines.set(depart,{depart,distance:d,speed:Math.min(11,Math.abs(c.state.speed)),at:Date.now()})
+   }
+  }else if(m.type==='kick'&&c.state&&!c.booking){
+   const now=Date.now()
+   if(m.kind!=='touch'&&now-(c.lastKick||0)<280)return
+   const event=kick(m.pitch,matches[m.pitch],c.state,m.kind,now,c.id)
+   if(event){
+    matches[m.pitch]=event
+    if(m.kind!=='touch')c.lastKick=now
    }
   }else if(m.type==='queue'&&c.state){
    const now=Date.now(),bookings=world.players().map(v=>v.booking)
@@ -128,7 +138,7 @@ setInterval(()=>{
    if(Math.hypot(c.state.x-v.state.x,c.state.z-v.state.z)>320)continue
    peers.push({id:v.id,...v.state,ticket:v.booking})
   }
-  send(c,{type:'state',now,id:c.id,worker:world.worker,count:players.length,peers,fleet,motions})
+  send(c,{type:'state',now,id:c.id,worker:world.worker,count:players.length,peers,fleet,motions,matches})
  }
 },100)
 setInterval(()=>{for(const c of wss.clients)c.rate=0},1000)
