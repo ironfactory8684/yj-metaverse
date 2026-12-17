@@ -17,22 +17,21 @@ const assert=require('node:assert/strict')
    await p.addInitScript(()=>{
     const Socket=WebSocket
     window.WebSocket=class extends Socket{
-     constructor(...args){super(...args);window.testSocket=this}
+     constructor(...args){super(...args);window.testSocket=this;this.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.type==='state')window.latest=m})}
     }
    })
    await p.goto((process.env.BASE_URL||'http://127.0.0.1:8092')+'/?seaside')
    await p.waitForFunction(()=>window.statusGame&&document.querySelector('#online').textContent.includes('명'),null,{timeout:20000})
    return p
   }
-  const a=await enter(),initial=parseInt((await a.textContent('#online')).match(/\d+/)[0]),b=await enter()
-  const count=n=>a.waitForFunction(n=>document.querySelector('#online').textContent.includes('접속 '+n+'명'),n)
-  await count(initial+1)
+  const a=await enter(),b=await enter()
   const read=p=>p.evaluate(()=>statusGame())
-  await a.waitForFunction(()=>statusGame().visitors.length>0)
-  console.log('connected',await read(a))
-  const start=(await read(a)).visitors[0]
+  const id=await b.evaluate(()=>latest.id)
+  const sees=()=>a.waitForFunction(id=>latest.peers.some(p=>p.id===id),id)
+  await sees()
+  const start=await a.evaluate(id=>latest.peers.find(p=>p.id===id).x,id)
   await b.keyboard.down('w')
-  await a.waitForFunction(start=>Math.abs(statusGame().visitors[0]-start)>.2,start)
+  await a.waitForFunction(([id,x])=>latest.peers.some(p=>p.id===id&&Math.abs(p.x-x)>.2),[id,start])
   await b.keyboard.up('w')
   assert.equal((await read(b)).mode,'walk')
   await b.click('#ride')
@@ -50,11 +49,14 @@ const assert=require('node:assert/strict')
   await a.screenshot({path:'/tmp/riding.png'})
   await a.evaluate(()=>window.testSocket.close())
   await a.waitForFunction(()=>document.querySelector('#online').textContent.includes('재연결'))
-  await count(initial+1)
+  await a.waitForFunction(()=>document.querySelector('#online').textContent.includes('접속'))
+  await sees()
   assert.equal((await read(a)).ticket.depart,A.ticket.depart)
   assert.equal((await read(a)).mode,'ride')
-  await b.close();await count(initial)
+  await b.close();await a.waitForFunction(id=>!latest.peers.some(p=>p.id===id),id)
+  const departed=A.ticket.depart
   await a.keyboard.press('e');assert.equal((await read(a)).mode,'walk')
+  await a.waitForFunction(d=>!(d in latest.fleet),departed)
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 })()
