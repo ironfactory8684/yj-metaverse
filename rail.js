@@ -38,3 +38,18 @@ export function section(d){
  const s=Math.min(d,total-d)
  return stops.reduce((a,b)=>Math.abs(s-a[0])<Math.abs(s-b[0])?a:b)[1]
 }
+
+// Nearest point in the coastal path's own coordinates, also on curved sections.
+const samples=Array.from({length:Math.ceil(leg/6)+1},(_,i)=>track(i*6))
+export function shorePoint(x,z){
+ if(x<4130||x>6820||z<135||z>1580)return
+ let best=26**2,result
+ for(let i=0;i<samples.length;i++){
+  const p=samples[i],dx=x-p.x,dz=z-p.z,d2=dx*dx+dz*dz
+  if(d2>=best)continue
+  best=d2
+  const u=Math.cos(p.yaw),v=Math.sin(p.yaw)
+  result={d:i*6+dx*u+dz*v,b:dx*v-dz*u}
+ }
+ if(result&&result.d>=-30&&result.d<leg)return result
+}

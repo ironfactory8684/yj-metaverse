@@ -1,3 +1,4 @@
+import {shorePoint} from './rail.js'
 import {jinHill,jinFloor,jinBlocked} from './jin-layout.js'
 import {relief,village} from './south.js'
 import {deckHeight} from './coast-sites.js'
@@ -48,7 +49,11 @@ export function walkable(data){
   if(abs(floorAt(x,z,y)-y)>.82)return false
   if(abs(u)<33&&v>22.5&&v<28)return false
   if(abs(u)<320&&abs(v)<135&&jinBlocked(u,v,y))return false
-  if(a>-670&&a<20&&b>11.4&&b<12.6)return false
+  const shore=shorePoint(x,z)
+  if(shore&&shore.b>11.3){
+   if(shore.b<11.95||shore.b>16.25)return false
+   return true
+  }
   if(hill(u,v)<7&&blocks.get(Math.floor(x/50)*1000+Math.floor(z/50))?.some(r=>inside(x,z,r)))return false
   return data.land.some(r=>inside(x,z,r))
  }

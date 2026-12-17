@@ -57,6 +57,10 @@ function corridor({box,tree,pole,rand},start,end,o){
   if(d>770&&d<1390)strip(d,next,-11,-.09,5,.16,0xc3b7a9)
   if(d<1380)strip(d,next,-45,-.225,66,.08,0x8a9f64)
   {
+   strip(d,next,14.18,-.28,4.84,.55,0xb4ada0)
+   strip(d,next,16.25,.225,.54,.46,0xb7ada3)
+   strip(d,next,16.25,.47,.6,.045,0x927254)
+   if(d%6===0)strip(d,d+.05,14,-.002,4,.012,0x777673)
    strip(d,next,11.6,.35,.43,1.08,0xb1ada0)
    strip(d,next,11.37,.22,.04,.32,0x647e95)
    strip(d,next,11.6,.91,.52,.09,0xb19d83)

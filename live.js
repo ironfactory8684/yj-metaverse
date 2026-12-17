@@ -1,7 +1,7 @@
 import * as T from './node_modules/three/build/three.module.js'
 import {avatar} from './avatar.js'
 import {rideAt} from './walking.js'
-import {trip,duration} from './timetable.js'
+import {bikeMotion,duration} from './timetable.js'
 
 function visitor(id){
  const group=new T.Group(),animate=avatar(group),position=new T.Vector3()
@@ -21,7 +21,7 @@ function visitor(id){
 
 export function connect(state,onTicket,onLost,makeCar){
  const badge=document.getElementById('online'),people=new Map()
- let assigned=null,fleet={},targetBike=null,socket,retry,carTemplate,pending=false,offset=0,peers=[],ready=false
+ let assigned=null,fleet={},motions={},targetBike=null,socket,retry,carTemplate,pending=false,offset=0,peers=[],ready=false
  const now=()=>Date.now()+offset
  function send(data){
   if(socket?.readyState===1)socket.send(JSON.stringify(data))
@@ -32,15 +32,16 @@ export function connect(state,onTicket,onLost,makeCar){
   const ws=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+host+'/api/live')
   ws.onopen=()=>{
    publish()
-   if(assigned&&state().mode==='ride')send({type:'resume',...assigned})
+   if(assigned&&state().mode==='ride')send({type:'resume',...assigned,distance:state().rideDistance})
   }
   ws.onmessage=e=>{
    if(ws!==socket)return
    const m=JSON.parse(e.data)
+   if(m.type==='arrived'){assigned=null;onTicket(null,true);return}
    if(m.type==='ticket'){assigned=m.ticket;return onTicket(m.ticket)}
    const delta=m.now-Date.now()
    if(!ready||Math.abs(delta-offset)>1000)offset=delta
-   ready=true;peers=m.peers;fleet=m.fleet??{}
+   ready=true;peers=m.peers;fleet=m.fleet??{};motions=m.motions??{}
    if(pending){pending=false;publish();send({type:'queue',target:targetBike})}
    const label='● 접속 '+m.count+'명 · 나 #'+m.id
    if(badge.textContent!==label)badge.textContent=label
@@ -61,7 +62,7 @@ export function connect(state,onTicket,onLost,makeCar){
    if(p.room!==self.room)continue
    const elapsed=time-p.ticket?.depart
    const riding=elapsed>=0&&elapsed<duration
-   const target=riding?{...rideAt(trip(elapsed).distance),y:0}:p
+   const target=riding?{...rideAt(bikeMotion(p.ticket.depart,time,motions).distance),y:0}:p
    if(Math.hypot(self.x-target.x,self.z-target.z)>110)continue
    seen.add(p.id)
    let v=people.get(p.id)
@@ -87,8 +88,8 @@ export function connect(state,onTicket,onLost,makeCar){
    if(v.car){
     v.car.visible=driving;v.car.position.copy(pos);v.car.rotation.y=-v.yaw-Math.PI/2
    }
-   v.animate(pos,v.yaw,Math.abs(p.speed),riding?'ride':'walk',dt,!driving,{seatIndex})
-   v.tag.position.copy(pos);v.tag.position.y+=riding?3.1:2.15
+   v.animate(pos,v.yaw,Math.abs(p.speed),riding?'ride':'walk',dt,!driving,{seatIndex,seat:p.sitting?1:0})
+   v.tag.position.copy(pos);v.tag.position.y+=riding?3.1:p.sitting?1.65:2.15
    if(riding){
     const f=seatIndex>=2?-.66:.66,s=seatIndex%2?-.42:.42
     v.tag.position.x+=f*Math.cos(v.yaw)+s*Math.sin(v.yaw)
@@ -98,6 +99,6 @@ export function connect(state,onTicket,onLost,makeCar){
   }
   for(const [id,v] of people)if(!seen.has(id)){v.dispose();people.delete(id)}
  }
- return {now,draw,fleet:()=>fleet,queue(target){targetBike=target;if(!ready){pending=socket?.readyState<=1;return pending}publish();send({type:'queue',target:targetBike});return true},
+ return {now,draw,motions:()=>motions,fleet:()=>fleet,queue(target){targetBike=target;if(!ready){pending=socket?.readyState<=1;return pending}publish();send({type:'queue',target:targetBike});return true},
  cancel(){assigned=null;pending=false;send({type:'cancel'})}}
 }

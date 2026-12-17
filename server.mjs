@@ -1,9 +1,11 @@
+import {sharedWorld} from './world.mjs'
+import {randomInt} from 'node:crypto'
 import http from 'node:http'
 import {createReadStream,statSync} from 'node:fs'
 import {networkInterfaces} from 'node:os'
 import {WebSocketServer,WebSocket} from 'ws'
 import {rideAt} from './rail.js'
-import {capacity,duration,reserve,trip} from './timetable.js'
+import {capacity,reserve,trip,advanceTrain} from './timetable.js'
 
 const port=Number(process.env.PORT||8092)
 const types={html:'text/html; charset=utf-8',js:'text/javascript',json:'application/json',glb:'model/gltf-binary',png:'image/png'}
@@ -26,12 +28,13 @@ const wss=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:false,
  verifyClient:({req,origin})=>{
   try{
    const url=new URL(origin)
-   return (req.url.split('?')[0]==='/api/live'||req.url==='/live')&&(url.host===req.headers.host||url.port==='8091'&&['localhost','127.0.0.1'].includes(url.hostname)&&url.hostname===req.headers.host.split(':')[0])
+   return (req.url.split('?')[0]==='/api/live'||req.url==='/live'||req.url==='/api/world')&&(url.host===req.headers.host||url.port==='8091'&&['localhost','127.0.0.1'].includes(url.hostname)&&url.hostname===req.headers.host.split(':')[0])
   }catch{return false}
  }
 })
 const clients=new Set()
-let serial=0
+const world=sharedWorld(clients),engines=new Map()
+let lastStep=Date.now()
 function send(c,payload){
  if(c.readyState===WebSocket.OPEN&&c.bufferedAmount<65536)c.send(JSON.stringify(payload))
 }
@@ -41,7 +44,7 @@ function valid(p){
  Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<50000
 }
 wss.on('connection',c=>{
- c.id=++serial;c.alive=true;c.rate=0
+ c.id=randomInt(100000,999999);c.alive=true;c.rate=0
  c.on('pong',()=>c.alive=true)
  c.on('error',()=>c.terminate())
  c.on('close',()=>clients.delete(c))
@@ -52,19 +55,23 @@ wss.on('connection',c=>{
   if(!m)return
   if(m.type==='position'&&valid(m)){
    const {x,y,z,yaw,speed,room,mode}=m
-   c.state={x,y,z,yaw,speed,room,mode}
-   clients.add(c)
+   c.state={x,y,z,yaw,speed,room,mode,sitting:m.sitting===true}
+   clients.add(c);world.start()
   }else if(m.type==='resume'&&!c.booking&&c.state?.mode==='ride'&&c.state.room==='world'){
    const {depart,seat}=m,elapsed=Date.now()-depart
    if(!Number.isSafeInteger(depart)||elapsed<0||elapsed>=duration||!Number.isInteger(seat)||seat<0||seat>=capacity)return
-   const p=rideAt(trip(elapsed).distance)
+   const d=Number.isFinite(m.distance)?Math.min(5600,Math.max(0,m.distance)):trip(elapsed).distance
+   const p=rideAt(d)
    if(Math.hypot(c.state.x-p.x,c.state.z-p.z)>18)return
-   if(![...clients].some(v=>v.booking?.depart===depart&&v.booking.seat===seat))c.booking={depart,seat}
+   if(!world.players().some(v=>v.booking?.depart===depart&&v.booking.seat===seat)){
+    c.booking={depart,seat}
+    if(!engines.has(depart))engines.set(depart,{depart,distance:d,speed:Math.min(11,Math.abs(c.state.speed)),at:Date.now()})
+   }
   }else if(m.type==='queue'&&c.state){
-   const now=Date.now(),bookings=Array.from(clients,v=>v.booking)
+   const now=Date.now(),bookings=world.players().map(v=>v.booking)
    if(!c.booking&&c.state.room==='world'&&c.state.mode==='walk'){
     const near=p=>Math.hypot(c.state.x-p.x,c.state.z-p.z)<12
-    if(Number.isSafeInteger(m.target)&&m.target<=now&&near(rideAt(trip(now-m.target).distance)))
+    if(Number.isSafeInteger(m.target)&&m.target<=now&&near(rideAt(engines.get(m.target)?.distance??trip(now-m.target).distance)))
      c.booking=reserve(now,bookings,m.target)
     if(!c.booking&&near(rideAt(0)))c.booking=reserve(now,bookings)
    }
@@ -73,25 +80,53 @@ wss.on('connection',c=>{
  })
 })
 setInterval(()=>{
- const now=Date.now()
- for(const c of clients)if(c.booking&&now>=c.booking.depart+duration)c.booking=null
- const queued=[...clients].filter(c=>c.booking?.depart>now).sort((a,b)=>a.booking.depart-b.booking.depart||a.booking.seat-b.booking.seat)
+ const now=Date.now(),dt=Math.min(.5,(now-lastStep)/1000)
+ lastStep=now
+ const players=world.players()
+ const queued=players.filter(c=>c.booking?.depart>now).sort((a,b)=>a.booking.depart-b.booking.depart||a.booking.seat-b.booking.seat)
  for(const c of queued){
-  const next=reserve(now,[...clients].filter(v=>v!==c).map(v=>v.booking))
+  const next=reserve(now,players.filter(v=>v!==c).map(v=>v.booking))
   if(next.depart<c.booking.depart){
-   c.booking=next;send(c,{type:'ticket',ticket:next})
+   c.booking=next
+   if(clients.has(c))send(c,{type:'ticket',ticket:next})
   }
  }
- const fleet={}
- for(const {booking:b} of clients)if(b&&b.depart<=now)fleet[b.depart]=(fleet[b.depart]||0)+1
+ const fleet={},motions={}
+ // Resolve concurrent reservations in the same order on every node.
+ const taken=new Set()
+ for(const c of players.sort((a,b)=>a.id-b.id)){
+  const b=c.booking
+  if(!b||b.depart>now)continue
+  if(taken.has(b.depart+'-'+b.seat)){
+   c.booking=reserve(now,players.filter(v=>v!==c).map(v=>v.booking))
+   if(clients.has(c))send(c,{type:'ticket',ticket:c.booking})
+   continue
+  }
+  taken.add(b.depart+'-'+b.seat)
+  fleet[b.depart]=(fleet[b.depart]||0)+1
+  const known=engines.get(b.depart)
+  if(!known)engines.set(b.depart,{depart:b.depart,...trip(now-b.depart),at:now})
+  if(c.motion?.depart===b.depart&&c.motion.at>(known?.at??0))engines.set(b.depart,{...c.motion})
+ }
+ for(const [d] of engines)if(!fleet[d])engines.delete(d)
+ for(const car of advanceTrain(engines.values(),dt)){
+  car.at=now;motions[car.depart]=car
+  if(car.distance>=5599.98){
+   car.distance=5600
+   for(const c of clients)if(c.booking?.depart===car.depart){
+    c.booking=null;send(c,{type:'arrived'})
+   }
+  }
+ }
  for(const c of clients){
+  c.motion=motions[c.booking?.depart]??null
   const peers=[]
-  for(const v of clients){
+  for(const v of players){
    if(c===v||v.state.room!==c.state.room)continue
    if(Math.hypot(c.state.x-v.state.x,c.state.z-v.state.z)>320)continue
    peers.push({id:v.id,...v.state,ticket:v.booking})
   }
-  send(c,{type:'state',now,id:c.id,count:clients.size,peers,fleet})
+  send(c,{type:'state',now,id:c.id,count:players.length,peers,fleet,motions})
  }
 },100)
 setInterval(()=>{for(const c of wss.clients)c.rate=0},1000)

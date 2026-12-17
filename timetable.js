@@ -37,3 +37,36 @@ export function trip(elapsed){
  }
  return {distance:t>318?5600-distance:distance,speed}
 }
+
+// Cars are ordered by departure, including on the return track. The trailing
+// motor supplies extra thrust until it catches the leader. Contact persists.
+export function advanceTrain(cars,dt){
+ const ordered=[...cars].sort((a,b)=>a.depart-b.depart)
+ for(const [i,c] of ordered.entries()){
+  const gap=i?ordered[i-1].distance-c.distance:Infinity
+  const limit=Math.min(9,Math.sqrt(4+4*Math.max(0,Math.abs(c.distance-2800)-3.15)),Math.sqrt(4*Math.max(0,5600-c.distance)))
+  const target=limit===9&&gap<300?10.8:limit
+  c.speed=Math.min(target,c.speed+2.25*dt)
+  c.distance=Math.min(5600,c.distance+c.speed*dt)
+  c.pushing=false
+ }
+ for(let i=ordered.length-1;i>0;i--){
+  const a=ordered[i-1],b=ordered[i]
+  if(a.distance-b.distance>3.15)continue
+  a.distance=Math.min(5600,b.distance+3.15)
+  a.speed=b.speed=Math.max(a.speed,b.speed)
+  a.pushing=b.pushing=true
+ }
+ for(let i=1;i<ordered.length;i++){
+  const a=ordered[i-1],b=ordered[i]
+  if(b.distance>=a.distance-3.151){
+   b.distance=Math.max(0,a.distance-3.15);b.speed=a.speed
+  }
+ }
+ return ordered
+}
+export function bikeMotion(depart,now,motions){
+ const m=motions?.[depart]
+ if(!m)return trip(now-depart)
+ return {...m,distance:Math.min(5600,m.distance+m.speed*Math.min(.35,Math.max(0,(now-m.at)/1000)))}
+}

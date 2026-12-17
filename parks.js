@@ -1,4 +1,4 @@
-import {duration,trip} from './timetable.js'
+import {duration,bikeMotion} from './timetable.js'
 import * as T from './node_modules/three/build/three.module.js'
 
 import {angle,hill as height,rideAt} from './walking.js'
@@ -80,7 +80,7 @@ export function parks(scene){
   for(const z of [-.4,.4])box(1.33,1.53,z,.078,.078,.33,0x231f1c)
  })
  const fleet=[bike]
- root.updateFleet=(now,cx,cz,departures)=>{
+ root.updateFleet=(now,cx,cz,departures,motions)=>{
   let used=0
   function place(d){
    const {x,z,yaw}=rideAt(d)
@@ -96,7 +96,7 @@ export function parks(scene){
   for(const key of Object.keys(departures)){
    const elapsed=now-Number(key)
    if(elapsed>=duration)continue
-   const d=trip(elapsed).distance
+   const d=bikeMotion(key,now,motions).distance
    if(d<3.6)parked=false
    place(d)
   }

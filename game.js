@@ -1,5 +1,5 @@
 import {connect} from './live.js'
-import {capacity,interval,trip,duration} from './timetable.js'
+import {capacity,interval,bikeMotion,duration} from './timetable.js'
 import {cabin,transfer} from './vehicle-access.js'
 import {jinPoints} from './jin-layout.js'
 import {waterfront} from './coast-sites.js'
@@ -154,7 +154,7 @@ function westViews(x,z){
  }
  return west?.views(x,z)
 }
-import {section} from './rail.js'
+import {section,track,shorePoint} from './rail.js'
 const coast=parks(scene)
 const sea=makeSea(),port=harbor(scene,car)
 scene.add(sea)
@@ -191,9 +191,10 @@ const walkIsland=walkable(data)
 const canWalk=(x,z,y)=>(!west||west.outside(x,z))&&outsideGateways(x,z)&&(onCrossing(data,x,z)||walkIsland(x,z,y))
 let indoor=null
 let platformWalk=null,taxiOverview=null
-let live,waiting=false,ticket=null,approach=true
+let live,waiting=false,ticket=null,sitting=false,vault=null,fastWalk=false,lastTap=-Infinity
 let mode='walk',rideDistance=0,pitch=0
 function setFoot({x,z},yaw){
+ sitting=false;vault=null;walkVelocity=0;fastWalk=false
  mode='walk';speed=0;pitch=0;heading=yaw
  driver.pose={x,z,yaw}
  player.position.set(x,floorAt(x,z),z)
@@ -203,7 +204,7 @@ function jump(p,carMode=false){
  accessMotion?.reset();accessMotion=null;cameraReturn=null;walkVelocity=0
  leaveHall()
  platformWalk=null;taxiOverview=null
- clearBooking();approach=true;mode='car';pitch=0
+ clearBooking();sitting=false;vault=null;fastWalk=false;mode='car';pitch=0
  Object.assign(driver,{e:p.e,s:p.s,path:[],target:null})
  driver.pose=null;panorama=0;speed=0;heading=driver.e.angle;noticeTime=0
  for(const t of traffic)t.e=null
@@ -278,7 +279,7 @@ function passingBike(){
  for(const [key,count] of Object.entries(live.fleet())){
   const depart=Number(key),elapsed=now-depart
   if(elapsed<0||elapsed>duration-3000||count>=capacity)continue
-  const d=distance(player.position,rideAt(trip(elapsed).distance))
+  const d=distance(player.position,rideAt(bikeMotion(depart,now,live.motions()).distance))
   if(d<range){best={depart,count};range=d}
  }
  return best
@@ -287,15 +288,22 @@ function clearBooking(){
  if(waiting||ticket)live?.cancel()
  waiting=false;ticket=null
 }
+function dismount(){
+ const returning=rideDistance>leg
+ const d=Math.max(0,Math.min(leg,rideDistance,total-rideDistance))
+ const point=track(d,returning?-6:7)
+ clearBooking()
+ setFoot(point,point.yaw+(returning?PI:0))
+ announce('하차 완료 · 산책로')
+}
 function interact(){
  if(paused||panorama||!$('atlas').hidden)return
- if(mode==='ride'||waiting){
-  const riding=mode==='ride'
-  clearBooking();approach=false
-  setFoot(railPoint(-17,7),-Math.PI/2-angle)
-  announce(riding?'승강장 도착 · 하차 완료':'탑승 대기 취소')
+ if(mode==='ride')return dismount()
+ if(waiting){
+  clearBooking()
+  announce('탑승 대기 취소')
  }else if(station()||passingBike()){
-  portrait=false;walkVelocity=speed=0;waiting=true;approach=false
+  portrait=false;walkVelocity=speed=0;waiting=true
   if(!live.queue(passingBike()?.depart)){
    ticket={depart:live.now(),seat:0,offline:true}
    announce('오프라인 · 혼자 탑승합니다')
@@ -474,13 +482,13 @@ function walkHall(dt,gas){
  const h=indoor
  if(h.site===museum){
   const turn=Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft))
-  const next=museumWalk(h,dt,h.zoom?0:gas*(keys.shift?4.8:2.35),turn,heading,pitch,cam,clock)
+  const next=museumWalk(h,dt,h.zoom?0:gas*((keys.shift||fastWalk)?4.8:2.35),turn,heading,pitch,cam,clock)
   heading=next.yaw;pitch=next.pitch;speed=next.speed
   if(h.exit)leaveHall()
   return
  }
  heading+=dt*1.85*(Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft)))
- const step=gas*dt*(keys.shift?6:2.85)
+ const step=gas*dt*((keys.shift||fastWalk)?6:2.85)
  const x=h.x+step*cos(heading),z=h.z+step*sin(heading)
  const prevX=h.x,prevZ=h.z
  if(h.hall.free(x,h.z))h.x=x
@@ -543,11 +551,41 @@ renderer.domElement.onpointermove=e=>{
  dragX=e.clientX;dragY=e.clientY
 }
 renderer.domElement.onlostpointercapture=()=>dragX=null
+const shoreButton=document.createElement('button')
+shoreButton.hidden=true;shoreButton.id='shoreAction'
+$('actions').append(shoreButton)
+function shoreAction(){
+ if(mode!=='walk'||indoor||waiting||panorama||vault||accessMotion)return
+ const q=shorePoint(player.position.x,player.position.z)
+ if(!q||q.b<8.6)return
+ if(sitting)return '일어나기'
+ if(q.b>=14)return '바다 보며 앉기'
+ return q.b<11.6?'제방으로 넘어가기':'산책로로 넘어가기'
+}
+function crossWall(){
+ if(paused||!$('atlas').hidden||!shoreAction())return
+ const {d,b}=shorePoint(player.position.x,player.position.z)
+ walkVelocity=speed=0;portrait=false
+ if(sitting){sitting=false;return}
+ if(b>=14){
+  const p=track(d,16.28)
+  setFoot(p,p.yaw-PI/2);sitting=true
+ }else vault={d,b,end:b<11.6?13.35:9.65,t:0}
+}
+shoreButton.onclick=crossWall
 function key(k,b){
+ if(k==='w'||k==='arrowup'){
+  if(!b)fastWalk=false
+  else if(!keys[k]&&mode==='walk'){
+   const now=performance.now()
+   fastWalk=now-lastTap<340;lastTap=now
+  }
+ }
  if(accessMotion&&b)return
  if(b&&!keys[k]){
   if(k==='m'||k==='escape'&&!$('atlas').hidden)map.toggle()
   else if(!$('atlas').hidden)return
+  else if(k==='e'&&shoreAction())crossWall()
   else if(k==='e'&&!jinWalk.hidden)walkFromView()
   else if(indoor?.site===museum&&k==='escape'&&(indoor.reading||indoor.zoom))inspectExhibit()
   else if(indoor?.site===museum&&k==='q')inspectExhibit()
@@ -573,7 +611,7 @@ onkeydown=e=>{
  if(!e.repeat)key(keyName(e),true)
 }
 onkeyup=e=>key(keyName(e),false)
-onblur=()=>{for(let k in keys)keys[k]=false}
+onblur=()=>{fastWalk=false;lastTap=-Infinity;for(let k in keys)keys[k]=false}
 for(const k of 'wasdr'){
  $(k).onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);key(k,true)}
  $(k).onlostpointercapture=()=>key(k,false)
@@ -636,6 +674,18 @@ function explore(dt,gas){
  if(panorama||accessMotion)return
  const turn=Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft))
  const p=player.position
+ if(vault){
+  const v=vault,t=v.t=Math.min(1,v.t+dt/.72)
+  const target=track(v.d,v.b+(v.end-v.b)*t*t*(3-2*t))
+  p.set(target.x,1.27*Math.sin(PI*t),target.z)
+  if(t===1)vault=null
+  Object.assign(driver.pose,{x:p.x,z:p.z,yaw:heading})
+  return
+ }
+ if(sitting){
+  if(!gas&&!turn)return
+  sitting=false
+ }
  if(waiting){
   if(!ticket||live.now()<ticket.depart)return
   waiting=false;mode='ride';portrait=false;look=pitch=0
@@ -643,7 +693,7 @@ function explore(dt,gas){
  }
  if(mode==='walk'){
   heading+=turn*dt*1.85
-  walkVelocity=T.MathUtils.damp(walkVelocity,gas*(keys.shift?5.45:1.82),gas?10:18,dt)
+  walkVelocity=T.MathUtils.damp(walkVelocity,gas*((keys.shift||fastWalk)?5.45:1.82),gas?10:18,dt)
   if(Math.abs(walkVelocity)<.012)walkVelocity=0
   const step=walkVelocity*dt
   const x=p.x+step*cos(heading),z=p.z+step*sin(heading)
@@ -662,14 +712,13 @@ function explore(dt,gas){
    const u=dx*cos(museum.r)-dz*sin(museum.r),v=dx*sin(museum.r)+dz*cos(museum.r)
    if(Math.abs(u)<3.4&&v>16.6&&v<24){enterMuseum();return}
   }
-  if(!step||!station())approach=true
-  if(approach&&step&&nearBike()){interact();return}
+
 
  }else{
   look=T.MathUtils.clamp(look+turn*dt*1.7,-2.6,2.6)
   const elapsed=live.now()-ticket.depart
   if(elapsed>=duration){interact();return}
-  const motion=trip(elapsed)
+  const motion=bikeMotion(ticket.depart,live.now(),live.motions())
   rideDistance=motion.distance;speed=motion.speed
   const ride=rideAt(rideDistance)
   p.set(ride.x,0,ride.z);heading=ride.yaw
@@ -721,7 +770,7 @@ function tick(dt){
  $('pan').textContent=view?view[5]+' · 다음 V':'거리 보기 V'
  const center=view&&park?new V(...view):view?(streetViews===cityViews?cityPoint:street)(...view):player.position
  document.body.classList.toggle("viewing",!!view)
- if(coast.visible){coast.update(center.x,center.z,clock);coast.updateFleet(live.now(),center.x,center.z,{...live.fleet(),...(ticket&&!waiting?{[ticket.depart]:1}:{})})}
+ if(coast.visible){coast.update(center.x,center.z,clock);coast.updateFleet(live.now(),center.x,center.z,{...live.fleet(),...(ticket&&!waiting?{[ticket.depart]:1}:{})},live.motions())}
  sun.target.position.set(center.x,0,center.z);sun.position.set(center.x-120,155,center.z-143)
  terrain(center.x,center.z);signs(driver.e)
  for(const [i,t] of traffic.entries()){
@@ -766,7 +815,7 @@ function tick(dt){
  }
  player.visible=mode==='car'&&!view
  parkedCar.visible=mode==='walk'&&!view&&!!parkedRoad
- animatePerson(player.position,heading,speed,mode,dt,!view&&mode!=='car',{reverse:walkVelocity<0,seatIndex:ticket?.seat})
+ animatePerson(player.position,heading,speed,mode,dt,!view&&mode!=='car',{reverse:walkVelocity<0,seat:sitting?1:0,seatIndex:ticket?.seat})
  if(cameraReturn){
   cameraReturn.time+=dt
   const t=1-T.MathUtils.smoothstep(cameraReturn.time,0,.55)
@@ -780,6 +829,10 @@ function tick(dt){
  plane.rotation.y=.9
 }
 function hud(){
+ const action=shoreAction()
+ shoreButton.hidden=!action
+ if(action)shoreButton.textContent=action+' E'
+
  jinWalk.hidden=!!indoor||!panorama||streetViews!==jinViews||panorama===jinViews.length-1
  downButton.hidden=readButton.hidden=true
  insideButton.hidden=!indoor&&!nearbyTerminal()&&!nearMuseum()
@@ -818,13 +871,13 @@ function hud(){
  const passing=passingBike()
  const full=station()&&!passing&&Object.entries(live.fleet()).some(([d,count])=>count>=capacity&&live.now()-d<interval)
  $('ride').hidden=!riding&&!waiting&&!station()&&!passing
- $('ride').textContent=riding?'승강장 복귀 · 하차 E':waiting?'대기 취소 E':passing?'함께 타기 E':full?'탑승 대기 E':'바로 타기 E'
+ $('ride').textContent=riding?'여기서 내리기 E':waiting?'대기 취소 E':passing?'함께 타기 E':full?'탑승 대기 E':'바로 타기 E'
  $('w').hidden=$('s').hidden=riding||waiting
- $('w').textContent=walking?'걷기':'가속'
+ $('w').textContent=walking?(fastWalk?'달리기':'걷기 ×2'):'가속'
  $('s').textContent=walking?'뒤로':'후진'
  $('r').hidden=riding||!!platformWalk
  $('r').title='가까운 도로로 복귀'
- $('help').textContent=riding?'자동 운행　 A/D 또는 드래그로 둘러보기　 E 하차':walking?'W/S 걷기　 A/D 회전　 Shift 달리기　 B 얼굴 보기　 드래그 둘러보기　 M 지도':'W/S 가속·후진　 A/D 좌우 조향　 Space 제동　 M 지도　 P 정지'
+ $('help').textContent=riding?'자동 운행　 A/D 또는 드래그로 둘러보기　 E 하차':walking?'W/S 걷기　 A/D 회전　 W 두 번 또는 Shift 달리기　 B 얼굴 보기　 드래그 둘러보기　 M 지도':'W/S 가속·후진　 A/D 좌우 조향　 Space 제동　 M 지도　 P 정지'
  if(mode!=='car'){
   $('place').textContent=jin?'영종진':streetViews===railViews?'씨사이드파크':nearby.label
   $('lap').textContent=riding?'RAIL BIKE':'ON FOOT'
@@ -838,7 +891,7 @@ function hud(){
    const target=parkedCar.position,delta=wrap(Math.atan2(target.z-pos.z,target.x-pos.x)-heading)
    const direction=Math.abs(delta)<.4?'↑':Math.abs(delta)>2.6?'↓':delta>0?'→':'←'
    const bike=distance(player.position,rideAt(0))
-   $('goal').textContent=bike<12?'레일바이크 · '+Math.ceil(bike)+' m · 다가가면 탑승':direction+' 자동차 · '+Math.ceil(distance(target,pos))+' m · 근처에서 C'
+   $('goal').textContent=bike<12?'레일바이크 · '+Math.ceil(bike)+' m · E 탑승':direction+' 자동차 · '+Math.ceil(distance(target,pos))+' m · 근처에서 C'
   }
   if(jin){
    const close=jinPoints.find(([,u,v])=>Math.hypot(pos.x-7102-u,pos.z-23-v)<26)
@@ -864,20 +917,24 @@ function hud(){
    $('help').textContent='출발 시간에 자동 탑승합니다　 E 대기 취소'
   }
  }
+ if(sitting)$('goal').textContent='제방 · 바다 감상 중'
+ if(riding&&live.motions()[ticket.depart]?.pushing)$('goal').textContent='앞뒤 차량 연결 운행'
  map.render()
 }
 live=connect(()=>{
  const {x,y=0,z}=indoor??player.position
  const room=indoor?(indoor.site===museum?'memorial':indoor.site.key)+'-'+indoor.floor:'world'
- return {x,y,z,yaw:mode==='car'?-player.rotation.y-PI/2:heading,speed,mode,room:room.toLowerCase()}
-},booking=>{
+ return {x,y,z,sitting,rideDistance,yaw:mode==='car'?-player.rotation.y-PI/2:heading,speed,mode,room:room.toLowerCase()}
+},(booking,arrived)=>{
+ if(arrived&&mode==='ride'){rideDistance=total;dismount();return}
+ if(mode==='ride'&&booking){ticket=booking;return}
  if(!waiting)return
  ticket=booking
  if(!ticket){waiting=false;announce('탑승 가능한 차량이 멀어졌습니다')}
 },()=>{
  if(!ticket?.offline&&(waiting||mode==='ride')){
-  clearBooking();setFoot(railPoint(-17,7),-Math.PI/2-angle)
-  announce('연결이 끊겨 승강장으로 돌아왔습니다')
+  clearBooking()
+  announce('연결이 끊겨 예약을 취소했습니다')
  }
 },()=>car(0x3273ad))
 let last=performance.now()

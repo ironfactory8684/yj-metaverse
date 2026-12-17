@@ -13,7 +13,9 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@vercel/functions": "^3.13.0",
     "playwright": "^1.49.1",
+    "redis": "^5.12.5",
     "three": "^0.170.0",
     "ws": "^8.23.3"
   },
