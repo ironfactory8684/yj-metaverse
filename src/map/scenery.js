@@ -94,6 +94,7 @@ export function scenery(scene,data,net){
  function populate(tile){
   const group=tile.group=new T.Group(),solid=new Batch(),faces=walls.map(()=>new Batch()),boards=new Batch(),trees=[],lights=[]
   for(let [h,p] of tile.blocks){
+   if(p[0][0]===5631.7&&p[0][1]===-490.8)continue // Yeongjong Haneul Library
    if(p[0][0]===1310.6&&p[0][1]===2286.9)continue // Incheon Bridge Memorial Hall
    const name=names[p[0].join(',')]
    if(replaces.has(p[0].join(',')))continue

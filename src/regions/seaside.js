@@ -1,4 +1,5 @@
-import {cloud,deck,museum,sports,camp} from './coast-sites.js'
+import {cloud,deck,museum,sports,camp,library} from './coast-sites.js'
+import {libraryExterior} from '../landmarks/library.js'
 import {athletics,campsite} from './recreation.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 import {track,leg} from '../transport/rail.js'
@@ -19,7 +20,7 @@ export function seaside(site){
   segments.push([origin,group])
  }
  at(leg,0,turntable)
- for(const [p,build] of [[cloud,cloudSquare],[deck,lookout],[museum,memorial],[sports,athletics],[camp,campsite]]){
+ for(const [p,build] of [[cloud,cloudSquare],[deck,lookout],[museum,memorial],[sports,athletics],[camp,campsite],[library,libraryExterior]]){
   segments.push([p,site(p.x,p.z,p.r,build)])
  }
  const horizon=site(2870,2250,-.35,bridgeVista)

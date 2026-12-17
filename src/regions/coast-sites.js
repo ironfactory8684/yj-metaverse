@@ -32,3 +32,9 @@ sports.views=[null,view(sports,-82,77,80,-.84,-.63,'육상 트랙과 축구장')
 camp.spawn=view(camp,-39,0,4.35,PI/2,.06)
 camp.views=[null,view(camp,-49,5,1,-.16,-.16,'텐트 사이트'),view(camp,-18,41,46,-1.27,-.62,'캠핑장 전경'),view(camp,28,3,-5,-.68,-.09,'야외 쉼터')]
 waterfront.push(sports,camp)
+
+// Centre and bearing of the library footprint in island.json.
+export const library={key:'library',label:'영종하늘도서관',x:5633.6,z:-524,r:.873,offset:-26}
+library.spawn=view(library,0,0,36,-PI/2,.105)
+library.views=[null,view(library,-26,8,53,-1.02,-.11,'하늘중앙로 전경'),view(library,0,1.65,29,-PI/2,.18,'정문')]
+waterfront.push(library)

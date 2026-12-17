@@ -4,7 +4,8 @@ import {connect,kickPhase} from './network/live.js'
 import {capacity,interval,bikeMotion,duration} from './transport/timetable.js'
 import {cabin,transfer} from './player/vehicle-access.js'
 import {jinPoints} from './landmarks/jin-layout.js'
-import {waterfront} from './regions/coast-sites.js'
+import {libraryHall} from './landmarks/library.js'
+import {library,waterfront} from './regions/coast-sites.js'
 import {local,world} from './airport/departure.js'
 import {airfield} from './airport/airfield.js'
 import {gradeAirport,bridges,heightAt} from './airport/airport-roads.js'
@@ -418,14 +419,26 @@ function nearHistory(){
  if(panorama)return streetViews===jinViews&&jinViews[panorama]?.[5]==='영종역사관'
  return mode==='walk'&&Math.hypot(player.position.x-historySite.x,player.position.z-historySite.z)<13
 }
-function inGallery(){
- return indoor?.site===museum||indoor?.site===historySite
+function libraryDoor(){
+ const dx=player.position.x-library.x,dz=player.position.z-library.z
+ return {u:dx*cos(library.r)-dz*sin(library.r),v:dx*sin(library.r)+dz*cos(library.r)}
 }
-function enterHistory(floor=1){
- const key='history-'+floor
- if(!halls.has(key))halls.set(key,historyHall(floor))
+function nearLibrary(){
+ if(mode!=='walk'||indoor||accessMotion)return false
+ const {u,v}=libraryDoor()
+ return Math.abs(u)<9&&v>18&&v<38
+}
+function inGallery(){
+ return indoor?.site===library||indoor?.site===museum||indoor?.site===historySite
+}
+function enterHistory(floor=1){enterGallery(historySite,historyHall,floor)}
+function enterLibrary(floor=1){enterGallery(library,libraryHall,floor)}
+function enterGallery(site,build,floor){
+ const key=site.key+'-'+floor
+ if(!halls.has(key))halls.set(key,build(floor))
+ pad.reset()
  const outdoor=indoor?.outdoor??{mode,heading,pitch}
- indoor={site:historySite,hall:halls.get(key),floor,x:1.9,y:0,z:8.15,outdoor}
+ indoor={site,hall:halls.get(key),floor,x:site===library?0:1.9,y:0,z:8.15,outdoor}
  mode='walk';heading=-PI/2;pitch=.025;speed=walkVelocity=panorama=0;paused=false
  cameraReturn=null;taxiOverview=null;portrait=false;look=tilt=0
  document.body.classList.remove('viewing')
@@ -445,6 +458,10 @@ function enterMuseum(){
 function climb(dir){
  const h=indoor
  if(!inGallery()||h.stair||paused)return
+ if(h.site===library){
+  if(!h.reading&&h.floor+dir>=1&&h.floor+dir<=2)enterLibrary(h.floor+dir)
+  return
+ }
  if(h.site===historySite){
   if(!h.reading&&h.floor+dir>=1&&h.floor+dir<=3)enterHistory(h.floor+dir)
   return
@@ -475,10 +492,10 @@ function museumHud(){
  const h=indoor,n=h.floor,near=h.hall.nearest(n,h.x,h.z)
  const busy=!!(h.stair||h.reading||h.zoom)
  $('exhibit').hidden=!h.reading
- const history=h.site===historySite,levels=history?3:4
- $('place').textContent=history?'영종역사관':'인천대교 기념관'
+ const readingRoom=h.site===library,history=h.site===historySite,levels=readingRoom?2:history?3:4
+ $('place').textContent=readingRoom?library.label:history?'영종역사관':'인천대교 기념관'
  $('lap').textContent=n+'F   /   '+levels+'F'
- $('goal').textContent=history?historyTitles[n]:floors[n]
+ $('goal').textContent=readingRoom?(n===1?'어린이자료실 · 북카페':'종합자료실 · 디지털 코너'):history?historyTitles[n]:floors[n]
  $('help').textContent='W/S 걷기　 A/D 회전　 드래그 시선　 Q 관람　 F/G 층 이동　 Esc 닫기'
  $('msg').textContent=paused?'일시정지 · P':h.stair?'중앙 계단  ·  '+(n+h.stair.dir)+'층으로 이동 중':h.zoom?'망원경  ·  드래그로 둘러보기':near&&!h.reading?near.title:''
  insideButton.textContent='밖으로 E'
@@ -487,6 +504,12 @@ function museumHud(){
  liftButton.textContent='↑ '+(n+1)+'층 F';downButton.textContent='↓ '+(n-1)+'층 G'
  readButton.hidden=h.stair||(!near&&!h.zoom&&!h.reading)
  readButton.textContent=h.reading||h.zoom?'닫기 Q':near?.kind==='zoom'?'망원경 Q':'해설 Q'
+ if(readingRoom){
+  $('help').textContent='W/S 걷기　 A/D 회전　 Q 책 읽기　 F/G 층 이동　 E 나가기'
+  readButton.textContent=h.reading?'책 덮기 Q':'책 읽기 Q'
+  if(!busy&&!paused)$('msg').textContent=''
+  if(near&&!busy)$('goal').textContent='《'+near.title+'》'
+ }
  h.hall.mini($('map'),h,heading)
 }
 function nearbyTerminal(){
@@ -602,6 +625,10 @@ function enterHall(site,floor){
 }
 function leaveHall(){
  if(!indoor)return
+ if(indoor.site===library){
+  indoor.outdoor.heading=PI/2-library.r;indoor.outdoor.pitch=0
+  setFoot({x:library.x+24*sin(library.r),z:library.z+24*cos(library.r)},indoor.outdoor.heading)
+ }
  if(indoor.site===historySite&&indoor.outdoor.mode==='walk'){
   const yard=indoor.yard
   indoor.outdoor.heading=yard?-1.36:PI/2;indoor.outdoor.pitch=0
@@ -621,6 +648,7 @@ function toggleHall(){
  if(indoor?.hall.updateRail)return railKey('e')
  if(accessMotion)return
  if(indoor)return leaveHall()
+ if(nearLibrary())return enterLibrary()
  if(nearHistory())return enterHistory()
  if(nearMuseum())return enterMuseum()
  const site=nearbyTerminal()
@@ -672,6 +700,7 @@ function hallHud(){
  hall.mini($('map'),x,z,heading)
 }
 if(railStart>=0)enterRail(railStart)
+if(start===library.label&&query.has('inside'))enterLibrary(query.get('floor')==='2'?2:1)
 if(query.has('memorial')&&query.has('inside'))enterMuseum()
 if(query.get('jin')==='museum'&&query.has('inside'))enterHistory([2,3].includes(+query.get('floor'))?+query.get('floor'):1)
 if(requestedSite?.key.startsWith('t')&&query.has('inside'))enterHall(requestedSite,query.has('arrival')?1:3)
@@ -805,7 +834,7 @@ function key(k,b){
   else if(inGallery()&&k==='escape'&&(indoor.reading||indoor.zoom))inspectExhibit()
   else if(inGallery()&&k==='q')inspectExhibit()
   else if(inGallery()&&k==='g')climb(-1)
-  else if(k==='e'&&(indoor||nearbyTerminal()||nearMuseum()||nearHistory()))toggleHall()
+  else if(k==='e'&&(indoor||nearbyTerminal()||nearMuseum()||nearHistory()||nearLibrary()))toggleHall()
   else if(indoor&&k==='escape')leaveHall()
   else if(indoor&&k==='f')liftButton.click()
   else if(indoor&&['c','r','v'].includes(k))return
@@ -925,6 +954,10 @@ function explore(dt,gas){
   speed=dt?p.distanceTo(before)/dt:0
   if(step&&Math.abs(p.x-historySite.x)<1.85&&p.z>131&&p.z<133.4&&p.z<before.z){
    enterHistory();return
+  }
+  if(step&&nearLibrary()){
+   const {u,v}=libraryDoor()
+   if(Math.abs(u)<2.6&&v<21.4&&v>19){enterLibrary();return}
   }
   if(step&&nearMuseum()){
    const dx=p.x-museum.x,dz=p.z-museum.z
@@ -1100,12 +1133,12 @@ function hud(){
 
  jinWalk.hidden=!!indoor||!panorama||streetViews!==jinViews||panorama===jinViews.length-1
  downButton.hidden=readButton.hidden=true
- const historyDoor=nearHistory()
+ const historyDoor=nearHistory(),libraryEntry=nearLibrary()
  if(historyDoor)jinWalk.hidden=true
- insideButton.hidden=!indoor&&!nearbyTerminal()&&!nearMuseum()&&!historyDoor
+ insideButton.hidden=!indoor&&!nearbyTerminal()&&!nearMuseum()&&!historyDoor&&!libraryEntry
  liftButton.hidden=!indoor
  if(indoor)return hallHud()
- insideButton.textContent=historyDoor?'영종역사관 입장 E':nearMuseum()?'기념관 입장 E':'터미널 입장 E'
+ insideButton.textContent=libraryEntry?'도서관 입장 E':historyDoor?'영종역사관 입장 E':nearMuseum()?'기념관 입장 E':'터미널 입장 E'
  const pos=driver.pose??point(driver)
  const nearby=places.reduce((a,b)=>distance(pos,point(a))<distance(pos,point(b))?a:b)
  $('place').textContent=panorama&&streetViews===cityViews?['','자연대로','자연대로','자연대로','하늘중앙로195번길','하늘별빛로65번길','하늘중앙로'][panorama]:driver.e.name||nearby.label
@@ -1153,7 +1186,7 @@ function hud(){
   const landmark=southern.find(q=>q.views===streetViews)||waterfront.find(q=>q.views===streetViews)
   if(landmark)$('goal').textContent=$('place').textContent=landmark.label
   if(riding)$('place').textContent=section(rideDistance)
-  if(walking&&landmark===museum)$('goal').textContent='정문으로 걷기 · E 입장'
+  if(walking&&(landmark===museum||libraryEntry))$('goal').textContent='정문으로 걷기 · E 입장'
   else if(walking&&parkedRoad){
    const target=parkedCar.position,delta=wrap(Math.atan2(target.z-pos.z,target.x-pos.x)-heading)
    const direction=Math.abs(delta)<.4?'↑':Math.abs(delta)>2.6?'↓':delta>0?'→':'←'

@@ -32,3 +32,11 @@ src/regions/district.js의 상세 모델은 자연대로 약 250m 구간과 인�
 서버 실행 후 `node tests/browser/city-test.cjs`로 6개 시점과 주행 복귀를 점검한다. `node tests/browser/waterfront-test.cjs`는 구읍뱃터 회귀 테스트다.
 
 [지도와 자동차 조작](../actions/drive.md) · [거리 경관 출처](../reference.md)
+
+## 영종하늘도서관
+
+[정문](https://yj-metaverse.vercel.app/?library) · [1층 어린이자료실](https://yj-metaverse.vercel.app/?library&inside) · [2층 종합자료실](https://yj-metaverse.vercel.app/?library&inside&floor=2)
+
+전체 지도에서 영종하늘도서관을 선택하고 정문까지 걷거나 E로 입장한다. 1층에는 어린이 서가와 북카페가 있고 2층에는 종합자료실과 디지털 코너, 열람석이 있다. F로 올라가고 G로 내려온다. 서가나 열람석 가까이에서 Q를 누르면 게임용으로 작성한 짧은 동화, 소설, 시, 산문을 읽을 수 있다. 모바일에서는 화면의 입장, 층 이동, 책 읽기 버튼을 사용한다.
+
+[도서관 공식 시설현황과 층별 평면도](https://incheonlib.go.kr/yjs/conts/view.do?mnidx=503)와 [인천광역시교육청 마을교육자원지도](https://edu-i.ice.go.kr/cmm/fms/FileDown.do?atchFileId=FILE_000000000106225&bbsId=BBSMSTR_000000004169&fileSn=1&nttId=103674&trgetId=SYSTEM_DEFAULT_BOARD)를 참고했다. 실내 동선과 크기, 가구는 게임용으로 단순화했고 업무 공간과 세미나실은 입구만 표현했다.
