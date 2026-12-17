@@ -5,6 +5,7 @@ import {project} from './graph.js'
 export const destinations=[
  ['영종하늘도시',126.5612,37.4889,-16],
  ['영종역',126.52361,37.51139,-17],
+ ['공항화물청사역',126.47746,37.45899,21],
  ['운서역',126.49232,37.49237,-16],
  ['미단시티',126.51896,37.5242,-16],
  ['인천대교',126.559,37.4175,24],
@@ -27,6 +28,7 @@ export const destinations=[
 export function locations(net){
  return destinations.map(([label,lon,lat,offset])=>{
   if(label.includes('도착 1F'))return {...net.nearest(...project(lon,lat),e=>!e.bridge&&!e.name.includes('고가도로')),label,offset,arrival:true}
+  if(label==='공항화물청사역')return {...net.nearest(-1974,3468,e=>!e.bridge&&!e.type.startsWith('motorway')),label,offset}
   if(label==='영종역')return {...net.nearest(2126,-2482,e=>!e.bridge&&!e.type.startsWith('motorway')),label,offset}
   const south=southern.find(q=>q.label===label)
   if(south)return {...net.nearest(south.x,south.z,e=>e.name===south.road),label,offset,shore:south}

@@ -131,6 +131,8 @@ extendSouth(data,await (await fetch('south.json')).json())
 refineRoads(data)
 prepareGateways(data)
 import {stationModel,stationEntry,stationOpen,stationFloor} from './yeongjong-station.js'
+import {entries,stops as railStops,cargoExterior,railway,journey,rideStep,railFree,railStatus} from './arex.js'
+const cargoStation=cargoExterior(scene,data)
 const arex=stationModel(scene,data)
 import {church,churchViews} from './church.js'
 const sanctuary=church(scene,car)
@@ -219,6 +221,9 @@ function jump(p,carMode=false){
   else if(p.label==='마시안해변')setFoot({x:-7334,z:6595},-2.35)
   else if(p.label==='왕산마리나항')setFoot({x:-12476,z:3594},1.42)
   else if(p.label==='을왕리해수욕장')setFoot({x:-11308,z:4825},-1.51)
+  else if(p.label==='운서역'||p.label==='공항화물청사역'){
+   const entry=entries[p.label==='운서역'?1:2];setFoot(entry,entry.yaw);pitch=.13
+  }
   else if(p.label==='영종역'){setFoot(stationEntry,stationEntry.yaw);pitch=.17}
   else if(p.label==='영종진')setFoot({x:6804,z:23},0)
   else if(p.label==='씨사이드파크')setFoot(railPoint(-17,7),-Math.PI/2-angle)
@@ -255,7 +260,8 @@ const query=new URLSearchParams(location.search)
 import {sites,gateways,prepareGateways,outsideGateways} from './gateways.js'
 const fly=airfield(scene,data.runways,sites)
 const requestedSite=sites.find(s=>query.has(s.key))
-const start=query.has('yeongjong-station')?'영종역':crossings.find(c=>query.has(c.key))?.label??(query.has('walk')?'영종하늘도시':null)??southern.find(q=>query.has(q.key))?.label??waterfront.find(q=>query.has(q.key))?.label??(requestedSite&&query.has("arrival")?places.find(p=>p.arrival&&p.label.includes(requestedSite.key[1]+"터미널")).label:requestedSite?.label??(query.has('wangsan-beach')?'왕산해수욕장':query.has('masian')?'마시안해변':query.has('wangsan')?'왕산마리나항':query.has('eulwang')?'을왕리해수욕장':query.has('church')?'영종중앙교회':query.has('jin')?'영종진':query.has('seaside')?'씨사이드파크':query.has('port')?'구읍뱃터':query.has('drive')||query.has('city')?'영종하늘도시':'씨사이드파크'))
+const railStart=['yeongjong','unseo','cargo','t1','t2'].indexOf(query.get('arex'))
+const start=railStart>=0?(railStart<3?railStops[railStart][0]:sites[railStart-3].label):query.has('yeongjong-station')?'영종역':crossings.find(c=>query.has(c.key))?.label??(query.has('walk')?'영종하늘도시':null)??southern.find(q=>query.has(q.key))?.label??waterfront.find(q=>query.has(q.key))?.label??(requestedSite&&query.has("arrival")?places.find(p=>p.arrival&&p.label.includes(requestedSite.key[1]+"터미널")).label:requestedSite?.label??(query.has('wangsan-beach')?'왕산해수욕장':query.has('masian')?'마시안해변':query.has('wangsan')?'왕산마리나항':query.has('eulwang')?'을왕리해수욕장':query.has('church')?'영종중앙교회':query.has('jin')?'영종진':query.has('seaside')?'씨사이드파크':query.has('port')?'구읍뱃터':query.has('drive')||query.has('city')?'영종하늘도시':'씨사이드파크'))
 jump(places.find(p=>p.label===start),query.has('drive')||query.has('city'))
 function showTaxi(p){
  jump(p.bounds(0).b,true)
@@ -455,7 +461,7 @@ function inspectExhibit(){
   $('exBody').textContent=p.body
  }
 }
-downButton.onclick=()=>climb(-1)
+downButton.onclick=()=>indoor?.hall.updateRail?railKey('g'):climb(-1)
 readButton.onclick=$('exClose').onclick=inspectExhibit
 function museumHud(){
  const h=indoor,n=h.floor,near=h.hall.nearest(n,h.x,h.z)
@@ -478,6 +484,103 @@ function museumHud(){
 function nearbyTerminal(){
  return sites.slice(0,2).find(s=>Math.hypot(player.position.x-s.x,player.position.z-s.z)<320)
 }
+const railButton=document.createElement('button')
+railButton.id='arex';railButton.textContent='공항철도 타는 곳 T';$('actions').append(railButton)
+let railwayHall
+function byRail(){
+ if(panorama||paused||waiting||accessMotion||mode==='ride'||vault||sitting)return -1
+ if(indoor)return sites.slice(0,2).includes(indoor.site)?sites.indexOf(indoor.site)+3:-1
+ const {x,z}=player.position
+ if(Math.hypot(x-2144,z+2448)<74)return 0
+ for(const i of [1,2])if(Math.hypot(x-entries[i].x,z-entries[i].z)<78)return i
+ const t=nearbyTerminal()
+ return t?sites.indexOf(t)+3:-1
+}
+function enterRail(n){
+ if(n<0)return
+ railwayHall??=railway()
+ const outdoor=indoor?.outdoor??{mode,heading,pitch}
+ indoor={...journey(n,railwayHall),outdoor}
+ mode='walk';speed=walkVelocity=panorama=0;pitch=0;heading=-2.82
+ cameraReturn=taxiOverview=null;portrait=false;pad.reset()
+ document.body.classList.remove('viewing','in-museum')
+ cam.fov=74;cam.updateProjectionMatrix()
+}
+function exitStation(){
+ const n=indoor.n
+ if(indoor.aboard)return
+ const p=places.find(p=>n<3?p.label===railStops[n][0]:p.arrival&&p.label.includes((n-2)+'터미널'))
+ jump(p)
+ if(n>=3)enterHall(sites[n-3],1)
+}
+function railAction(dir){
+ const h=indoor
+ if(!h?.hall.updateRail||paused)return
+ if(h.aboard){
+  if(h.travel||h.dwell<.7){h.request=!h.request;return}
+  if(h.open<.75)return
+  h.request=false
+  h.aboard=false;h.x=5*Math.round(h.x/5);h.z=2.6;heading=-2.85;h.dwell=6
+  if(!railStops[h.n+h.dir])h.dir*=-1
+ }else{
+  if(!railStops[h.n+dir])return
+  h.dir=dir;h.aboard=true;h.dwell=5;h.x=Math.max(-15,Math.min(15,5*Math.round(h.x/5)));h.z=-2.12
+  heading=.38
+ }
+ pitch=speed=0;pad.reset()
+}
+function railKey(k){
+ if(k==='e')railAction(indoor.dir)
+ if(k==='f'&&!indoor.aboard)railAction(-indoor.dir)
+ if(k==='escape'||k==='g')exitStation()
+}
+railButton.onclick=()=>enterRail(byRail())
+function moveTrain(h,dt,gas){
+ rideStep(h,dt)
+ if(h.request&&!h.travel&&h.dwell>.7&&h.open>=.75){railAction(h.dir);gas=0}
+ heading+=dt*1.85*(Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft)))
+ const step=gas*dt*((keys.shift||fastWalk||pad.power>.78)?5.4:2.4)
+ const a=heading+pad.angle,x=h.x+step*cos(a),z=h.z+step*sin(a),ox=h.x,oz=h.z
+ // Crossing an open doorway boards the displayed train or steps onto the platform.
+ const doorX=Math.round(h.x/5)*5
+ if(step&&!h.travel&&h.open>.8&&h.dwell>.7&&Math.abs(doorX)<=15&&Math.abs(h.x-doorX)<.67&&
+    (h.aboard?z> -1.22:z<.46)){
+  railAction(h.dir)
+  h.hall.updateRail(h,dt,cam,heading,pitch,{...walkPose(),angle:0},0)
+  return
+ }
+ if(railFree(h,x,h.z))h.x=x
+ if(railFree(h,h.x,z))h.z=z
+ speed=dt?Math.hypot(h.x-ox,h.z-oz)/dt:0
+ h.hall.updateRail(h,dt,cam,heading,pitch,{...walkPose(),angle:pad.angle},speed)
+}
+function railHud(h){
+ const [name,,code]=railStops[h.n]
+ const dir=d=>d===1?'2터미널 방면':'영종 방면'
+ $('place').textContent=h.travel?'공항철도 일반열차':name
+ $('lap').textContent='AREX  ·  '+code
+ $('goal').textContent=railStatus(h)
+ $('msg').textContent=paused?'일시정지 · P':h.aboard&&!h.travel&&h.open<1?name+' 도착':''
+ $('help').textContent=h.aboard?'E 하차 또는 예약　 드래그 둘러보기':'E 탑승　 F 반대 방향 탑승　 G 나가기'
+ const moving=h.travel||h.dwell<.7
+ insideButton.hidden=h.aboard&&!moving&&h.open<.75
+ insideButton.textContent=h.aboard?(moving?(h.request?'하차 예약 취소 E':'다음 역 하차 E'):'하차 E'):dir(h.dir)+' 탑승 E'
+ liftButton.hidden=h.aboard||!railStops[h.n-h.dir]
+ liftButton.textContent=dir(-h.dir)+' 탑승 F'
+ downButton.hidden=h.aboard
+ downButton.textContent=(h.n>=3?'터미널로':'역 밖으로')+' G'
+ const route=$('railRoute')
+ for(const [i,b] of [...route.children].entries()){
+  b.classList.toggle('current',h.n===i)
+  b.classList.toggle('next',h.aboard&&i===h.n+h.dir)
+ }
+}
+const routeStrip=document.createElement('div')
+routeStrip.id='railRoute'
+for(const label of ['영종','운서','화물청사','공항 T1','공항 T2']){
+ const node=document.createElement('span');node.textContent=label;routeStrip.append(node)
+}
+$('hud').append(routeStrip)
 function enterHall(site,floor){
  const key=site.key+floor
  if(!halls.has(key))halls.set(key,terminalHall(Number(site.key[1]),floor))
@@ -507,6 +610,7 @@ function leaveHall(){
  indoor=null;speed=0;paused=false
 }
 function toggleHall(){
+ if(indoor?.hall.updateRail)return railKey('e')
  if(accessMotion)return
  if(indoor)return leaveHall()
  if(nearHistory())return enterHistory()
@@ -515,9 +619,10 @@ function toggleHall(){
  if(site)enterHall(site,player.position.y>5||panorama===1?3:1)
 }
 insideButton.onclick=toggleHall
-liftButton.onclick=()=>{if(inGallery())return climb(1);if(indoor)enterHall(indoor.site,4-indoor.floor)}
+liftButton.onclick=()=>{if(indoor?.hall.updateRail)return railKey('f');if(inGallery())return climb(1);if(indoor)enterHall(indoor.site,4-indoor.floor)}
 function walkHall(dt,gas){
  const h=indoor
+ if(h.hall.updateRail)return moveTrain(h,dt,gas)
  if(inGallery()){
   const turn=Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft))
   const next=museumWalk(h,dt,h.zoom?0:gas*((keys.shift||fastWalk||pad.power>.78)?4.8:2.35),turn,heading,pitch,cam,clock,pad.angle,pad.air)
@@ -544,6 +649,7 @@ function walkHall(dt,gas){
 function hallHud(){
  const {site,floor,hall,x,z}=indoor
  for(const b of [$('pan'),$('ride'),$('r'),$('tour'),$('mode'),taxiButton])b.hidden=true
+ if(hall.updateRail)return railHud(indoor)
  if(inGallery())return museumHud()
  $('place').textContent='제'+site.key[1]+'여객터미널 · '+(floor===3?'3F 출발':'1F 도착')
  $('lap').textContent='PUBLIC HALL'
@@ -557,6 +663,7 @@ function hallHud(){
  liftButton.textContent=floor===3?'1F 도착장 F':'3F 출발장 F'
  hall.mini($('map'),x,z,heading)
 }
+if(railStart>=0)enterRail(railStart)
 if(query.has('memorial')&&query.has('inside'))enterMuseum()
 if(query.get('jin')==='museum'&&query.has('inside'))enterHistory([2,3].includes(+query.get('floor'))?+query.get('floor'):1)
 if(requestedSite?.key.startsWith('t')&&query.has('inside'))enterHall(requestedSite,query.has('arrival')?1:3)
@@ -630,6 +737,8 @@ function key(k,b){
  if(b&&!keys[k]){
   if(k==='m'||k==='escape'&&!$('atlas').hidden)map.toggle()
   else if(!$('atlas').hidden)return
+  else if(indoor?.hall.updateRail&&['e','f','g','escape'].includes(k))railKey(k)
+  else if(k==='t'&&byRail()>=0)enterRail(byRail())
   else if(k===' '&&mode==='walk')pad.jump()
   else if(onFoot()&&!inGallery()&&['1','2','3'].includes(k))pad.act(['','wave','sit','dance'][k])
   else if(k==='e'&&shoreAction())crossWall()
@@ -824,6 +933,7 @@ function tick(dt){
  document.body.classList.toggle("viewing",!!view)
  if(coast.visible){coast.update(center.x,center.z,clock);coast.updateFleet(live.now(),center.x,center.z,{...live.fleet(),...(ticket&&!waiting?{[ticket.depart]:1}:{})},live.motions())}
  sun.target.position.set(center.x,0,center.z);sun.position.set(center.x-120,155,center.z-143)
+ cargoStation.visible=Math.hypot(center.x+1994,center.z-3439)<850
  arex.visible=Math.hypot(center.x-2144,center.z+2448)<950
  terrain(center.x,center.z);signs(driver.e)
  for(const [i,t] of traffic.entries()){
@@ -888,6 +998,9 @@ function walkPose(){
  return {air:pad.air,gesture:pad.gesture,phase:pad.phase,reverse:walkVelocity<0,resting:rest,seat:rest?1:0,seatIndex:ticket?.seat}
 }
 function hud(){
+ document.body.classList.toggle('rail-trip',!!indoor?.hall.updateRail)
+ document.body.classList.toggle('aboard',!!indoor?.aboard)
+ railButton.hidden=byRail()<0
  if(!onFoot()&&pad.power)pad.reset()
  document.body.classList.toggle('onfoot',onFoot())
  const action=shoreAction()
@@ -989,7 +1102,7 @@ function hud(){
 }
 live=connect(()=>{
  const {x,y=0,z}=indoor??player.position
- const room=indoor?(indoor.site===museum?'memorial':indoor.site.key)+'-'+indoor.floor:'world'
+ const room=indoor?.hall.updateRail?(indoor.aboard?'train-'+indoor.n+'-'+(indoor.dir+1):'platform-'+indoor.n):indoor?(indoor.site===museum?'memorial':indoor.site.key)+'-'+indoor.floor:'world'
  return {x,y:y+pad.air,z,sitting:sitting||pad.gesture==='sit',gesture:pad.gesture,phase:pad.phase,rideDistance,yaw:mode==='car'?-player.rotation.y-PI/2:heading+pad.angle,speed,mode,room:room.toLowerCase()}
 },(booking,arrived)=>{
  if(arrived&&mode==='ride'){rideDistance=total;dismount();return}

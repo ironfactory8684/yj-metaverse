@@ -178,6 +178,16 @@ M 지도에서 목적지를 선택하거나 다음 링크로 바로 걷기를 �
 
 전체 지도에는 공항 터미널당 목적지 하나만 표시한다. 층 이동은 입장 후 실내 버튼을 사용한다.
 
-[영종역 앞 광장](http://127.0.0.1:8092/?yeongjong-station)에서 중앙 계단을 따라 3층 대합실과 연결통로를 지나 반대편 출구로 갈 수 있다. [공항철도 역 안내](https://www.airportrailroad.com/train/normal/info/077/0)와 [국가철도공단 역사 소개](https://www.kr.or.kr/boardCnts/view.do?boardID=52&boardSeq=1104247)를 참고했다. 치수와 배치는 게임용으로 조정했고 승강장과 전동차는 관람용이다.
+[영종역 앞 광장](http://127.0.0.1:8092/?yeongjong-station)에서 중앙 계단을 따라 3층 대합실과 연결통로를 지나 반대편 출구로 갈 수 있다. [공항철도 역 안내](https://www.airportrailroad.com/train/normal/info/077/0)와 [국가철도공단 역사 소개](https://www.kr.or.kr/boardCnts/view.do?boardID=52&boardSeq=1104247)를 참고했다. 치수와 배치는 게임용으로 조정했다.
+
+### 공항철도 일반열차
+
+[영종](http://127.0.0.1:8092/?arex=yeongjong) ↔ [운서](http://127.0.0.1:8092/?arex=unseo) ↔ [공항화물청사](http://127.0.0.1:8092/?arex=cargo) ↔ [인천공항1터미널](http://127.0.0.1:8092/?arex=t1) ↔ [인천공항2터미널](http://127.0.0.1:8092/?arex=t2)
+
+역 근처나 공항 일반구역에서 T로 승강장에 들어간다. 열린 문으로 걷거나 E로 표시된 방향에 탑승한다. 중간역에서 F는 반대 방향이다. 운행 중 E로 다음 역 하차를 예약하거나 취소할 수 있다. 정차 중 E 또는 열린 문으로 하차하고 승강장에서 G로 나간다. 공항역은 각 터미널 1층과 연결된다.
+
+탑승 5초 후 출발하고 역간 12~16초, 중간 정차 9초로 전 구간은 게임 시간 87초다. 사용자별로 출발하며 실제 시간표와 동기화하지 않는다. 지상과 터널 풍경은 연출이다. 로컬 서버에서 `node arex-test.cjs`로 양방향 탑승, 하차 예약, 역 출입과 연속 운행을 점검한다.
+
+사진 참고 자료는 [영종역](https://ko.wikipedia.org/wiki/영종역), [운서역](https://ko.wikipedia.org/wiki/운서역), [공항화물청사역](https://ko.wikipedia.org/wiki/공항화물청사역), [인천공항1터미널역](https://ko.wikipedia.org/wiki/인천공항1터미널역), [인천공항2터미널역](https://ko.wikipedia.org/wiki/인천공항2터미널역)의 위키백과 사진이다.
 
 서버 실행 후 `node mobile-test.cjs`로 Chrome에서 두 손가락 입력, 모션, 역사 횡단, 지도 목적지와 가로 화면 조작을 확인한다.
