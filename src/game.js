@@ -1,3 +1,4 @@
+import {busFleet} from './transport/buses.js'
 import {atDoor,floorPlan} from './map/interior.js'
 import {closestSeat} from './player/seats.js'
 import {balls,tentAt,campWalk,campLane} from './regions/play.js'
@@ -279,7 +280,7 @@ const fly=airfield(scene,data.runways,sites)
 const requestedSite=sites.find(s=>query.has(s.key))
 const railStart=['yeongjong','unseo','cargo','t1','t2'].indexOf(query.get('arex'))
 const initialPitch=query.has('soccer')?0:query.has('futsal')?1:-1
-const start=initialPitch>=0?'하늘체육공원':railStart>=0?(railStart<3?railStops[railStart][0]:sites[railStart-3].label):query.has('yeongjong-station')?'영종역':crossings.find(c=>query.has(c.key))?.label??(query.has('walk')?'영종하늘도시':null)??southern.find(q=>query.has(q.key))?.label??waterfront.find(q=>query.has(q.key))?.label??(requestedSite&&query.has("arrival")?places.find(p=>p.arrival&&p.label.includes(requestedSite.key[1]+"터미널")).label:requestedSite?.label??(query.has('wangsan-beach')?'왕산해수욕장':query.has('masian')?'마시안해변':query.has('wangsan')?'왕산마리나항':query.has('eulwang')?'을왕리해수욕장':query.has('church')?'영종중앙교회':query.has('jin')?'영종진':query.has('seaside')?'씨사이드파크':query.has('port')?'구읍뱃터':query.has('drive')||query.has('city')?'영종하늘도시':'씨사이드파크'))
+const start=query.has('bus')?'영종하늘도서관':initialPitch>=0?'하늘체육공원':railStart>=0?(railStart<3?railStops[railStart][0]:sites[railStart-3].label):query.has('yeongjong-station')?'영종역':crossings.find(c=>query.has(c.key))?.label??(query.has('walk')?'영종하늘도시':null)??southern.find(q=>query.has(q.key))?.label??waterfront.find(q=>query.has(q.key))?.label??(requestedSite&&query.has("arrival")?places.find(p=>p.arrival&&p.label.includes(requestedSite.key[1]+"터미널")).label:requestedSite?.label??(query.has('wangsan-beach')?'왕산해수욕장':query.has('masian')?'마시안해변':query.has('wangsan')?'왕산마리나항':query.has('eulwang')?'을왕리해수욕장':query.has('church')?'영종중앙교회':query.has('jin')?'영종진':query.has('seaside')?'씨사이드파크':query.has('port')?'구읍뱃터':query.has('drive')||query.has('city')?'영종하늘도시':'씨사이드파크'))
 jump(places.find(p=>p.label===start),query.has('drive')||query.has('city'))
 if(initialPitch>=0)joinPitch(initialPitch)
 function showTaxi(p){
@@ -413,9 +414,11 @@ $('mode').onclick=switchMode
 $('tour').onclick=()=>jump(places.find(p=>p.label===$('tour').dataset.target))
 player.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})
 const mapPlaces=places.filter(p=>!p.arrival).map(p=>p.site?.key.startsWith('t')?{...p,label:p.label.split(' 출발')[0]}:p)
-const map=atlas(data,net,driver,mapPlaces,jump,navigate)
+const buses=busFleet(scene)
+const map=atlas(data,net,driver,mapPlaces,jump,navigate,buses.positions)
 const portViews=[null,[-19,2.42,2.4,-.08,0,'상가 입구'],[65,2.58,1.3,.18,0,'어시장'],[151,2.65,-2,-.55,0,'은하수광장'],[147,2.65,-33,-1.66,0,'바다']]
 if(!query.has('drive')&&!query.has('taxi')&&(requestedSite||query.has('church')))panorama=query.has('runway')?4:query.has('arrival')?2:1
+if(query.has('bus'))setFoot({x:5735,z:-537},Math.PI-.18)
 if(query.has('seawall')){
  const p=track(320,10);setFoot(p,p.yaw-PI/2)
 }
@@ -1092,6 +1095,7 @@ function tick(dt){
  sun.target.position.set(center.x,0,center.z);sun.position.set(center.x-120,155,center.z-143)
  cargoStation.visible=Math.hypot(center.x+1994,center.z-3439)<850
  arex.visible=Math.hypot(center.x-2144,center.z+2448)<950
+ buses.update(live.now(),center)
  terrain(center.x,center.z);signs(driver.e)
  for(const [i,t] of traffic.entries()){
   if(!t.e||distance(t.o.position,player.position)>530){
@@ -1309,6 +1313,10 @@ function hud(){
   $('mode').hidden=true
   $('help').textContent=chair?'F 일어나기':tent.inside?'드래그로 둘러보기　 E 텐트 나가기':'E 텐트 들어가기　 F 의자에 앉기'
   if(tent.inside||chair)$('pan').hidden=true
+ }
+ if(walking&&!panorama&&!paused&&noticeTime<=0){
+  const arrival=buses.arrival(live.now())
+  if(arrival)$('goal').textContent=arrival
  }
  map.render()
 }

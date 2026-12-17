@@ -62,6 +62,8 @@ export function refineRoads(data){
  data.roads=data.roads.filter(([name,type,,,,path])=>!(
   !name&&type==='service'&&path.length===2&&path.every(([x,z])=>x>-12510&&x< -12420&&z>3550&&z<3645)
  ))
+ // Close the southbound gap at the fire aviation stop on Yeongjong Sunhwan-ro.
+ data.roads.push(["영종순환로","secondary",7.9,1,0,[[134.3,-3491.4],[130.7,-3462.6],[111.6,-3301.6]]])
  seaRoads(data)
  terminalCurves(data.roads)
  for(const r of data.roads){

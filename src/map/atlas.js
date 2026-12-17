@@ -2,7 +2,7 @@ import {jinPaths,jinPoints} from '../landmarks/jin-layout.js'
 import {leg,track,stops} from '../transport/rail.js'
 import {point,project} from './graph.js'
 const $=id=>document.getElementById(id)
-export function atlas(data,net,driver,places,jump,navigate){
+export function atlas(data,net,driver,places,jump,navigate,buses=[]){
  const canvas=$('world'),mini=$('map'),panel=$('atlas')
  let zoom=1,center=[-250,3250],scale=1,selected=places[0],drag
  const paths={}
@@ -103,6 +103,16 @@ export function atlas(data,net,driver,places,jump,navigate){
   }
   if(full){for(const p of places)if(p!==selected)marker(p,false);marker(selected,true)}
   else if(driver.target)marker(driver.target,true)
+  if(!full||zoom>4){
+   c.save();c.textAlign='center';c.font='bold 14px sans-serif'
+   for(const bus of buses){
+    const [u,v]=pos(bus)
+    if(Math.abs(u)>target.width/2||Math.abs(v)>target.height/2)continue
+    c.fillStyle=bus.stopped?'#087655':'#145cb2';c.fillRect(u-15,v-9,30,18)
+    c.fillStyle='white';c.fillText(bus.number,u,v+5)
+   }
+   c.restore()
+  }
   c.translate(...pos(car));c.rotate(driver.pose?.yaw??driver.e.angle);c.scale(full?d:1.65,full?d:1.65)
   c.fillStyle='#57ffff';c.strokeStyle='#123';c.lineWidth=2;c.beginPath()
   c.moveTo(13,0);c.lineTo(-9,-8);c.lineTo(-6,0);c.lineTo(-9,8);c.closePath();c.fill();c.stroke();c.restore()
