@@ -1,25 +1,34 @@
 // Input files are arrays of [stop name, east metres, south metres] in travel order.
 import {readFileSync,writeFileSync} from 'node:fs'
+import {departures,local} from '../src/airport/departure.js'
 import {network,point,distance} from '../src/map/graph.js'
 import {refineRoads} from '../src/map/district-roads.js'
 import {extendSouth} from '../src/regions/south.js'
-import {gradeAirport,heightAt,raised} from '../src/airport/airport-roads.js'
+import {gradeAirport,heightAt} from '../src/airport/airport-roads.js'
 const read=p=>JSON.parse(readFileSync(p))
 const data=read('assets/data/island.json')
 extendSouth(data,read('assets/data/south.json'))
 refineRoads(data)
 const net=network(data.roads)
 gradeAirport(net.edges)
+const platforms=departures(net.edges)
 function line(number){
  const stops=read('assets/data/bus'+number+'.json')
  if(stops.some(s=>s.length!==3))throw Error('Missing coordinates')
  if(distance({x:stops[0][1],z:stops[0][2]},{x:stops.at(-1)[1],z:stops.at(-1)[2]})<20)stops.pop()
  const matches=stops.map(([name,x,z],i)=>{
+  // Keep boarding inside the walkable section of the terminal departure deck.
+  if(name.includes('3층')){
+   const platform=platforms[name.includes('T2')?1:0]
+   const [u]=local(platform.site,x,z),limit=platform.limit-7
+   const {a}=platform.bounds(Math.max(-limit,Math.min(limit,u)))
+   return {e:a.e,s:a.s,name}
+  }
   const prev=stops[(i+stops.length-1)%stops.length],next=stops[(i+1)%stops.length]
   const bearing=Math.atan2(next[2]-prev[2],next[1]-prev[1])
   let best=Infinity,match
   for(const edge of net.edges){
-   if((name==='인천소방항공대'&&edge.name!=='영종순환로')||edge.type==='motorway'||edge.width<5||(/3층/.test(name)&&!raised(edge)))continue
+   if((name==='인천소방항공대'&&edge.name!=='영종순환로')||edge.type==='motorway'||edge.width<5)continue
    for(const e of edge.one?[edge]:[edge,edge.reverse]){
     const dx=x-e.a.x,dz=z-e.a.z,c=Math.cos(e.angle),s=Math.sin(e.angle)
     const along=dx*c+dz*s,right=dz*c-dx*s

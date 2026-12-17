@@ -61,7 +61,7 @@ export function connect(state,onTicket,onLost,makeCar){
  function draw(scene,dt){
   const self=state(),seen=new Set(),time=now()
   for(const p of peers){
-   if(p.room!==self.room)continue
+   if(p.room!==self.room||self.room.startsWith('bus-'))continue
    const elapsed=time-p.ticket?.depart
    const riding=elapsed>=0&&elapsed<duration
    const target=riding?{...rideAt(bikeMotion(p.ticket.depart,time,motions).distance),y:0}:p
@@ -101,7 +101,7 @@ export function connect(state,onTicket,onLost,makeCar){
   }
   for(const [id,v] of people)if(!seen.has(id)){v.dispose();people.delete(id)}
  }
- return {now,draw,matches:()=>matches,occupied:p=>peers.some(v=>v.sitting&&v.room===state().room&&Math.hypot(p.x-v.x,p.z-v.z)<.45),myId:()=>myId,kick(pitch,kind){
+ return {now,draw,passengers:room=>1+peers.filter(p=>p.room===room).length,matches:()=>matches,occupied:p=>peers.some(v=>v.sitting&&v.room===state().room&&Math.hypot(p.x-v.x,p.z-v.z)<.45),myId:()=>myId,kick(pitch,kind){
   if(!ready)return false
   publish();send({type:'kick',pitch,kind});return true
  },motions:()=>motions,fleet:()=>fleet,queue(target){targetBike=target;if(!ready){pending=socket?.readyState<=1;return pending}publish();send({type:'queue',target:targetBike});return true},

@@ -49,3 +49,21 @@ export function busAt({legs,duration,number},seconds){
  const angle=Math.atan2(b.z-a.z,b.x-a.x)
  return {number,i,stopped:u===0,angle,y:p.y,x:p.x-p.off*Math.sin(angle),z:p.z+p.off*Math.cos(angle)}
 }
+
+// A trip is identified by its phase in the shared fleet, not the local mesh pool.
+export function boarding(route,leg,ms){
+ const gap=route.duration/route.count
+ const index=((Math.ceil((leg.start-ms/1000)/gap)%route.count)+route.count)%route.count
+ const phase=index*gap
+ const p=busAt(route,ms/1000+phase)
+ if(!p.stopped||route.legs[p.i]!==leg)return
+ return {route,phase,room:'bus-'+route.number+'-'+index}
+}
+
+export function journeyAt(trip,ms){
+ const {route,phase}=trip,seconds=ms/1000+phase
+ const p=busAt(route,seconds)
+ const next=route.legs[(p.i+1)%route.legs.length]
+ const remaining=(next.start-seconds%route.duration+route.duration)%route.duration
+ return {...p,next,arrival:ms+remaining*1000}
+}

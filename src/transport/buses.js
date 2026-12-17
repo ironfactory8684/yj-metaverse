@@ -1,5 +1,5 @@
 import * as T from '../../node_modules/three/build/three.module.js'
-import {routes,busAt} from './bus-service.js'
+import {routes,busAt,boarding} from './bus-service.js'
 
 const cube=new T.BoxGeometry(),wheel=new T.CylinderGeometry(.49,.49,.34,20)
 const blue=0x1968bd,glass=0x142e42,white=0xf1f5f4
@@ -80,7 +80,10 @@ export function busFleet(scene){
   }
  }
  let nearby
- return {positions,arrival(ms){
+ return {positions,available(ms){
+  if(!nearby)return []
+  return nearby.userData.services.map(({route,leg})=>boarding(route,leg,ms)).filter(Boolean)
+ },arrival(ms){
   if(!nearby)return ''
   const services=nearby.userData.services
   return services[0].leg.name+' · '+services.map(({route,leg})=>{
