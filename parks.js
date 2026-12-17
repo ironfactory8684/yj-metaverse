@@ -80,7 +80,7 @@ export function parks(scene){
   for(const z of [-.4,.4])box(1.33,1.53,z,.078,.078,.33,0x231f1c)
  })
  const fleet=[bike]
- root.updateFleet=(now,cx,cz,fleet)=>{
+ root.updateFleet=(now,cx,cz,departures)=>{
   let used=0
   function place(d){
    const {x,z,yaw}=rideAt(d)
@@ -93,7 +93,7 @@ export function parks(scene){
    car.visible=true;car.position.set(x,0,z);car.rotation.y=-yaw
   }
   let parked=true
-  for(const key of Object.keys(fleet)){
+  for(const key of Object.keys(departures)){
    const elapsed=now-Number(key)
    if(elapsed>=duration)continue
    const d=trip(elapsed).distance
