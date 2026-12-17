@@ -1,3 +1,4 @@
+import {reserveSeat,syncCars} from './car-seats.mjs'
 import {kick} from '../src/regions/football.js'
 import {sharedWorld} from './world.mjs'
 import {randomInt} from 'node:crypto'
@@ -55,9 +56,20 @@ wss.on('connection',c=>{
   let m
   try{m=JSON.parse(msg)}catch{return c.close(1007)}
   if(!m)return
+  if(m.type==='joinCar'){
+   if(!reserveSeat(c,world.players(),m.driver,m.seat,Date.now()))send(c,{type:'carDenied'})
+   return
+  }
+  if(c.state?.carSeat){
+   if(m.type==='leaveCar'){
+    if(Math.abs(c.state.speed)>.35)return send(c,{type:'carMoving'})
+    delete c.state.carSeat;c.state.sitting=false
+   }
+   return
+  }
   if(m.type==='position'&&valid(m)){
    const {x,y,z,yaw,speed,room,mode}=m
-   c.state={x,y,z,yaw,speed,room,mode,sitting:m.sitting===true,
+   c.state={x,y,z,yaw,speed,room,mode,wheel:Number.isFinite(m.wheel)?Math.max(-1,Math.min(1,m.wheel)):0,sitting:m.sitting===true,
     gesture:['wave','dance','sit'].includes(m.gesture)?m.gesture:'',
     phase:Number.isFinite(m.phase)?Math.max(0,Math.min(3,m.phase)):0}
    clients.add(c);world.start()
@@ -95,6 +107,7 @@ setInterval(()=>{
  const now=Date.now(),dt=Math.min(.5,(now-lastStep)/1000)
  lastStep=now
  const players=world.players()
+ syncCars(players,clients)
  const queued=players.filter(c=>c.booking?.depart>now).sort((a,b)=>a.booking.depart-b.booking.depart||a.booking.seat-b.booking.seat)
  for(const c of queued){
   const next=reserve(now,players.filter(v=>v!==c).map(v=>v.booking))
@@ -138,7 +151,7 @@ setInterval(()=>{
    if(Math.hypot(c.state.x-v.state.x,c.state.z-v.state.z)>320)continue
    peers.push({id:v.id,...v.state,ticket:v.booking})
   }
-  send(c,{type:'state',now,id:c.id,worker:world.worker,count:players.length,peers,fleet,motions,matches})
+  send(c,{type:'state',now,id:c.id,carSeat:c.state.carSeat,worker:world.worker,count:players.length,peers,fleet,motions,matches})
  }
 },100)
 setInterval(()=>{for(const c of wss.clients)c.rate=0},1000)

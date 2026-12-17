@@ -102,6 +102,12 @@ body.in-museum #poses [data-pose="sit"]{display:block}
 .bus-trip #actions,.bus-trip.onfoot #actions{bottom:11%;right:auto;left:50%;transform:translateX(-50%);max-width:90%;justify-content:center}
 .bus-trip #busSeat{background:#136557;color:white;font-weight:700}
 @media(max-width:750px),(pointer:coarse){.bus-trip #actions,.bus-trip.onfoot #actions{bottom:6%;left:3%;transform:none;max-width:50%;flex-wrap:wrap}.bus-trip #map{width:68px}.bus-trip footer{top:22%;bottom:auto}}
+#actions [id^="joinCar"],#actions #carView{background:#16557a;color:white;border-color:#9dddff}
+#actions:has([id^="joinCar"]:not([hidden])){flex-wrap:wrap;justify-content:center}
+.passenger #touch,.passenger #actions button:not(#getOut),.passenger #openMap,.passenger #pan,.passenger section,.driver-view section{display:none}
+.passenger #getOut:disabled{opacity:.9}
+.driver-view #actions,.passenger #actions{bottom:9%}
+@media(max-width:750px),(pointer:coarse){.driver-view #actions{bottom:22%;flex-wrap:wrap;max-width:62%;justify-content:center}}
 </style>
 <div id="hud"><div id="mobileWalk"><button id="stick" aria-label="이동 조이스틱"><i></i></button>
 <div id="poses"><button data-pose="dance"><span>🎵</span>춤</button><button data-pose="sit"><span>🧘</span>바닥 앉기</button><button data-pose="wave"><span>👋</span>인사</button><button id="leap">점프</button></div></div><article id="exhibit" hidden><button id="exClose" aria-label="해설 닫기">×</button><small id="exNumber"></small><h2 id="exTitle"></h2><div id="exSub"></div><p id="exBody"></p></article><header><small><span id="online">접속 확인 중</span></small><h1 id="place"></h1>영종도 · 실제 도로망</header><aside><small id="lap">ISLAND DRIVE</small><div id="goal"></div></aside><footer><button id="pan" hidden>거리 보기 V</button><canvas id="map" width="300" height="300"></canvas><button id="openMap">전체 지도　M</button></footer><section><strong id="speed">0</strong> KM/H<br><small id="time"></small></section><div id="actions"><button id="ride" hidden>레일바이크 타기 E</button><button id="tour"></button><button id="mode"></button></div><nav id="help">W/S 가속·후진　 A/D 좌우 조향　 Space 제동　 M 지도　 P 정지</nav><div id="msg">영종도 지도 불러오는 중…</div><div id="touch"><div><button id="a">◀</button> <button id="d">▶</button></div><div><button id="r">↻</button> <button id="s">후진</button> <button id="w">가속</button></div></div></div>
@@ -115,7 +121,7 @@ body.in-museum #poses [data-pose="sit"]{display:block}
 <a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a>
 <script type="importmap">{
   "imports": {
-    "./src/network/live.js": "./src/network/live.js?v=cabin2",
+    "./src/network/live.js": "./src/network/live.js?v=car1",
     "./src/transport/buses.js": "./src/transport/buses.js?v=cabin2",
     "./src/transport/bus-service.js": "./src/transport/bus-service.js?v=cabin2",
     "./src/transport/bus-paths.js": "./src/transport/bus-paths.js?v=cabin2",
@@ -136,4 +142,4 @@ body.in-museum #poses [data-pose="sit"]{display:block}
     "./src/player/walking.js": "./src/player/walking.js?v=1217-mobile8"
   }
 }</script>
-<script type="module" src="src/game.js?v=cabin2"></script></html>
+<script type="module" src="src/game.js?v=car1"></script></html>

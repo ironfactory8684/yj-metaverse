@@ -1,3 +1,4 @@
+import {cockpit,seatNames} from './player/cockpit.js'
 import {body,blocks,contact,safeSpeed,separate} from './player/traffic-physics.js'
 import {busCabin} from './transport/bus-cabin.js'
 import {routes,busAt,journeyAt} from './transport/bus-service.js'
@@ -373,6 +374,8 @@ function blockedByCar(x,z,y){
  return false
 }
 function switchMode(){
+ if(passenger)return leaveCar()
+ if(mode==='car'&&Math.abs(speed)>.35&&live.riders(live.myId()).length)return announce('동승자가 있습니다 · 정차 후 내리세요')
  if(waiting||accessMotion||paused||panorama||mode==='ride'||!$('atlas').hidden)return
  const {x,z}=player.position
  if(mode==='walk'){
@@ -774,11 +777,13 @@ renderer.domElement.addEventListener('pointerup',e=>{
 })
 renderer.domElement.onpointerdown=e=>{
  seatTap=busTrip&&{x:e.clientX,y:e.clientY}
- if(panorama||mode!=='car'){dragX=e.clientX;dragY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}}
+ if(inCarView()||panorama||mode!=='car'){dragX=e.clientX;dragY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}}
 renderer.domElement.onpointermove=e=>{
  if(dragX===null||paused||accessMotion)return
  const dx=(dragX-e.clientX)*.006,dy=(e.clientY-dragY)*.005
- if(panorama){look+=dx;tilt=T.MathUtils.clamp(tilt+dy,-.76,1.5)}
+ if(inCarView()){
+  carYaw=wrap(carYaw+dx);carPitch=T.MathUtils.clamp(carPitch+dy,-1.05,1.05)
+ }else if(panorama){look+=dx;tilt=T.MathUtils.clamp(tilt+dy,-.76,1.5)}
  else{
   if(busTrip)salon.state.yaw+=dx
   else if(mode==='walk')heading+=dx
@@ -856,6 +861,7 @@ const chairButton=recreationButton('campChair','의자에 앉기 F',sitInCamp)
 function isYard(){return indoor?.site===historySite&&indoor.floor===3}
 function canLeave(){return atDoor(indoor,isYard())}
 function toggleMap(){
+ if(passenger)return
  if(busTrip)return
  if(!indoor)return map.toggle()
  document.body.classList.toggle('map-large')
@@ -989,7 +995,108 @@ function busHud(){
  map.render()
  return true
 }
+let passenger=null,dashboard,firstPerson=query.has('cockpit'),carYaw=0,carPitch=0,requestedSeat=0
+const inCarView=()=>!!passenger||mode==='car'&&firstPerson&&!panorama&&!indoor&&!accessMotion&&!taxiOverview
+const carViewButton=recreationButton('carView','운전석 F',changeView)
+const getOut=recreationButton('getOut','내리기 C',leaveCar)
+const seatChoices=[1,2,3].map(i=>recreationButton('joinCar'+i,seatNames[i],()=>{
+ const d=nearDriver()
+ if(requestedSeat>performance.now()||!d||d.id!==seatChoices[i-1].driver||live.riders(d.id).some(p=>p.carSeat.seat===i))return
+ requestedSeat=performance.now()+2200
+ pad.reset()
+ live.joinCar(d.id,i)
+}))
+function changeView(){
+ if(mode!=='car'||panorama||indoor||accessMotion||paused)return
+ firstPerson=!firstPerson;carYaw=carPitch=0;cameraReturn=taxiOverview=null
+}
+function nearDriver(){
+ if(!onFoot()||indoor||pad.air||pad.gesture)return
+ let best,range=5
+ const pos=player.position
+ for(const d of live.cars()){
+  const gap=distance(pos,d)
+  if(gap<range&&Math.abs(pos.y-d.y)<1&&Math.abs(d.speed)<=.35){
+   best=d;range=gap
+  }
+ }
+ return best
+}
+function leaveCar(){
+ if(Math.abs(speed)>.35)return announce('정차 후 내릴 수 있습니다')
+ live.leaveCar()
+}
+function carUpdate(assignment,error){
+ if(error){
+  requestedSeat=0
+  return announce(error==='carMoving'?'정차 후 내릴 수 있습니다':'탑승할 수 없습니다 · 빈자리와 거리를 확인하세요')
+ }
+ if(assignment&&!passenger){
+  requestedSeat=0
+  if(mode!=='walk'||indoor||waiting||accessMotion||panorama){live.leaveCar();return}
+  pad.reset();portrait=paused=sitting=false;seatOrigin=platformWalk=cameraReturn=chair=null
+  passenger=assignment;mode='passenger';carPitch=0
+  carYaw=assignment.seat===1?0:assignment.seat===2?.46:-.46
+  followDriver(0,true)
+ }else if(!assignment&&passenger){
+  const {x,z,y}=player.position,seat=passenger.seat
+  passenger=null
+  const side=seat===2?-1:1
+  const candidates=[side,-side].flatMap(s=>[2.6,3.6,4.6].map(d=>({x:x-s*d*sin(heading),z:z+s*d*cos(heading)})))
+  const out=candidates.find(p=>canWalk(p.x,p.z,y)&&!blockedByCar(p.x,p.z,y))??candidates[0]
+  setFoot(out,heading)
+  if(y>5)for(const platform of platforms){
+   const [u,v]=local(platform.site,x,z),b=platform.bounds(u)
+   if(!b||Math.abs(v-b.a.v)>45)continue
+   const p=world(platform.site,u,b.right-1)
+   platformWalk={platform};setFoot(p,heading);player.position.y=9.16;break
+  }
+  announce('자동차에서 내렸습니다')
+ }
+}
+function followDriver(dt,snap=false){
+ const car=live.cars().find(p=>p.id===passenger.driver)
+ if(!car)return
+ const k=snap||player.position.distanceTo(car)>24?1:1-Math.exp(-dt*16)
+ player.position.lerp(car,k)
+ heading+=wrap(car.yaw-heading)*k
+ player.rotation.set(0,-heading-PI/2,0,'YXZ')
+ speed=car.speed
+ driver.pose={x:player.position.x,z:player.position.z,yaw:heading,wheel:car.wheel||0}
+}
+function carHud(){
+ document.body.classList.toggle('passenger',!!passenger)
+ document.body.classList.toggle('driver-view',!!inCarView()&&!passenger)
+ carViewButton.hidden=mode!=='car'||!!indoor||!!panorama||!!accessMotion
+ carViewButton.textContent=firstPerson?'외부 시점 F':'운전석 F'
+ getOut.hidden=!passenger
+ const d=nearDriver()
+ const taken=d?live.riders(d.id):[]
+ seatChoices.forEach((b,i)=>{
+  b.driver=d?.id
+  b.hidden=!d||taken.some(p=>p.carSeat.seat===i+1)
+  b.disabled=requestedSeat>performance.now()
+ })
+ if(!passenger)return false
+ document.body.classList.remove('onfoot')
+ $('place').textContent=seatNames[passenger.seat]+' · '+Math.round(Math.abs(speed)*3.6)+' km/h'
+ $('lap').textContent='운전자 #'+passenger.driver
+ $('goal').textContent='탑승 '+(2+live.riders(passenger.driver).length)+' / 4명'
+ $('help').textContent='드래그로 둘러보기　 정차 후 C 하차'
+ $('msg').textContent=noticeTime>0?notice:''
+ getOut.disabled=Math.abs(speed)>.35
+ getOut.textContent=getOut.disabled?'주행 중 · 정차 후 하차':'내리기 C'
+ map.render()
+ return true
+}
+function updateCockpit(dt){
+ dashboard??=cockpit()
+ const seats=[0,...live.riders(passenger?.driver??live.myId()).map(p=>p.carSeat.seat)]
+ dashboard.view(cam,player.position,player.quaternion,passenger?.seat??0,seats,speed,driver.pose?.wheel??0,passenger?'영종도':driver.e.name,carYaw,carPitch,dt)
+}
 function key(k,b){
+ if(passenger&&b){if(k==='c')leaveCar();return}
+ if(mode==='car'&&k==='f'&&b&&$('atlas').hidden){changeView();return}
  if(busTrip&&b){
   if(k==='e')ringBell()
   if(k==='x')toggleBusSeat()
@@ -1270,7 +1377,8 @@ function tick(dt){
  }
  if(indoor){lantern.visible=false;return walkHall(dt,gas)}
  if(gas||panorama||mode!=='walk')portrait=false
- if(busTrip)moveBus(dt,busTime,gas)
+ if(passenger)followDriver(dt)
+ else if(busTrip)moveBus(dt,busTime,gas)
  else if(mode!=='car')explore(dt,gas)
  else{
  speed+=gas*(gas*speed<0?24:11)*dt
@@ -1361,16 +1469,18 @@ function tick(dt){
   cam.position.set(eye.x,1.27,eye.z)
   cam.lookAt(x,.87,z)
  }
- player.visible=mode==='car'&&!view
+ player.visible=mode==='car'&&!view&&!inCarView()
  parkedCar.visible=mode==='walk'&&!view&&!!parkedRoad
  if(busTrip)salon.view(cam,busTrip.current,pitch,busTrip.route.number+'번',busTrip.current.next.name,busTrip.request)
- animatePerson(player.position,heading+pad.angle,speed,mode,dt,!busTrip&&!insideTent&&!view&&mode!=='car',walkPose())
+ animatePerson(player.position,heading+pad.angle,speed,mode,dt,!passenger&&!busTrip&&!insideTent&&!view&&mode!=='car',walkPose())
+ if(cameraReturn&&inCarView())cameraReturn=null
  if(cameraReturn){
   cameraReturn.time+=dt
   const t=1-T.MathUtils.smoothstep(cameraReturn.time,0,.55)
   cam.position.lerp(cameraReturn.position,t);cam.quaternion.slerp(cameraReturn.rotation,t)
   if(!t)cameraReturn=null
  }
+ if(inCarView())updateCockpit(dt)
  sky.position.copy(cam.position)
  sea.material.uniforms.time.value=clock
  sea.position.set(center.x,-1.6,center.z)
@@ -1382,6 +1492,7 @@ function walkPose(){
  return {kick:live?kickPhase(live.matches(),live.myId(),live.now()):0,air:pad.air,gesture:pad.gesture,phase:pad.phase,reverse:walkVelocity<0,resting:rest,seat:rest?1:0,seatIndex:ticket?.seat}
 }
 function hud(){
+ if(carHud())return
  if(busHud())return
  seatButton.hidden=!seatOrigin&&!seatNearby()
  seatButton.textContent=seatOrigin?'일어나기 X':'의자에 앉기 X'
@@ -1516,20 +1627,28 @@ function hud(){
   $('help').textContent=chair?'F 일어나기':tent.inside?'드래그로 둘러보기　 E 텐트 나가기':'E 텐트 들어가기　 F 의자에 앉기'
   if(tent.inside||chair)$('pan').hidden=true
  }
+ if(mode==='car'&&!panorama){
+  const count=live.riders(live.myId()).length
+  if(count)$('lap').textContent='탑승 '+(count+1)+' / 4명'
+  if(inCarView())$('help').textContent='W/S 가속·후진　 A/D 조향　 Space 제동　 드래그 시선　 F 외부 시점'
+ }
  if(walking&&!panorama&&!paused&&noticeTime<=0){
+  const car=nearDriver()
+  if(car)$('goal').textContent='운전자 #'+car.id+' · '+(live.riders(car.id).length===3?'만석':'동승할 자리 선택')
   const arrival=buses.arrival(live.now())
-  if(arrival)$('goal').textContent=arrival
+  if(!car&&arrival)$('goal').textContent=arrival
  }
  map.render()
 }
 live=connect(()=>{
+ if(passenger)return {room:'world',driver:passenger.driver,mode:'walk',sitting:true,x:player.position.x,y:player.position.y,z:player.position.z,yaw:heading,speed}
  if(busTrip){
   const {x,z,yaw,seat}=salon.state
   return {room:busTrip.room,mode:'walk',sitting:!!seat,x,y:0,z,yaw,speed:seat?0:salon.state.speed||0}
  }
  const {x,y=0,z}=indoor??player.position
  const room=indoor?.hall.updateRail?(indoor.aboard?'train-'+indoor.n+'-'+(indoor.dir+1):'platform-'+indoor.n):indoor?(indoor.site===museum?'memorial':indoor.site.key)+'-'+indoor.floor:'world'
- return {x,y:y+pad.air,z,sitting:sitting||pad.gesture==='sit',gesture:pad.gesture,phase:pad.phase,rideDistance,yaw:mode==='car'?-player.rotation.y-PI/2:heading+pad.angle,speed,mode,room:room.toLowerCase()}
+ return {x,y:y+pad.air,z,wheel:driver.pose?.wheel??0,sitting:sitting||pad.gesture==='sit',gesture:pad.gesture,phase:pad.phase,rideDistance,yaw:mode==='car'?-player.rotation.y-PI/2:heading+pad.angle,speed,mode,room:room.toLowerCase()}
 },(booking,arrived)=>{
  if(arrived&&mode==='ride'){rideDistance=total;dismount();return}
  if(mode==='ride'&&booking){
@@ -1545,7 +1664,7 @@ live=connect(()=>{
   clearBooking()
   announce('연결이 끊겨 예약을 취소했습니다')
  }
-},()=>car(0x3273ad))
+},()=>car(0x3273ad),carUpdate)
 import {controls} from './player/mobile.js'
 let last=performance.now()
 function frame(now){
@@ -1554,11 +1673,13 @@ function frame(now){
   if(!paused)tick(dt)
   hud()
   live.draw(busTrip?salon.scene:indoor?.hall.scene??scene,dt)
+  if(inCarView()&&dashboard)dashboard.rearView(renderer,scene,now)
   renderer.render(indoor?.hall.scene??scene,cam)
-  if(busTrip){
+  const overlay=busTrip?salon:inCarView()?dashboard:null
+  if(overlay){
    renderer.autoClear=false
    renderer.clearDepth()
-   renderer.render(salon.scene,salon.cam)
+   renderer.render(overlay.scene,overlay.cam)
    renderer.autoClear=true
   }
  }

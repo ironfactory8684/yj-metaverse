@@ -19,7 +19,7 @@ function visitor(id){
  }}
 }
 
-export function connect(state,onTicket,onLost,makeCar){
+export function connect(state,onTicket,onLost,makeCar,onCar){
  const badge=document.getElementById('online'),people=new Map()
  let assigned=null,fleet={},motions={},targetBike=null,socket,retry,carTemplate,pending=false,offset=0,peers=[],ready=false
  let matches=[],myId
@@ -38,19 +38,21 @@ export function connect(state,onTicket,onLost,makeCar){
   ws.onmessage=e=>{
    if(ws!==socket)return
    const m=JSON.parse(e.data)
+   if(m.type==='carDenied'||m.type==='carMoving'){onCar(null,m.type);return}
    if(m.type==='arrived'){assigned=null;onTicket(null,true);return}
    if(m.type==='ticket'){assigned=m.ticket;return onTicket(m.ticket)}
    const delta=m.now-Date.now()
    if(!ready||Math.abs(delta-offset)>1000)offset=delta
    matches=m.matches??[];myId=m.id
    ready=true;peers=m.peers;fleet=m.fleet??{};motions=m.motions??{}
+   onCar(m.carSeat)
    if(pending){pending=false;publish();send({type:'queue',target:targetBike})}
    const label='● 접속 '+m.count+'명 · 나 #'+m.id
    if(badge.textContent!==label)badge.textContent=label
   }
   ws.onclose=()=>{
    if(ws!==socket)return
-   pending=false;ready=false;peers=[];fleet={};motions={};badge.textContent='오프라인 · 재연결 중'
+   onCar(null);pending=false;ready=false;peers=[];fleet={};motions={};badge.textContent='오프라인 · 재연결 중'
    if(state().mode!=='ride')onLost()
    retry=setTimeout(open,1500)
   }
@@ -61,7 +63,7 @@ export function connect(state,onTicket,onLost,makeCar){
  function draw(scene,dt){
   const self=state(),seen=new Set(),time=now()
   for(const p of peers){
-   if(p.room!==self.room)continue
+   if(p.room!==self.room||p.carSeat||p.id===self.driver)continue
    const elapsed=time-p.ticket?.depart
    const riding=elapsed>=0&&elapsed<duration
    const target=riding?{...rideAt(bikeMotion(p.ticket.depart,time,motions).distance),y:0}:p
@@ -112,7 +114,11 @@ export function connect(state,onTicket,onLost,makeCar){
   }
   for(const [id,v] of people)if(!seen.has(id)){v.dispose();people.delete(id)}
  }
- return {now,draw,cars:()=>peers.filter(p=>p.room==='world'&&p.mode==='car'),seatConflict:p=>peers.some(v=>v.room===state().room&&v.sitting&&v.id<myId&&Math.hypot(p.x-v.x,p.z-v.z)<.42),passengers:room=>1+peers.filter(p=>p.room===room).length,matches:()=>matches,occupied:p=>peers.some(v=>v.sitting&&v.room===state().room&&Math.hypot(p.x-v.x,p.z-v.z)<.45),myId:()=>myId,kick(pitch,kind){
+ return {now,draw,
+  joinCar(driver,seat){publish();send({type:'joinCar',driver,seat})},
+  leaveCar(){send({type:'leaveCar'})},
+  riders:driver=>peers.filter(p=>p.carSeat&&p.carSeat.driver===driver),
+  cars:()=>peers.filter(p=>p.room==='world'&&p.mode==='car'),seatConflict:p=>peers.some(v=>v.room===state().room&&v.sitting&&v.id<myId&&Math.hypot(p.x-v.x,p.z-v.z)<.42),passengers:room=>1+peers.filter(p=>p.room===room).length,matches:()=>matches,occupied:p=>peers.some(v=>v.sitting&&v.room===state().room&&Math.hypot(p.x-v.x,p.z-v.z)<.45),myId:()=>myId,kick(pitch,kind){
   if(!ready)return false
   publish();send({type:'kick',pitch,kind});return true
  },motions:()=>motions,fleet:()=>fleet,queue(target){targetBike=target;if(!ready){pending=socket?.readyState<=1;return pending}publish();send({type:'queue',target:targetBike});return true},
