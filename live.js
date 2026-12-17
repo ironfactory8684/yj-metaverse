@@ -21,7 +21,7 @@ function visitor(id){
 
 export function connect(state,onTicket,onLost,makeCar){
  const badge=document.getElementById('online'),people=new Map()
- let fleet={},targetBike=null,socket,retry,carTemplate,pending=false,offset=0,peers=[],ready=false
+ let assigned=null,fleet={},targetBike=null,socket,retry,carTemplate,pending=false,offset=0,peers=[],ready=false
  const now=()=>Date.now()+offset
  function send(data){
   if(socket?.readyState===1)socket.send(JSON.stringify(data))
@@ -30,11 +30,14 @@ export function connect(state,onTicket,onLost,makeCar){
  function open(){
   const host=location.port==='8091'?location.hostname+':8092':location.host
   const ws=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+host+'/api/live')
-  ws.onopen=publish
+  ws.onopen=()=>{
+   publish()
+   if(assigned&&state().mode==='ride')send({type:'resume',...assigned})
+  }
   ws.onmessage=e=>{
    if(ws!==socket)return
    const m=JSON.parse(e.data)
-   if(m.type==='ticket')return onTicket(m.ticket)
+   if(m.type==='ticket'){assigned=m.ticket;return onTicket(m.ticket)}
    const delta=m.now-Date.now()
    if(!ready||Math.abs(delta-offset)>1000)offset=delta
    ready=true;peers=m.peers;fleet=m.fleet??{}
@@ -45,11 +48,12 @@ export function connect(state,onTicket,onLost,makeCar){
   ws.onclose=()=>{
    if(ws!==socket)return
    pending=false;ready=false;peers=[];fleet={};badge.textContent='오프라인 · 재연결 중'
-   onLost();retry=setTimeout(open,3500)
+   if(state().mode!=='ride')onLost()
+   retry=setTimeout(open,1500)
   }
  }
  open();setInterval(publish,100)
- addEventListener('pagehide',()=>{clearTimeout(retry);socket.close();socket=null;ready=false;onLost()})
+ addEventListener('pagehide',()=>{clearTimeout(retry);socket.close();socket=null;ready=false;if(state().mode!=='ride')onLost()})
  addEventListener('pageshow',e=>{if(e.persisted)open()})
  function draw(scene,dt){
   const self=state(),seen=new Set(),time=now()
@@ -95,5 +99,5 @@ export function connect(state,onTicket,onLost,makeCar){
   for(const [id,v] of people)if(!seen.has(id)){v.dispose();people.delete(id)}
  }
  return {now,draw,fleet:()=>fleet,queue(target){targetBike=target;if(!ready){pending=socket?.readyState<=1;return pending}publish();send({type:'queue',target:targetBike});return true},
- cancel(){pending=false;send({type:'cancel'})}}
+ cancel(){assigned=null;pending=false;send({type:'cancel'})}}
 }

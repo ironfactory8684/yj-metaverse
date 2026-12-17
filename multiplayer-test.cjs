@@ -14,6 +14,12 @@ const assert=require('node:assert/strict')
      window.statusGame=()=>({mode,ticket,waiting,rideDistance,visitors:scene.children.filter(g=>g.children.some(c=>c.isSprite&&c.material.map?.image?.width===256)).map(g=>g.children.find(c=>c.isSprite).position.x)})
     `})
    })
+   await p.addInitScript(()=>{
+    const Socket=WebSocket
+    window.WebSocket=class extends Socket{
+     constructor(...args){super(...args);window.testSocket=this}
+    }
+   })
    await p.goto((process.env.BASE_URL||'http://127.0.0.1:8092')+'/?seaside')
    await p.waitForFunction(()=>window.statusGame&&document.querySelector('#online').textContent.includes('명'),null,{timeout:20000})
    return p
@@ -40,6 +46,11 @@ const assert=require('node:assert/strict')
   await Promise.all([a,b].map(p=>p.waitForFunction(()=>statusGame().mode==='ride'&&statusGame().rideDistance>4)))
   console.log('riding',await read(a),await read(b))
   await a.screenshot({path:'/tmp/riding.png'})
+  await a.evaluate(()=>window.testSocket.close())
+  await a.waitForFunction(()=>document.querySelector('#online').textContent.includes('재연결'))
+  await count(initial+1)
+  assert.equal((await read(a)).ticket.depart,A.ticket.depart)
+  assert.equal((await read(a)).mode,'ride')
   await b.close();await count(initial)
   await a.keyboard.press('e');assert.equal((await read(a)).mode,'walk')
   assert.deepEqual(errors,[])

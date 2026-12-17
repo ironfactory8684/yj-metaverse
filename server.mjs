@@ -3,7 +3,7 @@ import {createReadStream,statSync} from 'node:fs'
 import {networkInterfaces} from 'node:os'
 import {WebSocketServer,WebSocket} from 'ws'
 import {rideAt} from './rail.js'
-import {duration,reserve,trip} from './timetable.js'
+import {capacity,duration,reserve,trip} from './timetable.js'
 
 const port=Number(process.env.PORT||8092)
 const types={html:'text/html; charset=utf-8',js:'text/javascript',json:'application/json',glb:'model/gltf-binary',png:'image/png'}
@@ -54,6 +54,12 @@ wss.on('connection',c=>{
    const {x,y,z,yaw,speed,room,mode}=m
    c.state={x,y,z,yaw,speed,room,mode}
    clients.add(c)
+  }else if(m.type==='resume'&&!c.booking&&c.state?.mode==='ride'&&c.state.room==='world'){
+   const {depart,seat}=m,elapsed=Date.now()-depart
+   if(!Number.isSafeInteger(depart)||elapsed<0||elapsed>=duration||!Number.isInteger(seat)||seat<0||seat>=capacity)return
+   const p=rideAt(trip(elapsed).distance)
+   if(Math.hypot(c.state.x-p.x,c.state.z-p.z)>18)return
+   if(![...clients].some(v=>v.booking?.depart===depart&&v.booking.seat===seat))c.booking={depart,seat}
   }else if(m.type==='queue'&&c.state){
    const now=Date.now(),bookings=Array.from(clients,v=>v.booking)
    if(!c.booking&&c.state.room==='world'&&c.state.mode==='walk'){
