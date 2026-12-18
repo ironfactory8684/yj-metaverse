@@ -127,6 +127,16 @@ export function highlights(scene,boards,solid){
   panel(i,2,-14.9,6.6,.1,.12,0xa6c6df)
  }
  panel(0,4.8,-16,65,.42,7,0xdcdfe1)
+ panel(0,4.64,-19.52,65,.24,.14,0x146da0)
+ for(let i=-20;i<=20;i+=8){
+  panel(i,2.3,-18,.36,4.6,.36,0xd0d7d9)
+  panel(i+4,4.52,-18,3.8,.08,.34,0xfff6db)
+ }
+ for(let i=-16;i<=16;i+=8){
+  panel(i,3.55,-15.02,5.8,.35,.1,0x176492)
+  panel(i,1.26,-15.03,5.8,.09,.1,0xf5c94a)
+  panel(i,1.65,-15,.08,3.3,.2,0xd4dade)
+ }
  for(let i=-30;i<=30;i+=3)panel(i,5,-14.15,.13,10,.2,0xced5db)
  for(let i=1;i<=10;i++)panel(0,i,-14.2,62,.08,.13,0x97a5a5)
  for(let i=-35;i<35;i++){
@@ -144,6 +154,6 @@ export function highlights(scene,boards,solid){
   }
   solid.quad(v(a,y(i)),v(b,y(i+1)),v(b,y(i+1)-.55),v(a,y(i)-.55),0xf4f4f1)
  }
- label(boards,'운서역  Unseo',pt(9,-17.4),pt(-9,-17.4),6.7,2.8)
+ label(boards,'A08   운서역  Unseo',pt(9,-17.4),pt(-9,-17.4),6.7,2.8)
  label(boards,'공항철도  1',pt(21,-17.4),pt(11,-17.4),5,1.65)
 }

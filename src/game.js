@@ -225,7 +225,16 @@ const keys={},traffic=Array.from({length:26},(_,i)=>({o:car([0xe6e6e1,0x233449,0
 function announce(s){notice=s;noticeTime=2.5}
 import {railPoint,railCoords,rideAt,total,leg,angle,walkable,floorAt} from './player/walking.js'
 const walkIsland=walkable(data)
-const canWalk=(x,z,y)=>campWalk(x,z)&&stationOpen(x,z)&&(!west||west.outside(x,z))&&outsideGateways(x,z)&&(onCrossing(data,x,z)||walkIsland(x,z,y))
+function unseoPlaza(x,z){
+ if(Math.abs(x+595)>85||Math.abs(z+240)>85)return false
+ const {u,v}=unseoLocal(x,z)
+ return Math.abs(u)<20&&v>=-76&&v<=-15
+}
+function unseoLocal(x,z){
+ const c=cos(-1.022),s=sin(-1.022)
+ return {u:(x+595)*c+(z+240)*s,v:-(x+595)*s+(z+240)*c}
+}
+const canWalk=(x,z,y)=>campWalk(x,z)&&stationOpen(x,z)&&(!west||west.outside(x,z))&&outsideGateways(x,z)&&(onCrossing(data,x,z)||unseoPlaza(x,z)||walkIsland(x,z,y))
 let salon,busTrip=null,indoor=null
 let platformWalk=null,taxiOverview=null
 function canDrive(){

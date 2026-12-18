@@ -2,7 +2,7 @@ import * as T from 'three'
 // Local +z faces the north forecourt. The upper concourse spans the rail corridor.
 const X=2144,Z=-2448,a=.49-Math.PI,c=Math.cos(a),s=Math.sin(a)
 export const stationEntry={x:X+39*s,z:Z+39*c,yaw:-Math.PI/2-a}
-function local(x,z){return [(x-X)*c-(z-Z)*s,(x-X)*s+(z-Z)*c]}
+export function local(x,z){return [(x-X)*c-(z-Z)*s,(x-X)*s+(z-Z)*c]}
 export function stationFloor(x,z){
  const [u,v]=local(x,z)
  if(Math.abs(u)>90||v>14||v< -63)return 0
@@ -64,6 +64,13 @@ export function stationModel(scene,data){
    box(x,10.65,-16,1.95,5,.12,glass)
    box(x,5.7,14.13,2,.11,.1,white)
   }
+  for(let j=0;j<7;j++){
+   const u=side*(6.2+2.08*j)
+   box(u,4.6,14.18,.1,5.5,.24,white)
+   box(u,8.57,14.12,1.96,.36,.28,blue)
+  }
+  box(side*12.5,3.42,15.1,16.8,.22,2.5,steel)
+  box(side*12.5,3.28,16,15,.07,.17,0xfff6de)
   for(const x of [4.3,12,20.5])box(side*x,7.3,13.68,.48,14.6,.62,white)
   for(let j=0;j<4;j++){
    const x=3.25+6.5*j,y=14.2+j*j*.29
