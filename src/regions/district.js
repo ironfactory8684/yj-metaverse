@@ -1,3 +1,4 @@
+import {officeExterior} from '../landmarks/office.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 
 // Local x runs northwest along Jayeon-daero. Local z points northeast.
@@ -127,9 +128,8 @@ export function district(scene,car){
   }
   face((a+b)/2,7.43,z+.07,b-a,5.08,0,panels[1],2,.41)
  }
- tower(121,164,72,103,42,1,0x847568,slate,0)
  tower(121,164,109,135,43,1,0x524945,cream,0)
- for(const [z,h,w,t,bg,fg] of [[84,6,16,'신한은행',white,navy],[121,6,17,'분양 / 임대','#c33578',white],[120,10,23,'임플란트  심미보철  사랑니  턱관절',gold,dark],[122,13,17,'더바른 치과의원',dark,gold]]){
+ for(const [z,h,w,t,bg,fg] of [[121,6,17,'분양 / 임대','#c33578',white],[120,10,23,'임플란트  심미보철  사랑니  턱관절',gold,dark],[122,13,17,'더바른 치과의원',dark,gold]]){
   board(t,164.46,h,z,w,2.1,PI/2,bg,fg)
  }
  // E-eun Square and its portholes.
@@ -310,6 +310,7 @@ export function district(scene,car){
    const m=face(x,h*.5,z,h,h,a+x,treeMat);m.castShadow=true
   }
  }
+ officeExterior(block,board,tree)
  for(let x=-44;x<27;x+=9){tree(x,112,5.5+Math.cos(x));tree(x,83,6.7+Math.sin(x))}
  for(let z=28;z<141;z+=16)tree(202,z,7)
  for(let z=32;z<137;z+=3.2){
@@ -321,7 +322,7 @@ export function district(scene,car){
   block(168,.29,z,1.27,.56,9,0x8f8479)
   block(168,.74,z,1.1,.55,8.9,0x5f5030)
  }
- for(let j=0;j<9;j++){
+ for(let j=5;j<9;j++){
   block(164.6,2.1,75+j*7,.86,4.2,.42,slate)
   block(164.6,.21,75+j*7,1.23,.42,.89,pale)
  }

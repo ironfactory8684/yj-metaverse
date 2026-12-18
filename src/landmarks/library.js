@@ -1,7 +1,7 @@
 import * as T from '../../node_modules/three/build/three.module.js'
 const {PI,cos,sin,abs,hypot}=Math
 const ivory=0xf6f2e9,oak=0xb57d4d,birch=0xe8bd86,ink=0x263c40,green=0x147569,orange=0xde7739
-function panel(group,label,x,y,z,w,h,bg='#11695d',fg='#fff7dc',angle=0){
+export function panel(group,label,x,y,z,w,h,bg='#11695d',fg='#fff7dc',angle=0){
  const canvas=document.createElement('canvas')
  canvas.width=768;canvas.height=Math.max(76,Math.round(768*h/w))
  const c=canvas.getContext('2d')
