@@ -52,7 +52,7 @@ export function drive(pose,project,speed,input,dt){
   road=project(pose.x+dx,pose.z+dz,pose.yaw,pose.level)
   if(!road)break
   pose.level=road.level;pose.x=road.x;pose.z=road.z
-  let error=wrap(road.e.angle-pose.yaw)
+  let error=road.parking?0:wrap(road.e.angle-pose.yaw)
   if(Math.abs(error)>Math.PI/2)error=wrap(error+Math.PI)
   if(!input&&Math.abs(error)<.72){
    pose.yaw+=error*(1-Math.exp(-h*Math.min(4.6,Math.abs(speed)*.34)))

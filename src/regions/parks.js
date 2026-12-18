@@ -1,9 +1,10 @@
+import {yongyuExterior} from '../landmarks/yongyu.js'
 import {duration,bikeMotion} from '../transport/timetable.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 
 import {angle,hill as height,rideAt} from '../player/walking.js'
 import {seaside} from './seaside.js'
-import {cloud} from './coast-sites.js'
+import {cloud,yongyu} from './coast-sites.js'
 import {track} from '../transport/rail.js'
 function railView(x,y,z,a,t,label){
  return [6780+x*Math.cos(angle)+z*Math.sin(angle),y,171-x*Math.sin(angle)+z*Math.cos(angle),a-angle,t,label]
@@ -22,7 +23,7 @@ export const railViews=[null,railView(-13,2.1,11,-.66,0,'레일바이크 승강�
 export {jinViews} from '../landmarks/jin-park.js'
 import {jinPark} from '../landmarks/jin-park.js'
 import {nearPath} from '../landmarks/jin-layout.js'
-export function parks(scene){
+export function parks(scene,lotCar){
  const root=new T.Group()
  scene.add(root)
  const leaf=new T.TextureLoader().load('assets/textures/tree.png')
@@ -31,9 +32,9 @@ export function parks(scene){
  const solid=new T.MeshStandardMaterial()
  let seed=83
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
- function site(x,z,rotation,build){
+ function site(x,z,rotation,build,parent=root){
   const group=new T.Group(),o=new T.Object3D(),batches=new Map()
-  root.add(group);group.position.set(x,0,z);group.rotation.y=rotation
+  parent.add(group);group.position.set(x,0,z);group.rotation.y=rotation
   const cube=new T.BoxGeometry(),plane=new T.PlaneGeometry(),pole=new T.CylinderGeometry(.5,.5,1,16)
   function box(x,y,z,w,h,d,c,ry=0,rz=0,g=cube,rx=0){
    o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(rx,ry,rz);o.updateMatrix()
@@ -59,7 +60,11 @@ export function parks(scene){
    const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,alphaTest:.25}))
    m.position.set(x,y,z);m.rotation.y=rotation;group.add(m)
   }
-  build({box,tree,pole,sign,group,rand})
+  function parkVehicle(x,z,angle,color){
+   const o=lotCar(color)
+   o.position.set(x,0,z);o.rotation.y=angle;group.add(o)
+  }
+  build({box,tree,pole,sign,group,rand,parkVehicle})
   for(const [g,items] of batches){
    const m=new T.InstancedMesh(g,g===plane?leaves:solid,items.length)
    items.forEach(([matrix,color],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,color)})
@@ -71,6 +76,8 @@ export function parks(scene){
  site(7102,23,0,jinPark)
  site(6780,171,angle,railway)
  root.update=seaside(site)
+ // The west-side annex is outside the eastern coast visibility bounds.
+ root.yongyu=site(yongyu.x,yongyu.z,yongyu.r,yongyuExterior,scene)
  const bike=site(0,0,0,({box,pole})=>{
   bikeModel(box,pole,0,0,0x8abe4a)
   box(1.39,1.02,0,.14,.47,1.7,0x8abe4a)
