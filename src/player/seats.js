@@ -8,7 +8,7 @@ function add(site,x,z,yaw,height=0){
  groups.get(site).push({...point(site,x,z),yaw:yaw-site.r,height})
 }
 for(let row=0;row<5;row++)for(let i=-34;i<=34;i++){
- if(i%12)add(park,i*.65,-46-row,Math.PI/2,.1+row*.32)
+ if(i%12)add(park,i*.65,-49-row,Math.PI/2,.1+row*.32)
 }
 for(const x of [-16,-7,7,16])for(const dx of [-1,0,1])add(library,x+dx,26,Math.PI/2)
 function picnic(x,z){

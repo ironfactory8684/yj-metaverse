@@ -1,4 +1,5 @@
 import * as T from '../../node_modules/three/build/three.module.js'
+import {outdoorShow} from './shows.js'
 import {jinPaths,jinHill,nearPath} from './jin-layout.js'
 
 function view(x,y,z,u,h,v,label){
@@ -8,7 +9,7 @@ function view(x,y,z,u,h,v,label){
 export const jinViews=[null,
  view(-17,18.8,22,0,21,0,'태평루'),
  view(-49,17.2,-23,-51,20,-40,'영종진기념비'),
- view(-174,14,24,-151,9,42,'야외공연장'),
+ view(-163,11.55,32,-151,11,42,'야외공연장'),
  view(-262,2.2,134,-257,5.8,101,'영종역사관'),
  view(-235,2.4,101,-233,2,89,'선사문화마당'),
  view(-21,18,17,13,16.8,24,'성곽 산책길'),
@@ -88,6 +89,7 @@ export function jinPark({box,tree,pole,sign,group,rand}){
  }
  // Fan-shaped outdoor theatre with three radial aisles.
  const sx=-151,sz=42
+ outdoorShow(group,sx,sz)
  box(sx,8.22,sz,16,.76,16,stone,0,0,pole)
  box(sx,8.61,sz,15.5,.06,15.5,0xb98857,0,0,pole)
  for(let row=0;row<10;row++){
