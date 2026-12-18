@@ -66,7 +66,7 @@ const assert=require('node:assert/strict')
   await b.keyboard.press('e')
   assert.equal((await step(b,2,11)).mode,'walk')
   const exits=await a.evaluate(()=>window.airportExits())
-  assert.equal(exits.length,4)
+  assert.equal(exits.length,29)
   for(const [name,key,y] of exits){
    assert.equal(key,name.includes('T2')?'t2':'t1')
    assert.equal(y,9.16)
