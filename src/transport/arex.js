@@ -1,4 +1,4 @@
-import {routeScenery,legLength} from './arex-scenery.js'
+import {routeScenery,legLength,tunnelBlend} from './arex-scenery.js'
 import {cabinSeats,cabinFree} from './arex-cabin.js'
 import * as T from 'three'
 import {escalators,rise} from '../airport/escalators.js'
@@ -420,6 +420,18 @@ function train(scene){
  }
 }
 const times=[14,16,12,13]
+const closing=.65,opening=.5
+export function trainMotion(h){
+ const duration=times[Math.min(h.n,h.n+h.dir)]
+ const t=h.travel?Math.min(1,h.elapsed/duration):0
+ const distance=legLength*t*t*(3-2*t)
+ const position=h.n*legLength+h.dir*distance
+ // Derivative of the same smoothstep used by the scenery, relative to the fastest leg.
+ const speed=h.travel?4*t*(1-t)*12/duration:0
+ return {distance,position,speed,braking:t>.5,tunnel:tunnelBlend(position),
+  remaining:h.travel?duration-h.elapsed:Infinity,opening,closing,
+  doors:h.travel?0:Math.min(h.dwell/closing,h.open)}
+}
 export function railway(){
  const scene=new T.Scene(),person=avatar(scene),door=train(scene),cache=new Map()
  scene.background=new T.Color(0xb5d7eb)
@@ -434,8 +446,7 @@ export function railway(){
  }
  function update(h,dt,cam,yaw,pitch,pose,speed){
   const run=h.travel,dir=h.dir
-  const t=run?Math.min(1,h.elapsed/times[Math.min(h.n,h.n+dir)]):0
-  const fraction=t*t*(3-2*t),distance=legLength*fraction
+  const {distance,position,doors}=trainMotion(h)
   for(const g of cache.values())g.visible=false
   const current=station(h.n)
   current.visible=true;current.position.x=-dir*distance
@@ -444,8 +455,8 @@ export function railway(){
    next.visible=true;next.position.x=dir*(legLength-distance)
   }
   h.stepTime=(h.stepTime??0)+dt
-  scenery((h.n+dir*fraction)*legLength,h.stepTime,h.n===1&&(h.concourse||h.flight))
-  door(run?0:Math.min(1,h.dwell/.65,h.open))
+  scenery(position,h.stepTime,h.n===1&&(h.concourse||h.flight))
+  door(doors)
   current.animate?.(h.stepTime)
   const y=h.y||0
   const seat=h.cabinSeat
@@ -501,7 +512,7 @@ export function journey(n,hall){
  return {site:{key:'arex'},floor:n+1,hall,n,x:5,z:3.3,dir:n===4?-1:1,open:1,aboard:false,dwell:6,travel:false,elapsed:0}
 }
 export function rideStep(h,dt){
- h.open=Math.min(1,h.open+dt*2)
+ h.open=Math.min(1,h.open+dt/opening)
  if(!h.aboard)return
  if(h.travel){
   h.elapsed+=dt

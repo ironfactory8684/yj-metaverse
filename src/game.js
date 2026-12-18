@@ -1,4 +1,5 @@
 import {wallHeight} from './regions/seawall.js'
+import {railAudio} from './transport/arex-audio.js'
 import {coastPoint} from './regions/coast-trail.js'
 import {cockpit,seatNames} from './player/cockpit.js'
 import {body,blocks,contact,safeSpeed,separate} from './player/traffic-physics.js'
@@ -152,7 +153,7 @@ refineRoads(data)
 await loadingStage('도로와 건물을 배치하고 있어요')
 prepareGateways(data)
 import {stationModel,stationEntry,local as stationLocal,stationOpen,stationFloor} from './transport/yeongjong-station.js'
-import {entries,stops as railStops,cargoExterior,cargoDoor,railway,journey,hallHeight,hallEdge,flightHeight,platformLevel,lanes,rideStep,railFree,railStatus} from './transport/arex.js'
+import {entries,stops as railStops,cargoExterior,cargoDoor,railway,journey,hallHeight,hallEdge,flightHeight,platformLevel,lanes,rideStep,trainMotion,railFree,railStatus} from './transport/arex.js'
 const cargoStation=cargoExterior(scene,data)
 const arex=stationModel(scene,data)
 import {church,churchViews} from './landmarks/church.js'
@@ -584,6 +585,22 @@ function nearbyTerminal(){
 }
 const railButton=document.createElement('button')
 railButton.id='arex';railButton.textContent='공항철도 타는 곳 T';$('actions').append(railButton)
+const pa=railAudio()
+const paButton=document.createElement('button')
+paButton.id='railSound'
+function soundLabel(){
+ paButton.textContent=pa.muted?'소리 꺼짐':'소리 켜짐'
+ paButton.setAttribute('aria-pressed',String(!pa.muted))
+}
+paButton.onclick=()=>{pa.toggle();soundLabel()}
+soundLabel()
+function syncRailAudio(){pa.sync(paused||document.hidden||!$('atlas').hidden)}
+document.addEventListener('visibilitychange',syncRailAudio)
+function unlockRailAudio(){
+ if(indoor?.hall.updateRail)pa.unlock()
+}
+window.addEventListener('pointerdown',unlockRailAudio,{capture:true})
+window.addEventListener('keydown',e=>{if(!e.repeat)unlockRailAudio()},{capture:true})
 let railwayHall
 function walkInStation(before,p){
  if(cargoDoor(p)&&!cargoDoor(before))return 2
@@ -650,6 +667,7 @@ function railAction(dir){
   if(!railStops[h.n+h.dir])h.dir*=-1
  }else{
   if(!railStops[h.n+dir])return
+  pa.unlock()
   h.dir=dir;h.aboard=true;h.dwell=5;h.x=Math.max(-15,Math.min(15,5*Math.round(h.x/5)));h.z=-2.12
   heading=dir>0?0:PI
  }
@@ -689,7 +707,12 @@ function moveTrain(h,dt,gas){
   }
   return
  }
- rideStep(h,dt)
+ h.captionTime=Math.max(0,(h.captionTime||0)-dt)
+ if(h.aboard){
+  const before={n:h.n,dwell:h.dwell,remaining:trainMotion(h).remaining}
+  rideStep(h,dt)
+  pa.update(h,before,trainMotion(h),railStops)
+ }else rideStep(h,dt)
  if(gas||keys.a||keys.d||keys.arrowleft||keys.arrowright)h.approach=null
  if(h.approach){
   const [x,z]=h.approach[0],dx=x-h.x,dz=z-h.z,d=Math.hypot(dx,dz)
@@ -739,7 +762,7 @@ function railHud(h){
  $('place').textContent=h.travel?'공항철도 일반열차':name
  $('lap').textContent='AREX  ·  '+code
  $('goal').textContent=railStatus(h)
- $('msg').textContent=paused?'일시정지 · P':h.aboard&&!h.travel&&h.open<1?name+' 도착':''
+ $('msg').textContent=paused?'일시정지 · P':h.captionTime>0?'이번 역은 '+name+'입니다.':h.announcement||''
  $('help').textContent=h.aboard?(h.cabinSeat?'X 일어나기 · E 하차 또는 예약':'좌석 터치 또는 X 앉기 · E 하차 또는 예약'):'E 탑승　 F 반대 방향 탑승　 G 나가기'
  const moving=h.travel||h.dwell<.7
  insideButton.hidden=h.aboard&&!moving&&h.open<.75
@@ -766,7 +789,7 @@ function railHud(h){
   else if(h.n>=2)$('goal').textContent=platformLevel[h.n]+' · '+railStatus(h)
  }
  const route=$('railRoute')
- for(const [i,b] of [...route.children].entries()){
+ for(const [i,b] of [...route.querySelectorAll('span')].entries()){
   b.classList.toggle('current',h.n===i)
   b.classList.toggle('next',h.aboard&&i===h.n+h.dir)
  }
@@ -776,6 +799,7 @@ routeStrip.id='railRoute'
 for(const label of ['영종','운서','화물청사','공항 T1','공항 T2']){
  const node=document.createElement('span');node.textContent=label;routeStrip.append(node)
 }
+routeStrip.append(paButton)
 $('hud').append(routeStrip)
 function enterHall(site,floor){
  pad.reset()
@@ -799,6 +823,7 @@ function enterHall(site,floor){
 }
 function leaveHall(){
  if(!indoor)return
+ if(indoor.hall.updateRail)pa.stop()
  pad.reset();seatOrigin=null;sitting=false
  if(indoor.site===library){
   indoor.outdoor.heading=PI/2-library.r;indoor.outdoor.pitch=0
@@ -1864,6 +1889,7 @@ live=connect(()=>{
 import {controls} from './player/mobile.js'
 let last=performance.now()
 function frame(now){
+ syncRailAudio()
  const dt=T.MathUtils.clamp((now-last)/1000,0,.1);last=now
  if($('atlas').hidden){
   if(!paused)tick(dt)
