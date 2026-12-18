@@ -1,3 +1,4 @@
+import {bankHeight} from '../regions/seawall.js'
 import {stationFloor} from '../transport/yeongjong-station.js'
 import {shorePoint} from '../transport/rail.js'
 import {jinHill,jinFloor,jinBlocked} from '../landmarks/jin-layout.js'
@@ -13,6 +14,8 @@ export function railCoords(x,z){
 }
 export const hill=jinHill
 export function floorAt(x,z,previous){
+ const bank=shorePoint(x,z)
+ if(bank&&bank.b>11.16&&bank.b<=16.35)return bankHeight(bank.b)
  if(Math.abs(x-2144)<130&&Math.abs(z+2448)<130)return stationFloor(x,z)
  if(z>5200&&x< -4800)return relief(x,z)
  if(abs(x-2932)<55&&abs(z-1640)<40)return deckHeight(x,z)
@@ -52,8 +55,8 @@ export function walkable(data){
   if(abs(u)<33&&v>22.5&&v<28)return false
   if(abs(u)<320&&abs(v)<135&&jinBlocked(u,v,y))return false
   const shore=shorePoint(x,z)
-  if(shore&&shore.b>11.3){
-   if(shore.b<11.95||shore.b>16.25)return false
+  if(shore&&shore.b>11.16){
+   if(shore.b<12.04||shore.b>16.25)return false
    return true
   }
   if(hill(u,v)<7&&blocks.get(Math.floor(x/50)*1000+Math.floor(z/50))?.some(r=>inside(x,z,r)))return false

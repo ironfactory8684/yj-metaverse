@@ -192,7 +192,7 @@ body.in-museum #poses [data-pose="sit"]{display:block}
 <a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a>
 <script type="importmap">{
   "imports": {
-    "./src/network/live.js": "./src/network/live.js?v=car1",
+    "./src/network/live.js": "./src/network/live.js?v=car1-deer1",
     "./src/transport/buses.js": "./src/transport/buses.js?v=cabin2",
     "./src/transport/bus-service.js": "./src/transport/bus-service.js?v=cabin2",
     "./src/transport/bus-paths.js": "./src/transport/bus-paths.js?v=cabin2",
@@ -200,7 +200,7 @@ body.in-museum #poses [data-pose="sit"]{display:block}
     "./src/transport/sea-bridges.js": "./src/transport/sea-bridges.js?v=1217-mobile8",
     "./src/player/avatar.js": "./src/player/avatar.js?v=interior9",
     "./src/player/vehicle-access.js": "./src/player/vehicle-access.js?v=mobile8",
-    "./src/map/atlas.js": "./src/map/atlas.js?v=bus1",
+    "./src/map/atlas.js": "./src/map/atlas.js?v=bus1-trail1",
     "./src/airport/airport-roads.js": "./src/airport/airport-roads.js?v=1217-mobile8",
     "./src/airport/departure.js": "./src/airport/departure.js?v=1217-mobile8",
     "./src/airport/gateways.js": "./src/airport/gateways.js?v=1217-mobile8",
@@ -209,14 +209,17 @@ body.in-museum #poses [data-pose="sit"]{display:block}
     "./src/map/scenery.js": "./src/map/scenery.js?v=1217-mobile8",
     "./src/map/places.js": "./src/map/places.js?v=1217-mobile8",
     "./src/regions/west.js": "./src/regions/west.js?v=1217-mobile8",
+    "./src/regions/water-deer.js": "./src/regions/water-deer.js?v=sync1",
+    "./src/regions/seaside.js": "./src/regions/seaside.js?v=wall2",
+    "./src/player/seats.js": "./src/player/seats.js?v=trail1",
     "./src/regions/parks.js": "./src/regions/parks.js?v=1217-mobile8",
-    "./src/player/walking.js": "./src/player/walking.js?v=1217-mobile8"
+    "./src/player/walking.js": "./src/player/walking.js?v=wall2"
   }
 }</script>
 <script type="module">
 const splash=document.getElementById('splash')
 try{
- await import('./src/game.js?v=drive2')
+ await import('./src/game.js?v=drive2-trail1-wall2')
  splash.classList.add('done')
  setTimeout(()=>splash.remove(),340)
 }catch(error){

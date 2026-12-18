@@ -1,3 +1,5 @@
+import {bankHeight,grade,wallHeight} from './seawall.js'
+import {promenade} from './promenade.js'
 import {cloud,deck,museum,sports,camp,library} from './coast-sites.js'
 import {libraryExterior} from '../landmarks/library.js'
 import {athletics,campsite} from './recreation.js'
@@ -32,12 +34,19 @@ export function seaside(site){
  const falls=at(1225,0,waterfall)
  at(2530,-48,courts)
  at(2660,-110,grove)
+ const walk=promenade(site,segments)
  return (x,z,time)=>{
+  walk(x,z,time)
   for(const [p,g] of segments)g.visible=Math.hypot(x-p.x,z-p.z)<790
   falls.userData.flow(time)
  }
 }
 
+// Pitch in local coordinates before following the shoreline's changing yaw.
+const bankCore=new T.BoxGeometry(3.16,.46,4.78).rotateX(Math.atan(grade))
+const bankStone=new T.BoxGeometry(.976,.38,.882).rotateX(Math.atan(grade))
+const rubble=new T.DodecahedronGeometry(.54,0)
+const grassBlade=new T.ConeGeometry(.5,1,4)
 function corridor({box,tree,pole,rand},start,end,o){
  function pos(d,b){
   const p=track(d,b)
@@ -53,19 +62,44 @@ function corridor({box,tree,pole,rand},start,end,o){
   strip(d,next,0,-.18,25,.16,0x879354)
   strip(d,next,8,-.065,6,.14,0xaba397)
   strip(d,next,-6,-.04,3.6,.11,d<1360?0x99958c:0xa36257)
-  strip(d,next,-4.5,.024,.11,.02,white)
   strip(d,next,5.4,.02,.18,.022,0xe3ba5e)
   if(d>1380)strip(d,next,-41,-.214,55,.09,0x859258)
   if(d>770&&d<1390)strip(d,next,-11,-.09,5,.16,0xc3b7a9)
   if(d<1380)strip(d,next,-45,-.225,66,.08,0x8a9f64)
   {
-   strip(d,next,14.18,-.28,4.84,.55,0xb4ada0)
-   strip(d,next,16.25,.225,.54,.46,0xb7ada3)
-   strip(d,next,16.25,.47,.6,.045,0x927254)
-   if(d%6===0)strip(d,d+.05,14,-.002,4,.012,0x777673)
-   strip(d,next,11.6,.35,.43,1.08,0xb1ada0)
-   strip(d,next,11.37,.22,.04,.32,0x647e95)
-   strip(d,next,11.6,.91,.52,.09,0xb19d83)
+   // The outer face meets the pitched stone revetment directly.
+   const slab=[0xbab7aa,0xb5b2a6,0xbebab0,0xb9b6aa][Math.abs(d/3)%4]
+   strip(d,next,11.6,wallHeight/2-.12,.46,wallHeight+.04,slab)
+   strip(d,next,11.6,wallHeight-.055,.58,.11,0xd4d0c1)
+   strip(d,next,11.6,wallHeight-.135,.51,.052,0x858580)
+   strip(d,next,11.6,.078,.68,.14,0x96968c)
+   if(d%6===0)strip(d,d+.025,11.6,wallHeight/2,.59,wallHeight+.004,0x89877e)
+   let seed=(d+400)*137
+   const noise=()=> (seed=seed*16807%2147483647)/2147483647
+   const [cx,cz,cr]=pos((d+next)/2,14)
+   box(cx,bankHeight(14)-.33,cz,1,1,1,0x595852,cr,0,bankCore)
+   const stone=[0x88847b,0x99948a,0x77736d,0x696b69,0xa19b8f]
+   for(let row=0;row<5;row++){
+    const b=12.27+row*.89
+    // Stagger joints and vary the exposed faces of the fitted stones.
+    for(let j=0;j<3;j++){
+     const [x,z,r]=pos(Math.min(leg,d+j+.24+(row%2)*.5),b)
+     box(x,bankHeight(b)-.21+noise()*.046,z,1,1,1,
+      stone[Math.floor(noise()*5)],r+(noise()-.5)*.045,(noise()-.5)*.065,bankStone)
+    }
+   }
+   for(let row=0;row<4;row++)for(let j=0;j<3;j++){
+    const b=16.88+row*.92+noise()*.25
+    const [x,z,r]=pos(Math.min(next,d+j+noise()*.6),b)
+    box(x,bankHeight(b)-.24+noise()*.13,z,1.18+noise()*.5,.88+noise()*.45,1.52,
+     stone[Math.floor(noise()*5)],r+noise(),noise()*.65,rubble,noise())
+   }
+   if(noise()<.57)for(let i=0;i<18;i++){
+    const b=16.38+noise()*.37
+    const [x,z,r]=pos(d+noise()*2,b)
+    const h=.32+noise()*.48
+    box(x,bankHeight(b)+h*.4,z,.066,h,.054,i%3?0x828442:0xb6a665,r,noise()-.5,grassBlade,noise()-.5)
+   }
   }
   if(cross)for(let j=0;j<12;j++)strip(d+j/4,d+j/4+.216,0,.25,10,.078,j%2?0xb08764:0xc09571)
   for(const b of [-2,2]){
@@ -90,10 +124,6 @@ function corridor({box,tree,pole,rand},start,end,o){
     tree(...treeArgs(pos(d,-4.95),12+rand()*4))
    }
    if(d%36===0){
-    const [a,b,rot]=pos(d,10.4)
-    for(const i of [-.78,.78])box(a+i*cos(rot),.45,b-i*sin(rot),.1,.9,.5,steel,rot)
-    box(a,.5,b,2,.09,.5,wood,rot)
-    box(a+.22*sin(rot),.86,b+.22*cos(rot),2,.33,.075,wood,rot)
     box(x,2.65,z,.14,5.4,.14,steel,0,0,pole)
     box(x+.32*sin(r),5.25,z+.32*cos(r),.42,.14,1.1,steel,r)
    }

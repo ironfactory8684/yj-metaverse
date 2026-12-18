@@ -1,3 +1,4 @@
+import {trailLine} from '../regions/coast-trail.js'
 import {jinPaths,jinPoints} from '../landmarks/jin-layout.js'
 import {leg,track,stops} from '../transport/rail.js'
 import {point,project} from './graph.js'
@@ -16,6 +17,7 @@ export function atlas(data,net,driver,places,jump,navigate,buses=[]){
  for(const [,p] of data.buildings)add('blocks',p,true)
  for(const [,type,w,,,p] of data.roads)add(type==='service'?'minor':w<11?'local':'main',p)
  for(const p of data.runways)add('air',p)
+ add('coastTrail',trailLine)
  add('rail',Array.from({length:281},(_,i)=>{const {x,z}=track(i*leg/280);return [x,z]}))
  for(const [path,,kind] of data.crossings)if(kind!=='road')add('walk',path)
  for(const p of data.trails)add('trails',p)
@@ -53,6 +55,7 @@ export function atlas(data,net,driver,places,jump,navigate,buses=[]){
    }
   }
   if(k>.06){
+   stroke('coastTrail','#46a77e',Math.max(3,1.5/k))
    stroke('rail','#ffb34b',Math.max(4,2/k))
    for(const [d,name,b] of stops){
     const p=track(d,b)

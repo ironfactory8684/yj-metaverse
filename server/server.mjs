@@ -1,3 +1,4 @@
+import {scareDeer} from '../src/regions/deer-motion.js'
 import {reserveSeat,syncCars} from './car-seats.mjs'
 import {kick} from '../src/regions/football.js'
 import {sharedWorld} from './world.mjs'
@@ -35,8 +36,8 @@ const wss=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:false,
  }
 })
 const clients=new Set()
-const matches=[null,null]
-const world=sharedWorld(clients,matches),engines=new Map()
+const matches=[null,null],deer={}
+const world=sharedWorld(clients,matches,deer),engines=new Map()
 let lastStep=Date.now()
 function send(c,payload){
  if(c.readyState===WebSocket.OPEN&&c.bufferedAmount<65536)c.send(JSON.stringify(payload))
@@ -108,6 +109,7 @@ setInterval(()=>{
  lastStep=now
  const players=world.players()
  syncCars(players,clients)
+ scareDeer(deer,clients,now)
  const queued=players.filter(c=>c.booking?.depart>now).sort((a,b)=>a.booking.depart-b.booking.depart||a.booking.seat-b.booking.seat)
  for(const c of queued){
   const next=reserve(now,players.filter(v=>v!==c).map(v=>v.booking))
@@ -151,7 +153,7 @@ setInterval(()=>{
    if(Math.hypot(c.state.x-v.state.x,c.state.z-v.state.z)>320)continue
    peers.push({id:v.id,...v.state,ticket:v.booking})
   }
-  send(c,{type:'state',now,id:c.id,carSeat:c.state.carSeat,worker:world.worker,count:players.length,peers,fleet,motions,matches})
+  send(c,{type:'state',now,id:c.id,carSeat:c.state.carSeat,worker:world.worker,count:players.length,peers,fleet,motions,matches,deer})
  }
 },100)
 setInterval(()=>{for(const c of wss.clients)c.rate=0},1000)

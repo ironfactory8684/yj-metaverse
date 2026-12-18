@@ -1,3 +1,4 @@
+import {syncDeer} from '../regions/water-deer.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 import {avatar} from '../player/avatar.js'
 import {rideAt} from '../player/walking.js'
@@ -35,12 +36,18 @@ export function connect(state,onTicket,onLost,makeCar,onCar){
    publish()
    if(assigned&&state().mode==='ride')send({type:'resume',...assigned,distance:state().rideDistance})
   }
+  let deerOffset=-Infinity
+  const deerClock=()=>performance.now()+deerOffset
   ws.onmessage=e=>{
    if(ws!==socket)return
    const m=JSON.parse(e.data)
    if(m.type==='carDenied'||m.type==='carMoving'){onCar(null,m.type);return}
    if(m.type==='arrived'){assigned=null;onTicket(null,true);return}
    if(m.type==='ticket'){assigned=m.ticket;return onTicket(m.ticket)}
+   if(m.type!=='state')return
+   const sample=m.now-performance.now()
+   deerOffset=Math.abs(sample-deerOffset)>3000?sample:Math.max(sample,deerOffset)
+   syncDeer(m.deer,deerClock)
    const delta=m.now-Date.now()
    if(!ready||Math.abs(delta-offset)>1000)offset=delta
    matches=m.matches??[];myId=m.id
@@ -52,6 +59,7 @@ export function connect(state,onTicket,onLost,makeCar,onCar){
   }
   ws.onclose=()=>{
    if(ws!==socket)return
+   syncDeer(null)
    onCar(null);pending=false;ready=false;peers=[];fleet={};motions={};badge.textContent='오프라인 · 재연결 중'
    if(state().mode!=='ride')onLost()
    retry=setTimeout(open,1500)

@@ -1,3 +1,4 @@
+import {benchSeats} from '../regions/coast-trail.js'
 import {park,point} from '../regions/football.js'
 import {camp,library} from '../regions/coast-sites.js'
 
@@ -23,6 +24,7 @@ export function closestSeat(h,p,occupied){
  if(h?.aboard)return
  let seats=h?.hall.updateRail?platform:h?.hall.seats
  if(!h)for(const [site,list] of groups)if(Math.hypot(site.x-p.x,site.z-p.z)<90)seats=list
+ if(!h)seats=[...(seats??[]),...benchSeats(p.x,p.z)]
  let best,limit=1.85
  for(const s of seats??[]){
   const d=Math.hypot(p.x-s.x,p.z-s.z)
