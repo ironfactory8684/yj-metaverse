@@ -1,8 +1,9 @@
 import {bankHeight} from '../regions/seawall.js'
+import {inHermitage,elevation,mountainBlocked,templeFloor} from '../regions/baegun-layout.js'
 import {stationFloor} from '../transport/yeongjong-station.js'
 import {shorePoint} from '../transport/rail.js'
 import {jinHill,jinFloor,jinBlocked} from '../landmarks/jin-layout.js'
-import {relief,village} from '../regions/south.js'
+import {relief,village,huts,walkDistance,mudHeight} from '../regions/south.js'
 import {deckHeight} from '../regions/coast-sites.js'
 const {cos,sin,PI,abs,hypot}=Math
 export const angle=.63
@@ -16,8 +17,10 @@ export const hill=jinHill
 export function floorAt(x,z,previous){
  const bank=shorePoint(x,z)
  if(bank&&bank.b>11.16&&bank.b<=16.35)return bankHeight(bank.b)
+ const mountain=templeFloor(x,z)||elevation(x,z)
+ if(mountain)return mountain
  if(Math.abs(x-2144)<130&&Math.abs(z+2448)<130)return stationFloor(x,z)
- if(z>5200&&x< -4800)return relief(x,z)
+ if(z>5200&&x< -4800)return mudHeight(x,z)??relief(x,z)
  if(abs(x-2932)<55&&abs(z-1640)<40)return deckHeight(x,z)
  const u=x-7102,v=z-23
  if(abs(u)<325&&abs(v)<140){
@@ -50,8 +53,18 @@ export function walkable(data){
  }
  return (x,z,y)=>{
   const u=x-7102,v=z-23,[a,b]=railCoords(x,z)
+  if(mudHeight(x,z)!==undefined)return true
+  if(z>11855&&z<12180&&x< -8030&&x> -8180){
+   const distance=walkDistance(x,z)
+   if(distance<1.32)return true
+   if(distance<1.85&&x< -8039&&!(x> -8103&&z>12164))return false
+  }
+  if(z>11400&&z<11600&&huts.some(([a,b])=>abs(x-a)<3.25&&abs(z-b)<3.27))return false
+  if(abs(x+8016)<3.3&&abs(z-11541)<3.3)return false
+  if(abs(x+10877)<3&&abs(z-5473)<3.6)return false
   if(z>12900&&village.some(([u,v])=>abs(x-u)<4.85&&abs(z-v)<3.85))return false
   if(abs(floorAt(x,z,y)-y)>.82)return false
+  if(inHermitage(x,z)||elevation(x,z)>0)return !mountainBlocked(x,z)
   if(abs(u)<33&&v>22.5&&v<28)return false
   if(abs(u)<320&&abs(v)<135&&jinBlocked(u,v,y))return false
   const shore=shorePoint(x,z)

@@ -170,6 +170,7 @@ export function avatar(scene){
   const foot=Math.min(position(bones.LeftFoot).y,position(bones.RightFoot).y)
   const correction=T.MathUtils.clamp(p.y+.087-foot,-.06,.09)
   skin.position.y=correction*(1-run*.85)*(1-seat)+(p.y+(ride?1.17:ground?.14:.525)-position(bones.Hips).y)*seat
+  if(pose.keyboard!==undefined)skin.position.y+=root.getWorldPosition(new V()).y-p.y
   if(seat||pose.bend||pose.grip){
    if(pose.twist){
     bones.Spine1.rotateY(.32*pose.twist)
@@ -186,7 +187,13 @@ export function avatar(scene){
     aim(thigh,knee,ground?world(.46*i,.55,1):world(.07*i,-.14+.35*k,1),fold)
     aim(knee,foot,ground?world(-.19*i,-.6,1):world(0,-1,.58+(ride?.36*i*Math.cos(pedal):0)),fold)
     aim(foot,bones[s+'ToeBase'],world(0,-.23,1),fold)
-    if(pose.resting){
+    if(pose.keyboard!==undefined){
+     const t=pose.keyboard
+     const key=i>0?.04+.208*Math.sin(t*1.6):-.21+.13*Math.cos(t*2)
+     reach(s,root.localToWorld(new V(key,.803+.028*Math.sin(t*13+i),.51)),1)
+    }else if(pose.zipline){
+     reach(s,root.localToWorld(new V(i*.22,1.29,.21)),1)
+    }else if(pose.resting){
      aim(bones[s+'Arm'],bones[s+'ForeArm'],world(i*.16,-1,.21),1)
      aim(bones[s+'ForeArm'],bones[s+'Hand'],world(-i*.35,-.58,1),1)
     }else if(seat)reach(s,root.localToWorld(new V(i*.2,ride?1.53:.97,ride?.6:.45)),seat)

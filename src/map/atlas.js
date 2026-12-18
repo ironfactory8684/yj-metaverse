@@ -1,3 +1,4 @@
+import {seaWalk} from '../regions/south.js'
 import {trailLine} from '../regions/coast-trail.js'
 import {jinPaths,jinPoints} from '../landmarks/jin-layout.js'
 import {leg,track,stops} from '../transport/rail.js'
@@ -17,9 +18,12 @@ export function atlas(data,net,driver,places,jump,navigate,buses=[]){
  for(const [,p] of data.buildings)add('blocks',p,true)
  for(const [,type,w,,,p] of data.roads)add(type==='service'?'minor':w<11?'local':'main',p)
  for(const p of data.runways)add('air',p)
+ add('walk',seaWalk)
  add('coastTrail',trailLine)
  add('rail',Array.from({length:281},(_,i)=>{const {x,z}=track(i*leg/280);return [x,z]}))
  for(const [path,,kind] of data.crossings)if(kind!=='road')add('walk',path)
+ for(const p of data.baegunContours??[])add('contours',p)
+ for(const p of data.baegunTrails??[])add('hiking',p)
  for(const p of data.trails)add('trails',p)
  for(const p of data.beaches)add('sand',p,true)
  for(const path of jinPaths)add('jin',path.map(([x,z])=>[x+7102,z+23]))
@@ -36,6 +40,11 @@ export function atlas(data,net,driver,places,jump,navigate,buses=[]){
   function fill(key,color){if(paths[key]){c.fillStyle=color;c.fill(paths[key])}}
   function stroke(key,color,width){if(paths[key]){c.strokeStyle=color;c.lineWidth=width;c.stroke(paths[key])}}
   fill('land','#526865');fill('green','#386557');fill('water','#20485e')
+  if(k>.07){
+   stroke('contours','#9dac8659',.74/k)
+   stroke('hiking','#323d32',Math.max(4,3.3/k))
+   stroke('hiking','#ffd07b',Math.max(2,1.7/k))
+  }
   if(k>.07)stroke('trails','#b7bc93',Math.max(2,.9/k))
   fill('sand','#cdb78f');stroke('walk','#efcf94',Math.max(5,1/k))
   stroke('air','#8ca19f',55)
@@ -111,7 +120,8 @@ export function atlas(data,net,driver,places,jump,navigate,buses=[]){
    for(const bus of buses){
     const [u,v]=pos(bus)
     if(Math.abs(u)>target.width/2||Math.abs(v)>target.height/2)continue
-    c.fillStyle=bus.stopped?'#087655':'#145cb2';c.fillRect(u-15,v-9,30,18)
+    const width=Math.max(30,c.measureText(bus.number).width+8)
+    c.fillStyle=bus.stopped?'#087655':'#145cb2';c.fillRect(u-width/2,v-9,width,18)
     c.fillStyle='white';c.fillText(bus.number,u,v+5)
    }
    c.restore()

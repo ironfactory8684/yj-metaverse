@@ -1,3 +1,5 @@
+import {yongyuMap} from '../regions/yongyu.js'
+import {parkBlockMap} from '../regions/park-block.js'
 import {seaRoads} from '../transport/sea-bridges.js'
 // Preserve network junctions and interpolate the surveyed centreline between them.
 function terminalCurves(roads){
@@ -79,6 +81,8 @@ export function refineRoads(data){
    }
   }
  }
+ parkBlockMap(data)
+ yongyuMap(data)
  // The street between the plaza and the construction fence is absent in the extract.
  data.roads.push(['하늘별빛로65번길','tertiary',10,0,0,[[5446.2,182.5],[5497.9,117.8],[5552,50.2]]])
 }

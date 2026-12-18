@@ -97,6 +97,7 @@ body.indoors #map{display:block;width:clamp(92px,14vw,170px);border-radius:14px}
 body.indoors.map-large footer{z-index:55}
 body.indoors.map-large #map{position:fixed;inset:0;margin:auto;width:min(84vw,74vh,540px);box-shadow:0 0 0 100vmax #06182da8;z-index:60}
 body.in-museum #poses [data-pose="sit"]{display:block}
+#goal.all-arrivals{white-space:pre-line;max-height:42vh;overflow:auto;pointer-events:auto;touch-action:pan-y;text-align:left;padding:10px 14px;border-radius:10px;line-height:1.7;background:#09263ced;color:white;font-size:13px}
 #actions .board-bus{background:#1264a4;border:2px solid #96e1ff;font-weight:800}
 #actions #stopBus{background:#c83133;color:white;border:2px solid white;border-radius:30px;font-weight:800;padding:14px 24px}
 #actions #stopBus:disabled{background:#752128;opacity:1;border-color:#ffca76}
@@ -152,6 +153,12 @@ body.in-museum #poses [data-pose="sit"]{display:block}
 #splash button{margin-top:12px;padding:10px 22px;font-size:14px}
 @media(prefers-reduced-motion:reduce){#splash .track:after{animation:none;width:100%}#splash{transition:none}}
 @media(max-height:480px){#splash .brand{top:8%}#splash h1{font-size:40px}#splash .status{bottom:7%}}
+#hud.culture-view > :not(#culture):not(#mediaTower):not(#nextArt):not(#walkArt):not(#showMusic):not(#atlas){display:none!important}
+#hud.culture-view #mediaTower,#hud.culture-view #culture,#hud.culture-view #showMusic{top:auto!important;bottom:3%}
+#hud.culture-view #showMusic{right:auto!important;left:3%}
+#actions #zipBoard{background:#ffda91;color:#16283d;font-weight:800}
+.zipping #actions button:not(#zipBoard):not(#zipView):not(#zipExit),.zipping #touch,.zipping #mobileWalk,.zipping footer,.zipping section{display:none}
+.zipping #actions{bottom:10%;max-width:96%;justify-content:center;flex-wrap:wrap}
 </style>
 <div id="splash">
  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">

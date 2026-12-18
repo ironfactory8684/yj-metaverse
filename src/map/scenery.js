@@ -1,3 +1,5 @@
+import {parkStreet} from '../regions/park-streets.js'
+import {parkFrontages} from './park-frontages.js'
 import {avenue,replaces} from '../regions/district.js'
 import {harborRoad} from '../regions/harbor.js'
 import * as T from '../../node_modules/three/build/three.module.js'
@@ -42,6 +44,8 @@ class Batch{
   parent.add(mesh);return mesh
  }
 }
+// Keep original polygons for collision, replacing only their meshes.
+const publicFootprints=new Set(['6068.7,-1014.4','2793.6,-466.4','2824.3,-445.1','2751.5,-428.9','2977.4,-387.3'])
 const size=420
 export function scenery(scene,data,net){
  const cells=new Map(),ground=new Batch(),paving=new Batch(),boards=new Batch()
@@ -54,7 +58,6 @@ export function scenery(scene,data,net){
  for(const p of data.land)ground.polygon(p,-.32,0xa6a183)
  for(const p of data.green)ground.polygon(p,-.26,0x63805a)
  for(const p of data.beaches||[])ground.polygon(p,-.18,0xe2c59c)
- ground.polygon([[-10897,5456],[-10836,5394],[-10760,5472],[-10739,5570],[-10768,5590],[-10820,5510]],-.17,0xe5c89d)
  for(const p of data.water)ground.polygon(p,-.21,0x43839a)
  for(const p of data.runways)for(let i=1;i<p.length;i++)ground.strip(p[i-1],p[i],60,-.12,0x545967)
  for(const e of net.edges){
@@ -86,18 +89,20 @@ export function scenery(scene,data,net){
  }
  for(let i=0;i<paving.points.length;i+=3)paving.uv.push(paving.points[i]/9,paving.points[i+2]/9)
  paving.build(scene,asphalt())
- for(const block of data.buildings)cell(...block[1][0]).blocks.push(block)
+ for(const block of data.buildings)if(block[2]!=='park-block'&&block[2]!=='yongyu'&&!publicFootprints.has(block[1][0].join(',')))cell(...block[1][0]).blocks.push(block)
  const leaf=new T.MeshLambertMaterial(),tree=new T.PlaneGeometry(1,1)
  const foliage=new T.TextureLoader().load('assets/textures/tree.png');foliage.colorSpace=T.SRGBColorSpace
  const canopy=new T.MeshBasicMaterial({map:foliage,alphaTest:.35,side:T.DoubleSide})
  const pole=new T.CylinderGeometry(.075,.14,8,7),arm=new T.BoxGeometry(.23,.17,2.8)
  function populate(tile){
   const group=tile.group=new T.Group(),solid=new Batch(),faces=walls.map(()=>new Batch()),boards=new Batch(),trees=[],lights=[]
+  const neighborhood=parkFrontages(group,solid,Batch)
   for(let [h,p] of tile.blocks){
    if(p[0][0]===5631.7&&p[0][1]===-490.8)continue // Yeongjong Haneul Library
    if(p[0][0]===1310.6&&p[0][1]===2286.9)continue // Incheon Bridge Memorial Hall
    const name=names[p[0].join(',')]
    if(replaces.has(p[0].join(',')))continue
+   if(neighborhood.draw(p,h))continue
    if(name==='운서역'||[7277.9,7168.3].includes(p[0][0])&&p[0][1]<0)continue
    // The multipolygon exterior covers the station approach. Preserve the south wing.
    if(name==='버터플라이 시티')p=[[-697,-241],[-719,-208],[-667,-182],[-646,-214]]
@@ -120,7 +125,8 @@ export function scenery(scene,data,net){
    if(a.x===5306.8&&a.z===-41.8||a.x===5364.3&&a.z===6.2&&b.x===5497.9)continue
    if([a,b].some(q=>q.x>7100&&q.x<7280&&q.z< -145&&q.z> -275))continue
    if(!one)for(const r of [-.145,.145])solid.strip(start,end,.125,.018,0xf6b82a,r)
-   if(!bridge&&l>24){
+   const customStreet=parkStreet(e)||(a.x< -4080&&a.x> -4210&&a.z< -1015&&a.z> -1140)
+   if(!customStreet&&!bridge&&l>24){
     for(const d of [a.links.length>=3?9:null,b.links.length>=3?l-9:null]){
      if(d===null||l<38&&d>10)continue
      for(let r=-w/2+.65;r<w/2-.25;r+=.88)solid.strip(pt(d-1.7,r),pt(d+1.7,r),.47,.028,0xf4f0e8)
@@ -136,7 +142,7 @@ export function scenery(scene,data,net){
      const [x,z]=pt(0,r+s*.52),[u,v]=pt(l,r+s*.52)
      solid.quad([x,-2,z],[u,-2,v],[u,.8,v],[x,.8,z],0xb3bac1)
      solid.strip(start,end,.32,.81,0xf1ead6,r+s*.52)
-    }else if(w>=7&&e.type!=='motorway'&&!(a.x< -570&&a.x> -780&&a.z< -180&&a.z> -420)){
+    }else if(!customStreet&&w>=7&&e.type!=='motorway'&&!(a.x< -570&&a.x> -780&&a.z< -180&&a.z> -420)){
      for(let d=9;d<l-6;d+=22){
       const q=pt(d,s*(w/2+2.6))
       if(Math.hypot(q[0]-5355,q[1]-191)<260)continue
@@ -171,6 +177,7 @@ export function scenery(scene,data,net){
     o.rotation.y=-angle;o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,new T.Color(0x484c52))
    });m.castShadow=true;group.add(m)
   }
+  neighborhood.finish()
   faces.forEach((f,i)=>f.build(group,walls[i]));boards.build(group,signs);solid.build(group);scene.add(group)
  }
  let last='',active=new Set()
