@@ -11,8 +11,7 @@ const masian=[
  [-7562,6218,-7534,6204],[-7399,6480,-7337,6450],
  [-7344,6593,-7292,6569],[-7232,6850,-7198,6833]
 ]
-export function foreshore(group,flat,random){
- const coast=flat?masian:wangsan
+export function foreshore(group,flat,random,coast=flat?masian:wangsan,reach=0){
  const pos=[],colors=[],uv=[],idx=[]
  const bands=flat?[
   [-1,-1.8,0x6d726a],[-.94,-1.52,0x87938b],[-.84,-1.43,0x706d60],
@@ -27,11 +26,12 @@ export function foreshore(group,flat,random){
   for(let k=j===1?0:1;k<=count;k++){
    const [x,z,u,v]=prev.map((p,i)=>p+(next[i]-p)*k/count)
    const width=Math.hypot(u-x,v-z)
-   const tide=flat?Math.min(1,(z-6217)/120,(6851-z)/105)*(148+11*Math.sin(z*.052)):12+Math.sin(z*.25)
+   const taper=Math.min(1,(j-1+k/count)*1.5,(coast.length-j-k/count)*1.5)
+   const tide=reach?Math.max(2,taper*(reach+Math.sin(z*.071)*reach*.08+Math.sin(x*.7))):flat?Math.min(1,(z-6217)/120,(6851-z)/105)*(148+11*Math.sin(z*.052)):12+Math.sin(z*.25)
    for(const [f,y,c] of bands){
     const t=f<0?f*tide/width:f
     const X=x+(u-x)*t,Z=z+(v-z)*t,i=pos.length/3
-    pos.push(X,y,Z);uv.push(X/9,Z/9)
+    pos.push(X,y+(reach&&f>=0?.07:0),Z);uv.push(X/9,Z/9)
     colors.push(...new T.Color(c).multiplyScalar(.94+.09*random()).toArray())
     if(i>=n&&i%n)idx.push(i-n-1,i-1,i,i-n-1,i,i-n)
    }
@@ -60,13 +60,16 @@ export function foreshore(group,flat,random){
    float r=sin(bend*1.7)+.52*sin(bend*3.1+u*.34);
    float basin=sin(bend*.45+sin(u*.083)+.75*sin(v*.17+u*.073))
     +.46*cos(u*.24+v*.35)+.24*r+.29*sin(u*.19+v*.39)+.2*cos(v*.89-u*.35);
-   float wet=smoothstep(.24,.67,-elevation);
+   float wet=smoothstep(${reach?'.17,.62':'.24,.67'},-elevation);
    float pool=smoothstep(.93,1.19,basin)*wet;
-   diffuseColor.rgb*=1.+wet*.15*r;
+   float ripple=sin(bend*23.+2.*sin(u*1.62)+sin(v*3.2));
+   diffuseColor.rgb*=1.+wet*(${reach?'.13*r+.085*ripple':'.15*r'});
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.31,.46,.52)+.04*r,pool);
   `)
  }
- group.add(new T.Mesh(g,mat))
+ const sand=new T.Mesh(g,mat)
+ sand.receiveShadow=true
+ group.add(sand)
 }
 
 export const wangsanViews=[null,[-11458,1.8,3780,2.76,0,'해변 진입로'],[-11565,2.2,3838,1.23,0,'해송 산책길'],[-11736,74,3970,-.69,-.31,'왕산해수욕장']]

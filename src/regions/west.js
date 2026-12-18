@@ -1,8 +1,11 @@
+import {sammok,sammokViews} from './sammok.js'
+import {eulwangDetails} from './tidal-beaches.js'
 import {foreshore,facilities,wangsanViews,masianViews} from './beaches.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 
-const marina=[null,[-12579,1.8,3491,-2.23,0,'왕산마리나길'],[-12505,5,3566,.84,-.12,'계류장'],[-12439,2,3655,-2.26,-.04,'잔교'],[-12610,70,3650,.03,-.34,'왕산마리나항']]
-const beach=[null,[-11308,3,4825,-1.76,-.04,'백사장'],[-11304,2,4810,-.8,0,'해변 거리'],[-11390,68,4860,-.29,-.48,'을왕리해수욕장']]
+import {marinaBuildings,marinaViews} from './marina.js'
+const marina=[null,...marinaViews,[-12579,1.8,3491,-2.23,0,'왕산마리나길'],[-12505,5,3566,.84,-.12,'계류장'],[-12439,2,3655,-2.26,-.04,'잔교'],[-12610,70,3650,.03,-.34,'왕산마리나항']]
+const beach=[null,[-11293,1.78,4822,-1.34,-.065,'을왕리 · 파라솔 해변'],[-11241,1.8,4766,-1.57,.13,'을왕리 · 해변 입구'],[-11455,90,4890,-.43,-.47,'을왕리해수욕장'],[-11259,2,4752,-.37,.12,'을왕리 · 해변 거리']]
 export function westCoast(scene){
  let seed=134
  const random=()=>((seed=seed*16807%2147483647)/2147483647)
@@ -21,13 +24,15 @@ export function westCoast(scene){
  function dock(u,y,v,w,h,d,c,b=0,g,roll){
   put(-12485+.66*u-.751*v,y,3607+.751*u+.66*v,w,h,d,c,a+b,g,roll)
  }
- dock(-27,-.19,-24,59,.22,64,0xbab9af)
+ dock(-27,-1.15,-24,59,2.13,48,0x918e86)
  dock(1,-.95,-24,2,1.66,55,metal)
  for(let v=-48;v<=0;v+=16){
   dock(42,-1.13,v,84,.64,2.2,metal)
   dock(42,-.76,v,84,.14,2.1,0xba956c)
   for(let u=8;u<=82;u+=6){
-   dock(u,.12,v,.35,4,.35,metal)
+   dock(u,.12,v,.35,4,.35,0x363a40)
+   dock(u,1.83,v,.37,.65,.37,[0x274e8e,0xc63141,0xb28d22,0x295499][(v+48)/16])
+   dock(u,2.44,v,.23,.35,.23,white,0,cone)
    dock(u,2.17,v,.38,.28,.38,white)
    if((u+v)%7===0)continue
    const l=9+Math.cos(u+v),m=12+Math.sin(u)*2
@@ -47,28 +52,20 @@ export function westCoast(scene){
  }
  // The land mesh ends at the first column. Extend wet sand down to sea level.
  const shore=[[-11483,4604,-11322],[-11443,4619,-11285],[-11391,4661,-11249],[-11349,4714,-11248],[-11333,4748,-11248],[-11322,4786,-11246],[-11318,4826,-11229],[-11319,4888,-11226],[-11361,5068,-11300],[-11384,5099,-11365]]
- const pos=[],colors=[]
- for(const [x,z,end] of shore){
-  for(const [u,y,c] of [[x-18,-1.83,0x877763],[x-14,-1.55,0xf3efdb],[x-13,-1.49,0x998267],[x,-.2,0xbda17d],[x+12,-.16,0xecd09e],[end,-.13,0xe4c693]]){
-   pos.push(u,y,z);colors.push(...new T.Color(c).toArray())
-  }
- }
- const geo=new T.BufferGeometry(),idx=[]
- for(let i=6;i<pos.length/3;i++)if(i%6)idx.push(i-7,i-1,i,i-7,i,i-6)
- geo.setIndex(idx);geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
- geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
- geo.computeVertexNormals()
- group.add(new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})))
- function sign(x,y,z,w,h,angle,label,color){
+ foreshore(group,false,random,shore.map(([x,z,u])=>[x,z,u,z]),19)
+ function sign(x,y,z,w,h,angle,label,color,ink='white'){
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=96
   const ctx=canvas.getContext('2d')
-  ctx.fillStyle=color;ctx.fillRect(0,0,512,96)
-  ctx.fillStyle='white';ctx.font='bold 64px sans-serif';ctx.textAlign='center';ctx.fillText(label,256,71,486)
+  if(label.length===1)canvas.width=96
+  ctx.fillStyle=color;ctx.fillRect(0,0,canvas.width,96)
+  ctx.fillStyle=ink;ctx.font=label.length===1?'bold 86px sans-serif':'bold 64px sans-serif';ctx.textAlign='center';ctx.fillText(label,canvas.width/2,label.length===1?80:71,canvas.width-6)
   const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace
-  const face=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}))
+  const face=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,alphaTest:color==='transparent'?.45:0}))
   face.position.set(x,y,z);face.rotation.y=angle;group.add(face)
  }
  const shops=[]
+ const buildings=marinaBuildings(group,shops)
+ shops.push({x:-11368,z:4627,c:1,s:0,w:29.3,d:8.7})
  for(let j=0;j<15;j++){
   const b=j<9?0:.78,t=j<9?j*11:(j-9)*12
   const x=j<9?-11225:-11220+t*Math.sin(b),z=j<9?4688+t:4790+t*Math.cos(b)
@@ -87,14 +84,7 @@ export function westCoast(scene){
   sign(x-7.94*Math.cos(b),3.43,z+7.94*Math.sin(b),9,1.46,b-Math.PI/2,['조개구이','바다횟집','CAFE','해물칼국수','마트'][j%5],c)
   shop(0,h,16,.32,11,white)
  }
- for(let j=0;j<18;j++){
-  const z=4740+j*8,x=-11256+Math.min(0,(j-5)*3)
-  if(j===6||j===7)continue
-  put(x,1,z,.09,2.4,.09,metal)
-  put(x,2.15,z,2.2,.85,2.2,[blue,0xed7341,white][j%3],0,cone)
-  put(x,.33,z,1.9,.13,1,wood)
-  for(let k of [-.7,.7])put(x+k,.08,z,.12,.54,.85,metal)
- }
+ eulwangDetails(group,put,random,sign,round)
  // Pine belt along the seaward side of Wangsan Marina Road.
  function pine(x,z,h){
   const lean=random()*.26-.13
@@ -140,18 +130,26 @@ export function westCoast(scene){
   return group
  }
  const wangsan=buildBeach(false),masian=buildBeach(true)
+ const ferry=group=new T.Group()
+ scene.add(ferry)
+ sammok(put,sign,shops,round,cone)
+ flush()
  function views(x,z){
+  const distance=Math.hypot(x+4170,z+1030)
+  ferry.visible=distance<950
   const m=Math.hypot(x+12500,z-3600),e=Math.hypot(x+11300,z-4800)
+  buildings.visible=m<820
   original.visible=Math.min(m,e)<1500
   const w=Math.hypot(x+11565,z-3840),a=Math.hypot(x+7320,z-6570)
   wangsan.visible=w<1400
   masian.visible=a<1400
+  if(distance<230)return sammokViews
   if(w<480)return wangsanViews
   if(a<460)return masianViews
   return m<420?marina:e<360?beach:null
  }
  function outside(x,z){
-  return x> -7100||!shops.some(p=>{
+  return (x> -7100&&Math.hypot(x+4170,z+1030)>150)||!shops.some(p=>{
    const dx=x-p.x,dz=z-p.z
    return Math.abs(dx*p.c-dz*p.s)<(p.w??8)&&Math.abs(dx*p.s+dz*p.c)<(p.d??5.6)
   })
