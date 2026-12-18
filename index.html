@@ -42,7 +42,7 @@ body.in-museum section{display:none}
 #touch button[hidden]{display:none}
 #mobileWalk{display:none}
  .onfoot #touch,.onfoot section{display:none}
- .onfoot #mobileWalk{display:block;--size:clamp(104px,min(37vw,20vh),156px);--bottom:max(5vh,env(safe-area-inset-bottom))}
+ :is(.onfoot,.driving) #mobileWalk{display:block;--size:clamp(104px,min(37vw,20vh),156px);--bottom:max(5vh,env(safe-area-inset-bottom))}
  #mobileWalk button{-webkit-tap-highlight-color:transparent;touch-action:none;padding:0;border-radius:50%;font:bold 13px system-ui;box-shadow:0 3px 10px #12131d44}
  #mobileWalk #stick{position:absolute;right:5%;bottom:var(--bottom);width:var(--size);height:var(--size);background:#15203055;border:2px solid #ffda8fbf;display:grid;place-items:center}
  #stick i{display:block;width:44%;height:44%;border-radius:50%;background:linear-gradient(140deg,white,#e5e0d9);box-shadow:0 3px 12px #100d0c77}
@@ -108,9 +108,80 @@ body.in-museum #poses [data-pose="sit"]{display:block}
 .passenger #getOut:disabled{opacity:.9}
 .driver-view #actions,.passenger #actions{bottom:9%}
 @media(max-width:750px),(pointer:coarse){.driver-view #actions{bottom:22%;flex-wrap:wrap;max-width:62%;justify-content:center}}
+
+#pedals,.driving #poses,.driving #touch{display:none}
+.driving #pedals{position:absolute;left:5%;bottom:var(--bottom);display:grid;justify-items:center;gap:12px}
+#pedals #brake{width:clamp(74px,12vh,94px);aspect-ratio:1;background:linear-gradient(#de4d55,#ac2434);border:3px solid #fff6db;font-size:16px}
+#pedals #brake.pressed{transform:scale(.92);background:#8c1b2c}
+#pedals #recover{width:68px;height:39px;border-radius:24px;background:#102839db;font-size:12px}
+.driving #stick:before{color:white;content:'전진';position:absolute;top:6%;font-size:11px}
+.driving #stick:after{content:'후진';position:absolute;bottom:6%;font-size:11px}
+.driving #stick[data-gear]{border-color:#ffdc87;background:#162b40aa}
+.driving #stick[data-gear]:before{content:attr(data-gear);top:-28px;background:#11283c;padding:3px 12px;border-radius:15px}
+.driving #stick[data-gear]:after{display:none}
+.driving section{bottom:calc(clamp(104px,min(37vw,20vh),156px) + 10vh);right:5%}
+.driving footer{bottom:calc(clamp(74px,12vh,94px) + 14vh + 46px);left:4%}
+.driving #map{width:clamp(70px,14vh,118px)}
+.driving #actions,.driving.driver-view #actions{bottom:12%;max-width:50%;justify-content:center;flex-wrap:wrap}
+@media(max-width:660px){
+ .driving #actions,.driving.driver-view #actions{left:49%;bottom:5%;max-width:33%;width:32%}
+ .driving #actions button{font-size:11px;padding:9px 6px}
+ .driving #stick{right:3%}
+ .driving #pedals{left:3%}
+}
+@media(max-height:520px){
+ .driving footer{bottom:52%;display:flex}
+ .driving #map{display:none}
+ .driving section{bottom:48%}
+ .driving #actions,.driving.driver-view #actions{bottom:5%}
+ .driving nav{display:none}
+}
+#splash{position:fixed;inset:0;z-index:200;background:linear-gradient(#103d59,#438b9b 36%,#ffd39c 62%,#227481 62%,#09283e);text-align:center;overflow:hidden;transition:opacity .32s}
+#splash svg{position:absolute;inset:0;width:100%;height:100%}
+#splash .brand{position:absolute;top:19%;width:100%}
+#splash h1{font-size:clamp(42px,7vw,92px);letter-spacing:-.065em;line-height:1.2;margin:10px 0;color:#fff9e9;font-weight:900;text-shadow:0 5px 26px #0b304844}
+#splash small{font:700 clamp(10px,1.3vw,15px) system-ui;letter-spacing:.32em;color:#ffdfac}
+#splash .status{position:absolute;bottom:13%;left:50%;transform:translateX(-50%);width:min(74vw,340px);font-size:14px;letter-spacing:.01em}
+#splash .track{height:4px;border-radius:8px;background:#e9faff35;overflow:hidden;margin-bottom:18px}
+#splash .track:after{content:'';display:block;background:linear-gradient(90deg,transparent,#ffdb94,#fff4d3,transparent);width:60%;height:100%;animation:sail 1.7s ease-in-out infinite}
+@keyframes sail{from{transform:translateX(-100%)}to{transform:translateX(170%)}}
+#splash.done{opacity:0;pointer-events:none}
+#splash button{margin-top:12px;padding:10px 22px;font-size:14px}
+@media(prefers-reduced-motion:reduce){#splash .track:after{animation:none;width:100%}#splash{transition:none}}
+@media(max-height:480px){#splash .brand{top:8%}#splash h1{font-size:40px}#splash .status{bottom:7%}}
 </style>
+<div id="splash">
+ <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+   <radialGradient id="light"><stop stop-color="#fffbc7"/><stop offset="1" stop-color="#ffc493" stop-opacity="0"/></radialGradient>
+   <g id="pylon" fill="#143c4d">
+    <path d="M-15 0L-5-135H5L15 0H8L0-108L-8 0Z"/>
+    <path stroke="#1e4857" stroke-width="1.6" fill="none" d="M0-130L-199 0M0-130L199 0M0-113L-158 0M0-113L158 0M0-95L-115 0M0-95L115 0M0-77L-76 0M0-77L76 0M0-58L-41 0M0-58L41 0"/>
+    <path d="M-10-43H10V-39H-10ZM-9 0H9V53H-9Z"/>
+    <circle cy="-137" r="2.8" fill="#ff7145"/>
+   </g>
+  </defs>
+  <circle cx="768" cy="514" r="225" fill="url(#light)"/><circle cx="768" cy="514" r="52" fill="#fff6d3"/>
+  <path fill="#52848b" d="M0 440Q162 455 275 511T490 510L544 499L616 538L709 553L906 548L1030 509L1088 510L1212 465L1265 478L1440 400V558H0Z"/>
+  <path fill="#23586a" d="M0 405L160 480L207 465L380 534L420 521L587 558H0ZM1440 463L1251 534L1180 514L1098 542L889 558H1440Z"/>
+  <g transform="translate(0 509)">
+   <use href="#pylon" x="546"/><use href="#pylon" x="894"/>
+   <path fill="#123747" d="M0 26Q720-29 1440 26V35Q720-20 0 35Z"/>
+   <path stroke="#123747" stroke-width="10" d="M202 16V49M304 12V49M399 6V49M1039 6V49M1136 12V49M1238 16V49"/>
+  </g>
+  <g stroke="#ffdfae" stroke-linecap="round" stroke-width="3" opacity=".65">
+   <path d="M716 561h103m-120 6h82m8 0h45m-108 8h74m-57 9h72m-114 10h48m24 5h54m-87 12h63m-49 13h25m-88 13h51m28 10h38m-62 23h18"/>
+  </g>
+  <path fill="#11394a" d="M0 559L264 553L411 580L504 584L395 593L138 592L0 639ZM1440 541L1177 566L1076 599L918 612L1235 617L1440 668Z"/>
+  <path fill="#fff5da" transform="translate(656 343) rotate(-15)" d="M-38 1L-17 0L-29-22L-23-22L2-1L21-1Q34 2 21 5L2 5L-23 26L-29 26L-17 5L-38 4L-46 11L-50 11L-46 2L-50-7L-46-7Z"/>
+  <path stroke="#fff4da" opacity=".64" stroke-width="2" stroke-dasharray="6 9" fill="none" d="M300 446Q455 408 595 360"/>
+ </svg>
+ <div class="brand"><small>YEONGJONG ISLAND</small><h1>영종 드라이브</h1></div>
+ <div class="status" role="status"><div class="track"></div><div id="loadStatus">영종도를 불러오고 있어요</div><button id="retryLoad" hidden>다시 시도</button></div>
+</div>
+
 <div id="hud"><div id="mobileWalk"><button id="stick" aria-label="이동 조이스틱"><i></i></button>
-<div id="poses"><button data-pose="dance"><span>🎵</span>춤</button><button data-pose="sit"><span>🧘</span>바닥 앉기</button><button data-pose="wave"><span>👋</span>인사</button><button id="leap">점프</button></div></div><article id="exhibit" hidden><button id="exClose" aria-label="해설 닫기">×</button><small id="exNumber"></small><h2 id="exTitle"></h2><div id="exSub"></div><p id="exBody"></p></article><header><small><span id="online">접속 확인 중</span></small><h1 id="place"></h1>영종도 · 실제 도로망</header><aside><small id="lap">ISLAND DRIVE</small><div id="goal"></div></aside><footer><button id="pan" hidden>거리 보기 V</button><canvas id="map" width="300" height="300"></canvas><button id="openMap">전체 지도　M</button></footer><section><strong id="speed">0</strong> KM/H<br><small id="time"></small></section><div id="actions"><button id="ride" hidden>레일바이크 타기 E</button><button id="tour"></button><button id="mode"></button></div><nav id="help">W/S 가속·후진　 A/D 좌우 조향　 Space 제동　 M 지도　 P 정지</nav><div id="msg">영종도 지도 불러오는 중…</div><div id="touch"><div><button id="a">◀</button> <button id="d">▶</button></div><div><button id="r">↻</button> <button id="s">후진</button> <button id="w">가속</button></div></div></div>
+<div id="pedals"><button id="recover">도로 복귀</button><button id="brake">브레이크</button></div><div id="poses"><button data-pose="dance"><span>🎵</span>춤</button><button data-pose="sit"><span>🧘</span>바닥 앉기</button><button data-pose="wave"><span>👋</span>인사</button><button id="leap">점프</button></div></div><article id="exhibit" hidden><button id="exClose" aria-label="해설 닫기">×</button><small id="exNumber"></small><h2 id="exTitle"></h2><div id="exSub"></div><p id="exBody"></p></article><header><small><span id="online">접속 확인 중</span></small><h1 id="place"></h1>영종도 · 실제 도로망</header><aside><small id="lap">ISLAND DRIVE</small><div id="goal"></div></aside><footer><button id="pan" hidden>거리 보기 V</button><canvas id="map" width="300" height="300"></canvas><button id="openMap">전체 지도　M</button></footer><section><strong id="speed">0</strong> KM/H<br><small id="time"></small></section><div id="actions"><button id="ride" hidden>레일바이크 타기 E</button><button id="tour"></button><button id="mode"></button></div><nav id="help">W/S 가속·후진　 A/D 좌우 조향　 Space 제동　 M 지도　 P 정지</nav><div id="msg">영종도 지도 불러오는 중…</div><div id="touch"><div><button id="a">◀</button> <button id="d">▶</button></div><div><button id="r">↻</button> <button id="s">후진</button> <button id="w">가속</button></div></div></div>
 <div id="atlas" hidden>
 <div class="row" id="locations"><button id="close">닫기 ×</button></div>
 <canvas id="world"></canvas>
@@ -142,4 +213,18 @@ body.in-museum #poses [data-pose="sit"]{display:block}
     "./src/player/walking.js": "./src/player/walking.js?v=1217-mobile8"
   }
 }</script>
-<script type="module" src="src/game.js?v=car1"></script></html>
+<script type="module">
+const splash=document.getElementById('splash')
+try{
+ await import('./src/game.js?v=drive2')
+ splash.classList.add('done')
+ setTimeout(()=>splash.remove(),340)
+}catch(error){
+ console.error(error)
+ splash.querySelector('.track').hidden=true
+ document.getElementById('loadStatus').textContent='게임을 불러오지 못했습니다. 연결을 확인해 주세요.'
+ const retry=document.getElementById('retryLoad')
+ retry.hidden=false
+ retry.onclick=()=>location.reload()
+}
+</script></html>

@@ -134,11 +134,20 @@ import {avatar} from './player/avatar.js'
 import {seaBridges,crossings} from './transport/sea-bridges.js'
 import {locations} from './map/places.js'
 const data=await (await fetch('assets/data/island.json')).json()
+async function loadingStage(message){
+ const status=document.getElementById('loadStatus')
+ if(!status)return
+ status.textContent=message
+ // Yield before synchronous geometry generation and the first WebGL draw.
+ if(!document.hidden)await new Promise(resolve=>setTimeout(resolve,18))
+}
+await loadingStage('영종도 지도를 읽고 있어요')
 import {refineRoads} from './map/district-roads.js'
 import {district,cityPoint,cityViews,direction,avenue} from './regions/district.js'
 import {extendSouth,southern,onCrossing} from './regions/south.js'
 extendSouth(data,await (await fetch('assets/data/south.json')).json())
 refineRoads(data)
+await loadingStage('도로와 건물을 배치하고 있어요')
 prepareGateways(data)
 import {stationModel,stationEntry,stationOpen,stationFloor} from './transport/yeongjong-station.js'
 import {entries,stops as railStops,cargoExterior,railway,journey,rideStep,railFree,railStatus} from './transport/arex.js'
@@ -217,7 +226,11 @@ const walkIsland=walkable(data)
 const canWalk=(x,z,y)=>campWalk(x,z)&&stationOpen(x,z)&&(!west||west.outside(x,z))&&outsideGateways(x,z)&&(onCrossing(data,x,z)||walkIsland(x,z,y))
 let salon,busTrip=null,indoor=null
 let platformWalk=null,taxiOverview=null
-const pad=controls(()=>busTrip?!salon.state.seat:onFoot())
+function canDrive(){
+ return mode==='car'&&!indoor&&!busTrip&&!panorama&&!accessMotion&&!paused&&$('atlas').hidden
+}
+const pad=controls(()=>busTrip?!salon.state.seat:onFoot(),canDrive)
+$('recover').onclick=()=>{if(canDrive()){key('r',true);key('r',false)}}
 const drawBalls=balls(scene)
 const lantern=new T.PointLight(0xffcb79,5,4,1.7)
 lantern.visible=false;scene.add(lantern)
@@ -1061,6 +1074,7 @@ function followDriver(dt,snap=false){
  player.position.lerp(car,k)
  heading+=wrap(car.yaw-heading)*k
  player.rotation.set(0,-heading-PI/2,0,'YXZ')
+ pad.reset()
  speed=car.speed
  driver.pose={x:player.position.x,z:player.position.z,yaw:heading,wheel:car.wheel||0}
 }
@@ -1275,7 +1289,7 @@ function advanceTraffic(dt,view){
  }
 }
 function steerPlayer(dt){
- const input=Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft))
+ const input=pad.steer||(Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft)))
  if(input&&!panorama&&!driver.pose){
   const {x,z}=player.position
   driver.pose={x,z,level:player.position.y,yaw:-player.rotation.y-PI/2,wheel:0}
@@ -1369,7 +1383,7 @@ function tick(dt){
  const keyboard=Number(keys.w||keys.arrowup||false)-Number(keys.s||keys.arrowdown||false)
  if(seatOrigin&&!indoor?.reading&&(keyboard||keys.a||keys.d||keys.arrowleft||keys.arrowright))useSeat()
  pad.step(dt,pad.power||keyboard)
- const gas=panorama?0:pad.power||keyboard
+ const gas=panorama?0:mode==='car'?(pad.throttle||keyboard):(pad.power||keyboard)
  if(accessMotion){
   accessMotion.step(dt,animatePerson)
   sky.position.copy(cam.position)
@@ -1381,8 +1395,9 @@ function tick(dt){
  else if(busTrip)moveBus(dt,busTime,gas)
  else if(mode!=='car')explore(dt,gas)
  else{
- speed+=gas*(gas*speed<0?24:11)*dt
- speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-(keys[' ']?30:gas?.4:3.6)*dt)
+ const braking=keys[' ']||pad.braking
+ if(!braking)speed+=gas*(gas*speed<0?24:11)*dt
+ speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-(braking?30:gas?.4:3.6)*dt)
  speed=T.MathUtils.clamp(speed,-10,49)
  driveSafely(dt)
  }
@@ -1686,3 +1701,5 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 frame(last)
+ pad.setDriving(canDrive())
+await loadingStage('첫 장면을 그리고 있어요')
