@@ -1,3 +1,4 @@
+import {cabinSeats} from '../transport/arex-cabin.js'
 // Use the same door coordinates for navigation and collision checks.
 export function atDoor(h,yard){
  if(h.stair||h.reading||h.zoom||h.aboard)return false
@@ -17,11 +18,19 @@ export function floorPlan(h,yaw,kind){
  if(rail||terminal){
   c.fillStyle='#172f40';c.fillRect(0,0,300,300)
   const edge=rail?h.hall.hallEdge(h.n):0
-  const scale=rail?270/(52-edge):139/h.hall.half
-  const origin=rail?285-38*scale:150
+  const scale=h.aboard?7:rail?270/(52-edge):139/h.hall.half
+  const origin=h.aboard?150:rail?285-38*scale:150
   c.translate(origin,150);c.scale(scale,scale)
   c.fillStyle='#dae5e7'
-    if(rail){
+  if(h.aboard){
+   c.fillRect(-19,-3.46,38,3.22)
+   for(const seat of cabinSeats){
+    c.fillStyle=seat.priority?'#98436f':'#156496'
+    c.fillRect(seat.x-.22,seat.z-.3,.44,.6)
+   }
+   c.fillStyle=h.travel?'#ecab36':'#17cb94'
+   for(let x=-15;x<=15;x+=5)c.fillRect(x-.75,-.3,1.5,.5)
+  }else if(rail){
    c.fillRect(-38,0,76,8)
    c.fillStyle='#81a7bc';c.fillRect(-17,-3,34,3)
    c.fillStyle='#ccd9da';c.fillRect(edge-14,0,14,12)
@@ -36,7 +45,10 @@ export function floorPlan(h,yaw,kind){
    for(const x of terminal)c.fillRect(x-3,depth-2,6,6)
   }
   c.restore();c.save()
-    if(rail)mark(origin+(edge-10)*scale,205)
+  if(h.aboard){
+   c.fillStyle="white";c.textAlign="center";c.font="bold 14px sans-serif"
+   c.fillText(h.cabinSeat?"착석 중 · X 일어나기":"좌석 터치 · X 앉기",150,188)
+  }else if(rail)mark(origin+(edge-10)*scale,205)
   else{
    if(terminal.length)mark(150,150+h.hall.depth*scale+16)
    c.fillStyle='#006557';c.fillRect(140,150+12*scale,20,12*scale)
@@ -47,7 +59,7 @@ export function floorPlan(h,yaw,kind){
    c.fillStyle='#12558a';c.fillRect(126,114,48,18)
    c.fillStyle='white';c.fillText('AREX',150,127)
   }
-  c.translate(origin+h.x*scale,150+h.z*scale);c.rotate(yaw)
+  c.translate(origin+h.x*scale,150+h.z*scale);c.rotate(h.cabinSeat?.yaw??yaw)
   c.fillStyle='#fc482b';c.strokeStyle='white';c.lineWidth=1.4
   c.beginPath();c.moveTo(9,0);c.lineTo(-6,-6);c.lineTo(-6,6);c.closePath();c.fill();c.stroke()
  }else{

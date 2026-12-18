@@ -1,3 +1,4 @@
+import {cabinSeats,cabinFree} from './arex-cabin.js'
 import * as T from 'three'
 import {escalators,rise} from '../airport/escalators.js'
 import {avatar} from '../player/avatar.js'
@@ -305,65 +306,118 @@ function platform(i){
  finish();return g
 }
 function train(scene){
- const {box,sign,finish}=kit(scene),doors=[]
- box(0,-.12,-1.85,39,.23,3.24,0x718596)
- box(0,2.49,-1.85,39,.15,3.24,white)
- for(let i=-16;i<=16;i+=4){
-  box(i,2.37,-1.85,.05,.05,2.95,grey)
-  box(i,.004,-1.85,.024,.014,3,grey)
+ const {box,sign,finish}=kit(scene)
+ // All sliding leaves on the platform side share two translations.
+ const doors=[-1,1].map(k=>{
+  const leaf=new T.Group()
+  scene.add(leaf)
+  return {k,leaf,...kit(leaf)}
+ })
+ const navy=0x163969,sky=0x36b4d6,steel=0xa6b4bf,trim=0x384956
+ const mid=-1.85
+ box(0,-.12,mid,39,.23,3.24,0x88959f)
+ box(0,2.5,mid,39,.16,3.24,white)
+ box(0,-.39,mid,38,.36,2.84,trim)
+ for(let x=-18;x<=18;x+=3){
+  box(x,2.4,mid,2.8,.05,.48,steel)
+  for(let j=-3;j<=3;j++)box(x,2.367,mid+j*.055,2.63,.02,.018,trim)
+  box(x,.001,mid,.014,.012,3,steel)
  }
- for(const k of [-1,1]){
-  box(k*19.39,1.1,-1.85,.12,2.2,1.2,dark)
-  box(k*19.3,1.26,-1.85,.05,.78,.85,0x617887)
-  sign(k*19.23,2.21,-1.85,1.9,.28,'AREX    일반열차','',-k*Math.PI/2)
- }
- for(const k of [-1,1]){
-  box(19.5*k,1.24,-1.85,.13,2.48,3.23,silver)
-  box(0,2.38,-1.85+k*.73,39,.06,.22,0xffffff)
-  const z=k===1?-.28:-3.42
-  for(const side of [-1,1])box(side*18.5,1.22,z,2,2.44,.15,white)
-  for(let x=-15;x<=15;x+=5){
-   for(const side of [-1,1]){
-    const u=x+side*1.65
-    box(u,.52,z,1.7,1.04,.085,white)
-    box(u,1.35,z,1.69,.74,.04,0x91aebe)
-    box(u+.812,1.35,z,.06,.74,.07,dark)
-    box(u,1.97,z,1.7,.58,.085,white)
-    box(u,.76,z+k*.055,1.7,.26,.04,blue)
-    box(u,.2,z-k*.22,1.58,.4,.34,grey)
-    box(u,.48,z-k*.34,1.63,.16,.58,0x357bbc)
-    for(const offset of [-.28,.28])box(u+offset,.57,z-k*.34,.02,.015,.56,0x1c507f)
-    box(u,.82,z-k*.105,1.63,.6,.14,0x25629b)
-    box(x+side*.93,1.22,z-k*.63,.055,2.44,.055,silver,0,true)
-    if(k===1){
-     const leaf=new T.Group(),parts=kit(leaf)
-     parts.box(0,.465,0,.8,.93,.07,silver)
-     parts.box(0,2.09,0,.8,.42,.07,silver)
-     for(const k of [-1,1])parts.box(k*.36,1.405,0,.08,.96,.07,silver)
-     parts.box(0,1.405,0,.64,.95,.018,0x91aebe)
-     parts.box(0,.68,.06,.8,.18,.035,blue)
-     parts.finish();scene.add(leaf);doors.push({leaf,x,side})
-    }
-   }
-   if(k===-1){
-    box(x,1.14,z,1.6,2.28,.08,silver)
-    box(x,1.4,z+.05,1.35,.95,.04,dark)
-    box(x,1.4,z+.08,1.23,.81,.03,0x43515c)
-   }
-   sign(x,2.12,z-k*.09,1.54,.23,'영종  •  운서  •  화물청사  •  T1  •  T2','',k===1?Math.PI:0,'#073964')
-   box(x,2.33,z,5,.23,.1,blue)
-   box(x,2.11,z-k*.64,5,.04,.04,silver)
-   for(let j=-2;j<=2;j++){
-    box(x+j*.58,1.98,z-k*.64,.03,.25,.035,grey)
-    box(x+j*.58,1.85,z-k*.64,.16,.04,.05,blue)
-   }
-   if(k===1)sign(x,2.34,z+.065,2.25,.21,'AREX     공항철도','',0,'#155a93')
+ for(const side of [-1,1]){
+  // Driving cabs, equipment fairings, windscreen and marker lamps.
+  box(side*19.1,1.22,mid,.32,2.44,3.2,white)
+  box(side*18.92,1.2,mid,.12,2.4,1.08,steel)
+  box(side*18.84,1.41,mid,.05,.73,.74,trim)
+  sign(side*18.8,2.09,mid,1.76,.26,'운전실   STAFF ONLY','',-side*Math.PI/2)
+  for(let j=0;j<8;j++){
+   const w=3.18-j*j*.018
+   box(side*(19.29+j*.15),1.24,mid,.16,2.46-j*.014,w,navy)
+   box(side*(19.29+j*.15),1.72,mid,.17,1.15,w+.025,0x162736)
+   box(side*(19.29+j*.15),.8,mid,.17,.13,w+.03,sky)
   }
+  sign(side*20.44,2.04,mid,1.55,.24,'일반열차  AREX','',side*Math.PI/2,'#102436')
+  for(const k of [-1,1]){
+   box(side*20.44,.57,mid+k*.75,.1,.16,.45,0xfff4cb)
+   box(side*20.43,.98,mid+k*.8,.08,.07,.26,0xe96057)
+  }
+  box(side*20.45,-.18,mid,.64,.27,.56,trim)
+  for(const u of [6,16]){
+   box(side*u,2.71,mid,3.7,.26,2.06,steel)
+   for(let j=-4;j<=4;j++)box(side*u+j*.33,2.85,mid,.17,.03,1.8,trim)
+  }
+  const z=mid+side*1.57,angle=side===1?Math.PI:0
+  box(0,2.38,mid+side*.76,38,.07,.29,0xfffdf3)
+  box(0,2.31,mid+side*1.29,38,.19,.48,white,side*.35)
+  box(0,.008,mid+side*.83,37.8,.012,.035,0xd6c489)
+  box(0,2.35,z,38,.21,.13,navy)
+  box(0,-.05,z,38,.18,.14,navy)
+  for(const k of [-1,1]){
+   box(k*18.28,1.19,z,1.58,2.38,.14,white)
+   box(k*18.28,.69,z+side*.09,1.58,.37,.04,blue)
+   sign(k*18.21,1.62,z-side*.09,1.12,.5,'교통약자석','Priority seats',angle,'#934561')
+  }
+  for(let x=-15;x<=15;x+=5){
+   box(x,.017,z-side*.19,1.6,.03,.38,steel)
+   box(x,.035,z-side*.35,1.57,.014,.056,yellow)
+   box(x,2.15,z,1.62,.27,.14,white)
+   sign(x,2.15,z-side*.09,1.57,.24,'영종  •  운서  •  화물청사  •  T1  •  T2','',angle,'#114b77')
+   for(const k of [-1,1]){
+    const u=x+k*1.65,pole=x+k*.92
+    box(u,.49,z,1.7,.98,.1,white)
+    box(u,1.99,z,1.7,.58,.1,white)
+    box(u,1.34,z,1.67,.83,.025,0x91aebe)
+    for(const d of [-1,1]){
+     box(u+d*.806,1.34,z,.085,.92,.13,trim)
+     box(u,1.34+d*.41,z,1.65,.065,.13,trim)
+    }
+    box(u,.69,z+side*.076,1.7,.37,.04,blue)
+    box(u,.45,z+side*.076,1.7,.055,.04,sky)
+    box(u,.16,z-side*.23,1.58,.32,.37,steel)
+    box(pole,1.21,z-side*.66,.043,2.42,.043,steel,0,true)
+    box(pole,.66,z-side*.36,.065,1.18,.62,white)
+    box(pole,1.33,z-side*.36,.035,.45,.59,0x91aebe)
+    box(pole,1.58,z-side*.36,.045,.045,.6,steel)
+    box(u,1.97,z-side*.3,1.64,.045,.52,silver)
+    box(u,2.02,z-side*.56,1.64,.06,.04,steel)
+    const batch=side>0?doors[k>0?1:0]:{box}
+    const panel=(dx,y,dz,...size)=>batch.box(x+k*.4+dx,y,z-side*.111+dz,...size)
+    panel(0,.44,0,.79,.88,.065,silver)
+    panel(0,1.93,0,.79,.23,.065,silver)
+    for(const edge of [-1,1]){
+     panel(edge*.35,1.35,0,.095,.94,.065,silver)
+     panel(edge*.303,1.35,0,.035,.95,.075,trim)
+     panel(0,1.35+edge*.46,0,.62,.045,.075,trim)
+    }
+    panel(0,1.35,0,.6,.89,.02,0x91aebe)
+    panel(0,.69,side*.043,.795,.37,.02,blue)
+    panel(0,.45,side*.043,.795,.055,.02,sky)
+    panel(0,1.19,-side*.046,.58,.045,.016,yellow)
+   }
+   box(x,2.16,z-side*.78,5,.045,.045,steel)
+   for(let j=-4;j<=4;j++){
+    if(Math.abs(j)===2)continue
+    const u=x+j*.54
+    box(u,2.04,z-side*.78,.04,.24,.035,trim)
+    for(const k of [-1,1])box(u+k*.069,1.87,z-side*.78,.026,.14,.03,blue)
+    for(const k of [-1,1])box(u,1.87+k*.07,z-side*.78,.16,.026,.03,blue)
+   }
+   if(side===1)sign(x,2.35,z+.078,2.24,.19,'AREX     공항철도','',0,'#155a93')
+  }
+  for(let x=-12.5;x<=12.5;x+=5)sign(x,.69,z+side*.105,1.5,.3,'AREX  공항철도','',side===1?0:Math.PI,'#1474b3')
+ }
+ for(const {x,z,side,priority} of cabinSeats){
+  const fabric=priority?0x925071:0x2566a6
+  box(x,.371,z,.487,.114,.56,fabric)
+  box(x,.391,z-side*.26,.477,.075,.085,priority?0xba7793:0x418ccc)
+  box(x,.754,z+side*.224,.486,.67,.136,fabric,side*.09)
+  box(x,1.048,z+side*.19,.477,.052,.088,priority?0xc990a0:0x65a6cf)
  }
  finish()
- return open=>{for(const {leaf,x,side} of doors)leaf.position.set(x+side*(.4+.8*open),0,-.38)}
+ for(const batch of doors)batch.finish()
+ return open=>{
+  for(const {leaf,k} of doors)leaf.position.x=k*.8*open
+ }
 }
-
 const times=[14,16,12,13]
 export function railway(){
  const scene=new T.Scene(),person=avatar(scene),door=train(scene),cache=new Map()
@@ -419,7 +473,15 @@ export function railway(){
   door(run?0:Math.min(1,h.dwell/.65,h.open))
   current.animate?.(h.stepTime)
   const y=h.y||0
-  person(new T.Vector3(h.x,y,h.z),yaw+pose.angle,speed,'walk',dt,!h.aboard,pose)
+  const seat=h.cabinSeat
+  person(new T.Vector3(h.x,y+(seat?.065:0),h.z),seat?.yaw??(yaw+pose.angle),speed,'walk',dt,!h.aboard||!!seat,pose)
+  if(seat){
+   // Keep the camera in the aisle and the passenger facing the opposite bench.
+   const offset=1.05*Math.sin(yaw-seat.yaw+.38)
+   cam.position.set(h.x+offset,1.31-pitch*.46,h.z-seat.side*1.93)
+   cam.lookAt(h.x,.91+pitch*.45,h.z)
+   return
+  }
   const dx=Math.cos(yaw),dz=Math.sin(yaw)
   if(h.flight){
    const d=h.flight.direction,slope=(flightHeight(h.n,h.x+d)-flightHeight(h.n,h.x-d))/2
@@ -432,7 +494,27 @@ export function railway(){
   cam.position.set(h.x-d*dx,h.aboard?1.52+Math.min(.66,pose.air):y+1.7+d*.19,h.z-d*dz)
   cam.lookAt(h.x+2*dx,(h.aboard?cam.position.y:y+1.68-d*.21)+pitch*2,h.z+2*dz)
  }
- return {scene,updateRail:update,hallEdge,platformLevel}
+ const ray=new T.Raycaster(),hit=new T.Vector3(),bounds=new T.Box3()
+ function pickSeat(cam,h,x,y,occupied){
+  ray.setFromCamera({x,y},cam)
+  let best,distance=Infinity
+  for(const seat of cabinSeats){
+   if(Math.hypot(h.x-seat.x,h.z-seat.z)>=1.85)continue
+   bounds.min.set(seat.x-.245,.31,seat.z-.28)
+   bounds.max.set(seat.x+.245,.43,seat.z+.28)
+   const cushion=ray.ray.intersectBox(bounds,hit)
+   if(!cushion){
+    const back=seat.z+seat.side*.22
+    bounds.min.set(seat.x-.245,.43,back-.07)
+    bounds.max.set(seat.x+.245,1.1,back+.07)
+    if(!ray.ray.intersectBox(bounds,hit))continue
+   }
+   const d=hit.distanceTo(cam.position)
+   if(d<distance){best=seat;distance=d}
+  }
+  if(best&&!occupied(best))return best
+ }
+ return {scene,updateRail:update,hallEdge,platformLevel,pickSeat}
 }
 export function journey(n,hall){
  return {site:{key:'arex'},floor:n+1,hall,n,x:5,z:3.3,dir:n===4?-1:1,open:1,aboard:false,dwell:6,travel:false,elapsed:0}
@@ -451,7 +533,7 @@ export function rideStep(h,dt){
  }
 }
 export function railFree(h,x,z){
- if(h.aboard)return Math.abs(x)<16.7&&z> -2.47&&z< -1.22
+ if(h.aboard)return cabinFree(x,z)
  if(h.concourse){
   x-=hallEdge(h.n)+24
   if(h.n>=3&&Math.abs(x+27)<1&&Math.min(Math.abs(z-1.5),Math.abs(z-10))<1)return false

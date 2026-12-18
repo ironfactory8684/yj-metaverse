@@ -639,18 +639,19 @@ function arriveAtStation(n){
 }
 function railAction(dir){
  const h=indoor
- if(!h?.hall.updateRail||paused||sitting||h.stair||h.concourse||h.flight)return
+ if(!h?.hall.updateRail||paused||(sitting&&!h.cabinSeat)||h.stair||h.concourse||h.flight)return
  h.approach=null
  if(h.aboard){
   if(h.travel||h.dwell<.7){h.request=!h.request;return}
   if(h.open<.75)return
+  if(h.cabinSeat)useSeat()
   h.request=false
-  h.aboard=false;h.x=5*Math.round(h.x/5);h.z=2.6;heading=-2.85;h.dwell=6
+  h.aboard=false;h.x=Math.max(-15,Math.min(15,5*Math.round(h.x/5)));h.z=2.6;heading=-2.85;h.dwell=6
   if(!railStops[h.n+h.dir])h.dir*=-1
  }else{
   if(!railStops[h.n+dir])return
   h.dir=dir;h.aboard=true;h.dwell=5;h.x=Math.max(-15,Math.min(15,5*Math.round(h.x/5)));h.z=-2.12
-  heading=.38
+  heading=dir>0?0:PI
  }
  pitch=speed=0;pad.reset()
 }
@@ -700,15 +701,22 @@ function moveTrain(h,dt,gas){
   h.hall.updateRail(h,dt,cam,heading,0,{...walkPose(),angle:0},speed)
   return
  }
+ if(h.cabinSeat&&live.seatConflict(h))useSeat()
  if(h.request&&!h.travel&&h.dwell>.7&&h.open>=.75){railAction(h.dir);gas=0}
  heading+=dt*1.85*(Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft)))
+ if(h.cabinSeat){
+  speed=0
+  h.hall.updateRail(h,dt,cam,heading,pitch,walkPose(),0)
+  return
+ }
  const step=gas*dt*((keys.shift||fastWalk||pad.power>.78)?5.4:2.4)
  const a=heading+pad.angle,x=h.x+step*cos(a),z=h.z+step*sin(a),ox=h.x,oz=h.z
  // Crossing an open doorway boards the displayed train or steps onto the platform.
  const doorX=Math.round(h.x/5)*5
  if(step&&!h.travel&&h.open>.8&&h.dwell>.7&&Math.abs(doorX)<=15&&Math.abs(h.x-doorX)<.67&&
-    (h.aboard?z> -1.22:z<.46)){
+    (h.aboard?z> -.63&&z>h.z:z<.46)){
   railAction(h.dir)
+  heading=h.aboard?-PI/2:PI/2
   h.hall.updateRail(h,dt,cam,heading,pitch,{...walkPose(),angle:0},0)
   return
  }
@@ -729,7 +737,7 @@ function railHud(h){
  $('lap').textContent='AREX  ·  '+code
  $('goal').textContent=railStatus(h)
  $('msg').textContent=paused?'일시정지 · P':h.aboard&&!h.travel&&h.open<1?name+' 도착':''
- $('help').textContent=h.aboard?'E 하차 또는 예약　 드래그 둘러보기':'E 탑승　 F 반대 방향 탑승　 G 나가기'
+ $('help').textContent=h.aboard?(h.cabinSeat?'X 일어나기 · E 하차 또는 예약':'좌석 터치 또는 X 앉기 · E 하차 또는 예약'):'E 탑승　 F 반대 방향 탑승　 G 나가기'
  const moving=h.travel||h.dwell<.7
  insideButton.hidden=h.aboard&&!moving&&h.open<.75
  insideButton.textContent=h.aboard?(moving?(h.request?'하차 예약 취소 E':'다음 역 하차 E'):'하차 E'):dir(h.dir)+' 탑승 E'
@@ -938,12 +946,19 @@ function cycle(){
 $('pan').onclick=cycle
 let seatTap
 renderer.domElement.addEventListener('pointerup',e=>{
- if(!busTrip||!seatTap||Math.hypot(e.clientX-seatTap.x,e.clientY-seatTap.y)>6)return
- const s=salon.pick(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2,live.occupied)
+ if(!seatTap||Math.hypot(e.clientX-seatTap.x,e.clientY-seatTap.y)>6)return
+ const x=e.clientX/innerWidth*2-1,y=1-e.clientY/innerHeight*2
+ if(indoor?.aboard&&onFoot()&&!pad.air){
+  const seat=indoor.hall.pickSeat(cam,indoor,x,y,live.occupied)
+  if(seat)useSeat(seat)
+  return
+ }
+ if(!busTrip)return
+ const s=salon.pick(x,y,live.occupied)
  if(s){salon.sit(s);pad.reset();pitch=0}
 })
 renderer.domElement.onpointerdown=e=>{
- seatTap=busTrip&&{x:e.clientX,y:e.clientY}
+ seatTap=(busTrip||indoor?.aboard)&&{x:e.clientX,y:e.clientY}
  if(inCarView()||panorama||mode!=='car'){dragX=e.clientX;dragY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}}
 renderer.domElement.onpointermove=e=>{
  if(dragX===null||paused||accessMotion)return
@@ -1032,24 +1047,24 @@ function seatNearby(){
  if(!onFoot()||pad.air||platformWalk&&!indoor||nearTent()?.inside)return
  return closestSeat(indoor,indoor??player.position,live.occupied)
 }
-function useSeat(){
+function useSeat(selected){
  if(seatOrigin){
   const p=seatOrigin
-  if(indoor){indoor.x=p.x;indoor.z=p.z;heading=p.yaw}
+  if(indoor){indoor.x=p.x;indoor.z=p.z;heading=p.yaw;if(indoor.aboard){indoor.cabinSeat=null;indoor.windowView=false}}
   else setFoot(p,p.yaw)
   sitting=false;seatOrigin=null
   return
  }
- const s=seatNearby()
+ const s=selected??seatNearby()
  if(!s)return
  const {x,z}=indoor??player.position
  const origin={x,z,yaw:heading}
  pad.reset();portrait=false;speed=0
- if(indoor){indoor.x=s.x;indoor.z=s.z;heading=s.yaw;pitch=0}
+ if(indoor){indoor.x=s.x;indoor.z=s.z;heading=s.yaw;pitch=0;if(indoor.aboard)indoor.cabinSeat=s}
  else{setFoot(s,s.yaw);player.position.y+=s.height}
  seatOrigin=origin;sitting=true
 }
-const seatButton=recreationButton('seat','의자에 앉기 X',useSeat)
+const seatButton=recreationButton('seat','의자에 앉기 X',()=>useSeat())
 function onFoot(){
  return mode==='walk'&&!panorama&&!waiting&&!accessMotion&&!sitting&&!paused&&!indoor?.reading&&!indoor?.zoom&&!indoor?.stair&&$('atlas').hidden
 }
@@ -1275,6 +1290,7 @@ function key(k,b){
  if(b&&!keys[k]){
   if(k==='m'||k==='escape'&&(!$('atlas').hidden||document.body.classList.contains('map-large')))toggleMap()
   else if(k==='x'&&!seatButton.hidden)useSeat()
+  else if(indoor?.cabinSeat&&k==='e')railKey(k)
   else if(seatOrigin&&['f','g','e','escape','t','c'].includes(k))useSeat()
   else if(!$('atlas').hidden)return
   else if(indoor?.hall.updateRail&&['e','f','g','escape'].includes(k))railKey(k)
@@ -1539,7 +1555,7 @@ function tick(dt){
  clock+=dt;noticeTime-=dt
  const busTime=live.now()
  const keyboard=Number(keys.w||keys.arrowup||false)-Number(keys.s||keys.arrowdown||false)
- if(seatOrigin&&!indoor?.reading&&(keyboard||keys.a||keys.d||keys.arrowleft||keys.arrowright))useSeat()
+ if(seatOrigin&&!indoor?.reading&&(keyboard||pad.power||!indoor?.cabinSeat&&(keys.a||keys.d||keys.arrowleft||keys.arrowright)))useSeat()
  pad.step(dt,pad.power||keyboard)
  const gas=panorama?0:mode==='car'?(pad.throttle||keyboard):(pad.power||keyboard)
  if(accessMotion){
@@ -1668,7 +1684,7 @@ function hud(){
  if(carHud())return
  if(busHud())return
  seatButton.hidden=!seatOrigin&&!seatNearby()
- seatButton.textContent=seatOrigin?'일어나기 X':'의자에 앉기 X'
+ seatButton.textContent=seatOrigin?'일어나기 X':indoor?.aboard?'좌석에 앉기 X':'의자에 앉기 X'
  document.body.classList.toggle('playing-ball',!!fieldHud&&!indoor&&mode==='walk'&&!panorama)
  const tent=nearTent()
  tentButton.hidden=!!seatOrigin||!tent||!!chair||(!tent.inside&&!tent.entry)
@@ -1699,7 +1715,7 @@ function hud(){
   hallHud()
   if(indoor.hall.updateRail)downButton.hidden=!!(indoor.aboard||indoor.flight)
   else insideButton.hidden=!canLeave()
-  if(seatOrigin)insideButton.hidden=liftButton.hidden=downButton.hidden=railButton.hidden=true
+  if(seatOrigin&&!indoor.cabinSeat)insideButton.hidden=liftButton.hidden=downButton.hidden=railButton.hidden=true
   floorPlan(indoor,heading,isYard()?'yard':indoor.site===library?'library':indoor.site===museum?'museum':'')
   return
  }
@@ -1821,7 +1837,7 @@ live=connect(()=>{
  }
  const {x,y=0,z}=indoor??player.position
  const room=indoor?.hall.updateRail?(indoor.aboard?'train-'+indoor.n+'-'+(indoor.dir+1):'platform-'+indoor.n):indoor?(indoor.site===museum?'memorial':indoor.site.key)+'-'+indoor.floor:'world'
- return {x,y:y+pad.air,z,wheel:driver.pose?.wheel??0,sitting:sitting||pad.gesture==='sit',gesture:sitting&&!chair&&!seatOrigin&&!indoor?'sit':pad.gesture,phase:pad.phase,rideDistance,yaw:mode==='car'?-player.rotation.y-PI/2:heading+pad.angle,speed,mode,room:room.toLowerCase()}
+ return {x,y:y+pad.air,z,wheel:driver.pose?.wheel??0,sitting:sitting||pad.gesture==='sit',gesture:sitting&&!chair&&!seatOrigin&&!indoor?'sit':pad.gesture,phase:pad.phase,rideDistance,yaw:mode==='car'?-player.rotation.y-PI/2:indoor?.cabinSeat?.yaw??(heading+pad.angle),speed,mode,room:room.toLowerCase()}
 },(booking,arrived)=>{
  if(arrived&&mode==='ride'){rideDistance=total;dismount();return}
  if(mode==='ride'&&booking){
