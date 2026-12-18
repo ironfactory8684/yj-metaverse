@@ -15,6 +15,13 @@ const assert=require('node:assert/strict')
     await p.waitForTimeout(500)
     assert.match(await p.locator('#place').innerText(),new RegExp(f+'F'))
     await p.screenshot({path:'/tmp/'+terminal+'hall'+f+'.png'})
+    if(f===3){
+     await p.keyboard.press('m')
+     await p.waitForSelector('#map[width="600"]')
+     await p.locator('#map').screenshot({path:'/tmp/'+terminal+'detail.png'})
+     await p.keyboard.press('m')
+     await p.waitForSelector('#map[width="300"]')
+    }
     await p.keyboard.down('w');await p.waitForTimeout(1200)
     assert.ok(Number(await p.locator('#speed').innerText())>0)
     await p.keyboard.up('w')

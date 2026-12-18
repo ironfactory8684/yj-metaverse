@@ -1,6 +1,6 @@
 import * as T from '../../node_modules/three/build/three.module.js'
 const {sin,cos,PI}=Math
-function airliner(color){
+export function airliner(color){
  const jet=new T.Group(),white=0xf3f4f6,navy=0x21344a
  function add(geo,c,x=0,y=0,z=0){
   const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:c,side:T.DoubleSide}))

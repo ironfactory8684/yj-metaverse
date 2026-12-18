@@ -14,7 +14,14 @@ const assert=require('node:assert/strict')
     for(let j=0;j<140&&!indoor.flight;j++)tick(.1)
     return window.advance(2.5)
    }
-   window.downToRail=manual=>{indoor.x=manual?5.6:2.88;indoor.z=26;heading=-Math.PI/2}
+   window.downToRail=manual=>{
+    if(!manual&&indoor.site.key==='t1'){
+     const f=t1Flights.find(f=>f.to===0&&f.dx<0)
+     indoor.x=f.x+1.4;indoor.z=f.z;heading=Math.PI
+    }else{indoor.x=manual?5.6:2.88;indoor.z=26;heading=-Math.PI/2}
+   }
+   window.finishStairs=()=>{for(let j=0;j<90&&indoor.floor!==0;j++)tick(.1)}
+   window.turnTo=yaw=>{heading=yaw}
    window.aisle=()=>{heading=0;pitch=0}
    window.seatTarget=()=>{
     heading=Math.atan2(-3.08-indoor.z,1.25);pitch=-.42
@@ -128,7 +135,14 @@ const assert=require('node:assert/strict')
       await p.keyboard.up('s')
       await p.keyboard.down('w')
      }
-     await run(8)
+     if(i===3&&manual){
+      // Leave the stairs, pass between the lifts, then return to the stair lane.
+      await p.evaluate(()=>window.finishStairs())
+      for(const [angle,seconds] of [[Math.PI,.8],[-Math.PI/2,2.4],[0,.8],[-Math.PI/2,.4]]){
+       await p.evaluate(a=>window.turnTo(a),angle)
+       await run(seconds)
+      }
+     }else await run(8)
      await p.keyboard.up('w')
      assert.equal((await run())[6],0)
      await p.keyboard.down('w')

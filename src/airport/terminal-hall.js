@@ -1,6 +1,14 @@
 import * as T from '../../node_modules/three/build/three.module.js'
 
-import {flights,rise,escalators,floorName} from './escalators.js'
+import {mediaTower,atrium} from './media-tower.js'
+import * as t2 from './t2-departures.js'
+import * as t1 from './t1-departures.js'
+import {departures} from './t1-departures.js'
+import {facilities} from './public-facilities.js'
+import {firstArt} from './t1-art.js'
+import {t2Art} from './t2-art.js'
+import {culture} from './culture.js'
+import {t1Banks,t1Flights,t2Flights,t2Banks,rise,escalators,floorName} from './escalators.js'
 
 // Public hall, in local metres. Positive Z points towards the curb.
 export function terminalHall(number){
@@ -11,17 +19,24 @@ export function terminalHall(number){
  scene.add(new T.HemisphereLight(0xf5fbff,0xb9ada2,2.08))
  const sun=new T.DirectionalLight(0xfff2da,1.85)
  sun.position.set(15,30,25);scene.add(sun)
- const animate=escalators(scene)
+ const steps=escalators(scene,two?t2Flights:t1Flights),tower=two?t2Art(scene):mediaTower(scene)
+ let exhibit
+ function animate(t,dt,visible){steps(t);tower(t,visible);exhibit?.(t)}
  return [0,1,2,3].map(floor=>{
   const group=new T.Group()
   group.position.y=(floor-1)*rise
   scene.add(group)
-  return {...level(group,two,floor),scene,animate,group}
+  const hall=level(group,two,floor)
+  if(hall.exhibit)exhibit=hall.exhibit
+  return {...hall,scene,animate,group}
  })
 }
 
 function level(scene,two,floor){
  const depart=floor===3,middle=floor===2
+ const inVoid=x=>two?Math.abs(x)>=17&&Math.abs(x)<=39:Math.abs(x)<=11
+ const mapped=depart,plan=two?t2:t1,{entrances,counters}=plan
+ let locations
  const half=two?132:119,depth=two?39:34,high=depart?(two?19:16):6.5
  const batches=new Map(),barriers=[],o=new T.Object3D(),cube=new T.BoxGeometry()
  const lamp=cube.clone()
@@ -60,15 +75,56 @@ function level(scene,two,floor){
  map.repeat.set(half*1.6,depth*1.6);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
  const outline=new T.Shape()
  outline.moveTo(-half,-depth);outline.lineTo(half,-depth);outline.lineTo(half,depth);outline.lineTo(-half,depth)
- if(floor>0){
-  const x=middle?-2:2,right=floor===1?6.8:x+1.8,hole=new T.Path()
+ if(floor===1){
+  const x=two?2:5.6,right=6.8,hole=new T.Path()
   hole.moveTo(x-1.8,-24);hole.lineTo(x-1.8,-12);hole.lineTo(right,-12);hole.lineTo(right,-24)
   outline.holes.push(hole)
  }
+ for(const b of two?t2Banks:t1Banks){
+  if(floor<=b.lower||floor>b.lower+b.levels)continue
+  const hole=new T.Path(),w=b.dx?b.length/2:1.8,d=b.dx?1.8:b.length/2
+  hole.moveTo(b.x-w,-b.z-d);hole.lineTo(b.x+w,-b.z-d)
+  hole.lineTo(b.x+w,-b.z+d);hole.lineTo(b.x-w,-b.z+d)
+  outline.holes.push(hole)
+ }
+ if(floor>=2){
+  if(two){
+   for(const side of [-1,1]){
+    const project=x=>side*(2-x)
+    atrium(outline,(x,...args)=>box(project(x),...args),(x,...args)=>block(project(x),...args),project)
+   }
+  }else{
+   // Open landings at the four corners, with a shared centre landing on 2F.
+   if(depart)block(0,-14.5,4,23)
+   const opening=new T.Path()
+   opening.moveTo(-11,3);opening.lineTo(-11,26);opening.lineTo(11,26);opening.lineTo(11,3)
+   outline.holes.push(opening)
+   block(0,-14.5,22,14.4)
+   for(const side of [-1,1]){
+    const z=-14.5+side*11.5
+    box(side*11,.56,-14.5,.1,1.12,14.4,metal)
+    if(depart)box(0,.55,z-side*4.3,22,1.1,.1,metal)
+    if(middle){
+     box(0,-.15,z-side*2.15,4,.3,4.32,ice)
+     box(0,.55,z-side*4.3,4,1.1,.1,metal)
+    }
+    for(const s of [-1,1]){
+     box(s*(middle?6.5:5.5),.55,z,middle?9:11,1.1,.1,metal)
+     if(middle)box(s*11,.55,z-side*2.15,.12,1.1,4.3,metal)
+    }
+   }
+  }
+ }
+ if(!two&&floor===1)block(0,-20.45,10,3.5)
  const slab=new T.ShapeGeometry(outline),{position,uv}=slab.attributes
  for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/(2*half),.5+position.getY(i)/(2*depth))
  const ground=new T.Mesh(slab,new T.MeshPhongMaterial({map,shininess:35,specular:0x686767}))
  ground.rotation.x=-Math.PI/2;scene.add(ground)
+ if(floor>0){
+  // Share the floor cutouts with the ceiling below.
+  const ceiling=new T.Mesh(slab,new T.MeshLambertMaterial({color:ice,side:T.BackSide}))
+  ceiling.rotation.x=-Math.PI/2;ceiling.position.y=-.5;scene.add(ceiling)
+ }
  for(const side of [-1,1]){
   box(side*half,high/2,0,.35,high,depth*2,0xb7c9cf)
   box(side*4,.01,0,.21,.018,depth*2,0xe3b73e)
@@ -79,7 +135,7 @@ function level(scene,two,floor){
  for(let x=-half;x<half;x+=3)box(x,high/2,depth-.2,.12,high,.16,metal)
  for(let y=1;y<high;y+=2.7)box(0,y,depth-.2,half*2,.12,.14,metal)
  // Roof panels and truss chords share endpoints along the vault.
- const roof=x=>high-3.7+(two?3.7*Math.cos(x*Math.PI/44)**2:1.85*(1-Math.cos(x*Math.PI/28)))
+ const roof=x=>high-3.7+(two?3.7*Math.cos(x*Math.PI/44)**2:1.85*(1+Math.cos(x*Math.PI/28)))
  function span(x,y,X,Y,z,h,d,c,g=cube){
   box((x+X)/2,(y+Y)/2,z,Math.hypot(X-x,Y-y)+.03,h,d,c,Math.atan2(Y-y,X-x),g)
  }
@@ -110,28 +166,29 @@ function level(scene,two,floor){
    }
   }
  }else{
-  const gap=floor===0?3.5:floor===1?-2:2,span=floor===0?6.6:3.6
-  for(const side of [-1,1]){
-   const width=half-side*gap-span/2
-   box(side*(half-width/2),high,0,width,.32,depth*2,0xe0e5e7)
-  }
-  box(gap,high,(12-depth)/2,span,.32,depth+12,ice)
-  box(gap,high,(24+depth)/2,span,.32,depth-24,ice)
+  const open=floor>0
   for(let z=-depth+2;z<depth;z+=4){
-   if(z>11&&z<25)continue
-   box(0,high-.33,z,half*2,.34,1.25,two?oak:metal)
-   for(const side of [-1,1])box(0,high-.51,z+side*.48,half*2,.05,.14,0xfff5dd,0,lamp)
-   for(let x=-half+2;x<half;x+=4)box(x,high-.19,z,.055,.07,4,metal)
+   if(z>11&&z<25||!two&&z>=-4&&z<=6||two&&(z>=-6&&z<=10||z>=27&&z<=33))continue
+   const bands=open&&z>=-26&&z<=-3?(two?[[-half,-39],[-17,17],[39,half]]:[[-half,-11],[11,half]]):[[-half,half]]
+   for(const [a,b] of bands){
+    box((a+b)/2,high-.33,z,b-a,.34,1.25,two?oak:metal)
+    for(const side of [-1,1])box((a+b)/2,high-.51,z+side*.48,b-a,.05,.14,0xfff5dd,0,lamp)
+   }
+   for(let x=-half+2;x<half;x+=4)if(!open||!inVoid(x)||z< -28||z> -1)box(x,high-.19,z,.055,.07,4,metal)
   }
  }
  for(let x=-98;x<=98;x+=28)for(const z of [-depth+9,depth-9]){
+  if(two&&Math.abs(x)===14&&z>0)continue
   const h=high-(depart?4.2:.4)
   box(x,h/2,z,.46,h,.46,ice,0,cylinder);block(x,z,1,1)
   box(x,.48,z,.53,.96,.53,metal,0,cylinder)
   if(depart)for(const s of [-1,1])box(x+s*1.4,h-2.1,z,.32,5,.32,ice,-s*.59)
  }
+ const amenities=depart?null:facilities(two,floor,{box,panel,block,metal,ice,ink,oak})
+ const nearFacility=(x,z,r)=>amenities?.some(p=>Math.abs(x-p.x)<p.width/2+r&&Math.abs(z-p.z)<4.3)
  const seats=[],doors=[]
  function bench(x,z){
+   if(nearFacility(x,z,3.5))return
   block(x,z,5,1.45)
   for(let i=-2;i<=2;i++){
    for(const side of [-1,1])seats.push({x:x+i,z:z+side*.35,yaw:side*Math.PI/2})
@@ -142,6 +199,7 @@ function level(scene,two,floor){
   }
  }
  function planter(x,z){
+   if(nearFacility(x,z,2))return
   block(x,z,2.4,2.4)
   box(x,.38,z,1.25,.76,1.25,oak,0,cylinder)
   if(two){
@@ -183,10 +241,6 @@ function level(scene,two,floor){
    }
    for(let j=0;j<6;j++){
     const u=side*(21+j*16)
-    box(u,2.3,-9,14,4.6,8,accent);block(u,-9,14,8)
-    box(u,1.6,-4.94,13,3,.14,0x568096)
-    for(let k=-6;k<=6;k+=2)box(u+k,1.6,-4.82,.08,3,.1,ice)
-    panel(u,3.84,-4.88,11,1,[['약국   Pharmacy','카페   Café','편의점   Market','여행용품   Travel'][j%4]],'#213849')
     bench(u,4);bench(u,13);planter(u+5,4)
    }
    for(let j=0;j<8;j++)box(side*4.6,3.9,-19+j*4,.12,.1,3.9,0xd5f5ff,0,lamp)
@@ -197,24 +251,33 @@ function level(scene,two,floor){
   panel(0,4,-10.86,10.9,.95,['↑  일반열차   AREX   ·   '+(two?'B3':'B4')+' 타는 곳'],'#075c93')
   panel(0,4,-11.14,10.9,.95,['↑  제'+(two?2:1)+'여객터미널   ·   1F 도착'],'#005947',Math.PI)
   panel(5.6,2.94,-11,3.5,.54,['↑ 계단   Stairs'],'#175879')
-  panel(2,2.94,-11,3.5,.54,['↑ 에스컬레이터'],'#005947')
-  for(const x of [2.88,5.6])box(x,.024,-1,.19,.022,25,x===5.6?0xffc240:0x12bc88)
+  panel(2,2.94,-11,3.5,.54,[two?'↑ 에스컬레이터':'↔ 에스컬레이터'],'#005947')
+  if(!two){
+   box(1.12,.025,-4,.19,.022,15.6,0x12bc88)
+   box(0,.025,3.83,3.5,.022,.19,0x12bc88)
+   box(0,.025,9,.15,.022,9.8,0xffc240)
+   box(2.75,.025,11,5.5,.022,.19,0xffc240)
+  }else for(const x of [2.88,5.6])box(x,.024,-1,.19,.022,25,x===5.6?0xffc240:0x12bc88)
   panel(0,3,-depth+.23,15,2,['AREX   공항철도','인천공항'+(two?2:1)+'터미널역'])
  }else{
-  for(let j=0;j<14;j++){
-   const x=(j-6.5)*(two?17:15)+(j<7?-5:5)
-   const id=String.fromCharCode(78-j)
+  for(let j=0;j<(mapped?counters.length:14);j++){
+   const x=mapped?counters[j].x:(j-6.5)*(two?17:15)+(j<7?-5:5)
+   const id=mapped?counters[j].id:String.fromCharCode(78-j)
+   if(!two&&!depart&&Math.abs(x)<15)continue
    if(depart){
-    block(x,0,4.5,23)
-    box(x,.38,0,4,.74,22,ink)
-    box(x,3.22,0,4.5,.4,23,two?oak:navy)
-    box(x,1.7,0,.4,3.4,22,metal)
-    for(let k=-4;k<=4;k++)for(const s of [-1,1]){
+    const short=inVoid(x)
+    const length=short?13:23,center=short?5:0
+    block(x,center,4.5,length)
+    box(x,.38,center,4,.74,length-1,ink)
+    box(x,3.22,center,4.5,.4,length,two?oak:navy)
+    box(x,1.7,center,.4,3.4,length-1,metal)
+    for(let k=short?0:-4;k<=4;k++)for(const s of [-1,1]){
      box(x+s*1.45,.58,k*2.36,1.42,1.16,1.85,two?oak:ice)
      box(x+s*1.45,1.19,k*2.36,1.65,.12,2,ink)
      box(x+s*1.8,2.52,k*2.36,.18,.82,1.63,k%3?navy:0x277e98)
     }
     for(const s of [-1,1]){
+     if(s<0&&short)continue
      box(x,4.3,s*10.92,1.9,2,.6,ink)
      panel(x,3.16,s*11.52,4.35,.47,[id+'01 – '+id+'18    CHECK-IN'],'#194b80',s===1?0:Math.PI)
      panel(x,4.3,s*11.24,1.8,1.86,[id],'#122f50',s===1?0:Math.PI)
@@ -228,7 +291,7 @@ function level(scene,two,floor){
     }
    }else{
     if(middle){
-     bench(x,-9)
+     if(!inVoid(x))bench(x,-9)
      for(const z of [0,9])for(const offset of [-2.3,2.3]){
       const u=x+offset
       box(u,.4,z,.13,.8,.13,metal,0,cylinder)
@@ -244,57 +307,38 @@ function level(scene,two,floor){
     }else for(const z of [-9,0,9])bench(x,z)
     if(j%2===0)planter(x,15)
    }
-   if(middle){
-    box(x,2,depth-.6,8,4,1,0x376076)
-    panel(x,3.4,depth-1.15,7,.9,[['식당가   Dining','라운지   Lounge','편의점   Market'][j%3]],'#225557',Math.PI)
-    block(x,depth-.6,8,1)
-    continue
-   }
+  }
+  // T2 arrival entrances 6 and 5 flank the central passage.
+  const entryRow=two&&!depart?[-116,-91,-65,-46,-4,4,46,65,91,116].map((x,i)=>({x,number:10-i})):entrances
+  if(!middle)for(const [j,{x,number:exit}] of entryRow.entries()){
    doors.push(x)
-   const exit=j+1
    box(x,1.68,depth-.45,4.7,3.4,.25,0x577b91)
    box(x,1.65,depth-.65,.09,3.3,.1,ice)
    panel(x,3.95,depth-.7,4.8,.96,['출구   '+exit+'   Exit'],'#135578',Math.PI)
-   if(j%2)bench(x,depth-4)
+   if(j%2&&!(two&&!depart&&Math.abs(x)<10))bench(x+5.5,depth-4)
   }
-  for(let i=-2;i<=2;i++){
-   const x=i*43
-   box(x,2,-depth+.4,14,4,.6,0x31556a)
-   for(const dx of [-5,0,5])box(x+dx,2,-depth+.83,.18,4,.3,ice)
-   panel(x,4.6,-depth+1,14,1.14,[depart?'↑   출국장   Departures':middle?'휴게공간   Lounge   2F':'입국장   Arrivals     '+String.fromCharCode(67-i)])
-   if(i!==0){
-    panel(x,4.15,depth-12,12,1.22,[depart?'↑  체크인   Check-in':middle?'↑   식당가   Dining':'↑   만남의 장소   Meeting Point'])
-    for(const s of [-1,1])box(x+5*s,(high+4)/2-(depart?2:0),depth-12,.05,high-(depart?8:4),.05,metal)
-   }
-  }
+  if(mapped){
+   locations=departures({box,panel,block,cylinder,ice,metal,ink,navy},plan.furnish)
+  }else{
   // Central flight information, staffed desk and public lifts.
-  box(0,1,-4,7,2,2.6,two?oak:navy);block(0,-4,7,2.6)
-  box(0,2.03,-4,7.45,.13,2.85,ice)
-  panel(0,1.22,-2.67,5,.91,['ⓘ   안내   Information'])
+  const desk=two?-4:middle?16:-6
+  box(0,1,desk,7,2,2.6,two?oak:navy);block(0,desk,7,2.6)
+  box(0,2.03,desk,7.45,.13,2.85,ice)
+  panel(0,1.22,desk+1.33,5,.91,['ⓘ   안내   Information'])
   const title=middle?'2F   편의시설   SERVICES':depart?'출발   DEPARTURES':'도착   ARRIVALS'
-  const board=middle?[title,'←   식당가     Dining','휴게공간     Lounge   →','↑   안내     Information','1F   도착     Arrivals','3F   출발     Departures']:[title,'10:15     TOKYO          124      ON TIME','10:30     SINGAPORE    267      ON TIME','10:45     PARIS            332      ON TIME','11:10     BUSAN           218      ON TIME','11:25     TAIPEI           572      ON TIME']
+  const board=middle?[title,two?'←   여권민원실':'하나은행   →',two?'국제운전면허   →':'우편취급국   →','↑   안내     Information','1F   도착     Arrivals','3F   출발     Departures']:[title,'10:15     TOKYO          124      ON TIME','10:30     SINGAPORE    267      ON TIME','10:45     PARIS            332      ON TIME','11:10     BUSAN           218      ON TIME','11:25     TAIPEI           572      ON TIME']
   for(const side of [-1,1]){
-   box(side*3,2.35,-4,.14,.66,.16,metal)
+   box(side*3,2.35,desk,.14,.66,.16,metal)
    for(let j=0;j<8;j++)box(side*(4.86+j*.17),2.35,-depth+.99,.09,3.25,.12,two?oak:ice)
   }
-  box(0,4.2,-4,9.4,3.44,.4,ink)
-  panel(0,4.2,-3.78,9.2,3.25,board,'#0b2036')
-  panel(0,4.2,-4.22,9.2,3.25,board,'#0b2036',Math.PI)
-  for(const s of [-1,1]){
-   planter(s*6,-4)
-   box(s*8,2,6,3.8,4,3,metal);block(s*8,6,3.8,3)
-   box(s*8,1.55,7.55,2.56,3.1,.1,ice)
-   box(s*8,1.55,7.62,.05,3.1,.07,ink)
-   panel(s*8,3.54,7.58,3.72,.78,['↕ B1 · 1F · 2F · 3F   Lift'])
-   for(let j=0;j<4;j++){
-    const x=s*(22+j*26)
-    box(x,1.96,-depth+1.6,10,4,3,oak);block(x,-depth+1.6,10,3)
-    box(x,1.7,-depth+3.15,9.4,2.7,.2,0x365060)
-    panel(x,3.56,-depth+3.28,10,.84,[['COFFEE','BOOKS','TRAVEL','MARKET'][j]],'#263d4c')
-   }
+  box(0,4.2,desk,9.4,3.44,.4,ink)
+  panel(0,4.2,desk+.22,9.2,3.25,board,'#0b2036')
+  panel(0,4.2,desk-.22,9.2,3.25,board,'#0b2036',Math.PI)
+  if(!two&&middle)for(const s of [-1,1])planter(s*6,desk)
   }
   // Small passenger groups, bags and belt lines outside the main aisle.
   function traveller(x,z,i){
+   if(nearFacility(x,z,1.2))return
    const coat=[0x384766,0x97664c,0x557874,0x9d4545,0x546584][i%5]
    const skin=[0xc79372,0xe0b292,0x965e46][i%3]
    for(const s of [-1,1]){
@@ -312,12 +356,13 @@ function level(scene,two,floor){
    block(x+.15,z,.94,.45)
   }
   const darkShoe=0x2e3036
-  for(let i=0;i<12;i++){
-   const x=(i-5.5)*(two?17:15)+(i<6?-5:5)
+  for(let i=0;i<(mapped?counters.length:12);i++){
+   const x=mapped?counters[i].x:(i-5.5)*(two?17:15)+(i<6?-5:5)
    traveller(x+2.9,depart?15.8:10.7,i)
-   traveller(x-3.3,depart?-12.5:-10.8,i+2)
+   if((floor===1||!inVoid(x-3.3)&&!inVoid(x-3.8))&&(!mapped||i!==6))traveller(x-3.3,depart?-12.5:-10.8,i+2)
    if(!depart)continue
    for(const s of [-1,1]){
+    if(two&&Math.abs(x)<15&&x*s<0)continue
     const u=x+s*4.3
     for(let j=0;j<6;j++){
      const z=1+j*2
@@ -343,8 +388,17 @@ function level(scene,two,floor){
   if(floor===1)box(5.3,1,12,3,.1,.09,metal)
   panel(5.4,3.5,floor?24.9:11,2.9,.61,[floor?'↘ B1  계단 · 공항철도':'↗ 1F  계단 · 도착장'],'#075c93',floor?0:Math.PI)
  }
- for(const f of flights){
+ for(const f of two?t2Flights:t1Flights){
   if(f.from!==floor&&f.to!==floor)continue
+  if(two&&f.length)continue
+  if(f.dx){
+   block(Math.sign(f.x)*6.5,f.z,9,1.77)
+   if(f.from===floor){
+    const x=f.x-f.dx*.5
+    panel(x,2.7,f.z,1.78,.55,[floorName(f.to)+'  탑승'],'#006557',-f.dx*Math.PI/2)
+   }
+   continue
+  }
   block(f.x,18,1.7,12)
   if(f.to===floor)continue
   // Guard the sides of the well and the closed end opposite boarding.
@@ -360,6 +414,29 @@ function level(scene,two,floor){
   box(f.x,3.56,signZ,1.65,.5,.08,ink)
   panel(f.x,3.56,signZ-f.dz*.05,1.55,.42,[(f.dir>0?'↗ ':'↘ ')+floorName(f.to)+'  탑승'],'#006557',f.dz<0?0:Math.PI)
  }
+ if(!two)for(const b of t1Banks){
+  if(floor!==b.lower&&floor!==b.lower+1)continue
+  for(const s of [-1,1]){
+   const z=b.z+s*1.8
+   box(b.x,1,z,b.length,.09,.08,metal)
+   for(let i=-4;i<=4;i+=2)box(b.x+i,.5,z,.07,1,.07,metal)
+  }
+ }
+ const transport=two?t2.transportLobby({box,panel,block,metal,ice,ink},floor,t2Banks,t2Flights):{
+  lifts:t1.liftBanks({box,block,panel,metal,ice,ink},floor),
+  lowerBanks:t1Banks.filter(b=>floor===b.lower||floor===b.lower+1)
+ }
+ const exhibit=middle&&!two?firstArt(scene,box,block,seats):null
+ if(exhibit){
+  const plaques=[[-81,-26,'15 Benches   ·   자개 벤치'],[37,-27.19,'빛의 가락   ·   Rhythm of Light'],[84,-23.46,'투명 LED   ·   Window of Light']]
+  for(const [x,z,text] of plaques){
+   box(x,5.74,z,6.6,.54,.08,ink)
+   panel(x,5.74,z+.05,6.56,.52,[text],'#162034')
+   if(x===-81)for(const dx of [-3,3])box(x+dx,6.15,z,.04,.68,.04,ink)
+  }
+  panel(0,5.53,30.59,8.4,.5,['전통문화 미디어월   ·   Korean Heritage'],'#162034',Math.PI)
+ }
+ const event=culture(scene,two,floor,block,panel)
  // Ambient contact shading, baked once per hall.
  const shade=document.createElement('canvas');shade.width=2048;shade.height=640
  const brush=shade.getContext('2d')
@@ -376,5 +453,5 @@ function level(scene,two,floor){
  function free(x,z){
   return Math.abs(x)<half-.65&&Math.abs(z)<depth-1.2&&!barriers.some(([u,v,w,d])=>Math.abs(u-x)<w&&Math.abs(v-z)<d)
  }
- return {scene,free,depth,half,barriers,doors,seats}
+ return {scene,free,depth,half,barriers,doors,seats,event,exhibit,locations,amenities,...transport,plan:depart?plan:null}
 }

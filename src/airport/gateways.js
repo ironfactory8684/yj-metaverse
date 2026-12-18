@@ -116,8 +116,15 @@ function build(scene,s){
    part(0,-.12,39,w+.6,.12,22,0x515861)
    for(const u of [-5,0,5])part(u,.024,33,2.8,.03,.14,white)
    if(two){
-    part(0,h-1.8,15,w+.5,1,30,white,slope)
-    part(0,h-1,30,w+.4,4.4,.6,white,slope)
+    const lip=32+cos(k*.42)
+    part(0,h-1.8,lip/2,w+.5,1,lip,white,slope)
+    part(0,h-1,lip,w+.4,4.4,.6,white,slope)
+    for(let j=-4;j<4;j++){
+     const u=j*w/8
+     part(u,h-1+slope*u,lip+.32,.055,4.35,.06,silver)
+     part(u,h-2.54+slope*u,lip/2,.19,.22,lip,gold)
+    }
+    part(0,h-3.17,lip,w,.12,.66,steel,slope)
     for(let j=-4;j<4;j++)part(j*w/8,h-2.4+slope*j*w/8,16,.16,.2,28,steel)
     for(const d of [-1,1])part(6+d*2,19,13,.64,20,.7,white,-d*.21)
     part(0,15.5,18,w+.2,.18,7.5,0x77b6bc)
@@ -125,6 +132,13 @@ function build(scene,s){
     part(6,12.25,19,.25,6.5,.25,white)
    }else{
     for(let j=-4;j<4;j++)part(j*w/8,h+.45+slope*j*w/8,4,.22,.6,17,white)
+    if(k%3===0){
+     part(0,h+3,7,.48,13,.48,white)
+     for(const dir of [-1,1]){
+      const rise=9-dir*slope*7
+      part(dir*3.5,h+9-rise/2,7,.12,Math.hypot(7,rise),.12,steel,dir*Math.atan2(7,rise))
+     }
+    }
     part(0,15,8,w+.45,.42,16,silver)
     part(6,12,14,.42,6,.42,white)
    }
@@ -142,8 +156,8 @@ function build(scene,s){
    if(!two)for(const dir of [-1,1])part(dir*1.25,6,10,.3,3.7,.35,white,-dir*.76)
    part(0,-.09,7,w+.35,.17,14,0xa7a9aa)
    for(let j=-3;j<=3;j++)part(j*2,.44,13,.32,.9,.32,silver)
-   if(k%2===0&&Math.abs(k)<(two?12:14)){
-    const gate=(two?6:7)+k/2
+   if(two?Math.abs(k)%2===1&&Math.abs(k)<12:Math.abs(k)%2===1&&Math.abs(k)<14){
+    const gate=two?(13-k)/2:(15-k)/2
     part(0,2.4,.52,8,4.8,.6,0x1c3447)
     for(let i=-2;i<=2;i++)part(i*1.8,2,.88,.12,4,.12,white)
     const [X,Z]=at(0,1.18)
@@ -156,7 +170,7 @@ function build(scene,s){
     sign(u,6.2,v,3,2.1,String(gate),'#173477','#fff',a)
    }
   }
-  sign(0,two?32:21,two?30.5:1,29,4,two?'제2여객터미널   Terminal 2':'Terminal 1',null,two?'#193c58':'#ffffff')
+  sign(0,two?32:21,two?33.6:1,29,4,two?'제2여객터미널   Terminal 2':'제1여객터미널   Terminal 1',null,two?'#193c58':'#ffffff')
   if(!two){
    box(42,1.85,19,12,2.85,2.6,0x2456ab)
    box(42,2.25,19,12.05,1.18,2.66,0x192a3b)
