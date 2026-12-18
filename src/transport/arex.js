@@ -45,12 +45,34 @@ function kit(group){
  }
  return {box,sign,finish}
 }
+const cargo={x:-1994,z:3439,angle:.61}
+export function cargoDoor(p){
+ const dx=p.x-cargo.x,dz=p.z-cargo.z
+ if(Math.abs(dx)>20||Math.abs(dz)>20)return false
+ const c=Math.cos(cargo.angle),s=Math.sin(cargo.angle)
+ return Math.abs(dx*c-dz*s)<6.5&&dx*s+dz*c<=7.5&&dx*s+dz*c>6
+}
 export function cargoExterior(scene,data){
  data.buildings=data.buildings.filter(([,p])=>p[0][0]!==-2028.6||p[0][1]!==3455.9)
  const g=new T.Group(),{box,sign,finish}=kit(g)
- scene.add(g);g.position.set(-1994,0,3439);g.rotation.y=.61
+ scene.add(g);g.position.set(cargo.x,0,cargo.z);g.rotation.y=cargo.angle
  box(0,.02,10,79,.08,36,0xafafb0)
- box(0,2.38,0,68,4.76,12,0x2b6474)
+ for(let x=-38;x<=38;x+=2)box(x,.064,16,.024,.008,23,grey)
+ for(let z=8;z<=27;z+=2)box(0,.064,z,78,.008,.024,grey)
+ box(0,.09,25,26,.05,.48,yellow)
+ box(0,3.57,7.55,16,.2,3.3,silver)
+ box(0,3.51,9.2,16,.28,.1,blue)
+ for(const k of [-1,1]){
+  box(k*7.65,1.8,8.75,.24,3.5,.24,silver,0,true)
+  box(k*4,3.43,8.4,5,.06,.19,0xfff2ce)
+  sign(k*4,3.05,6.61,4.9,.6,(k<0?'①':'②')+'   ↓  B1  대합실','',0,'#155489')
+  for(let j=0;j<4;j++){
+   const x=k*(2.2+j*1.2)
+   box(x,1.42,6.54,1.13,2.7,.06,0x366177)
+   box(x,1.23,6.59,1.13,.12,.04,blue)
+  }
+ }
+ box(0,2.38,0,62,4.76,12,0x2b6474)
  for(let i=-33;i<=33;i+=2)box(i,2.45,6.04,.09,4.9,.12,silver)
  for(let j=0;j<3;j++)box(0,1.55+j*1.52,6.08,68,.08,.12,silver)
  for(let i=-37;i<37;i++){

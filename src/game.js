@@ -280,7 +280,7 @@ function jump(p,carMode=false){
   else if(p.site)setFoot({x,z},-PI/2-p.site.a)
   else setFoot({x,z},p.label==='영종중앙교회'?churchViews[1][3]:heading)
   const pos=player.position
-  const road=campLane(pos)?net.nearest(pos.x,pos.z,e=>e.name==='큰말로'):p.shore?.road?{e:p.e,s:p.s}:net.nearest(pos.x,pos.z,e=>!e.bridge&&e.type!=='motorway')
+  const road=p.label==='공항화물청사역'?net.nearest(pos.x+12,pos.z-8,e=>!e.bridge&&e.type!=='motorway'):campLane(pos)?net.nearest(pos.x,pos.z,e=>e.name==='큰말로'):p.shore?.road?{e:p.e,s:p.s}:net.nearest(pos.x,pos.z,e=>!e.bridge&&e.type!=='motorway')
   if(distance(point(road),pos)<4){
    const s=road.s+(road.s+8<road.e.length?8:-8)
    if(s>=0)road.s=s
