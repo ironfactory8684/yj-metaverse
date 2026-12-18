@@ -13,3 +13,17 @@ M 지도에서 목적지를 선택하거나 다음 링크로 바로 걷기를 �
 기존 지도와 같은 PBF에 `python scripts/extract-south.py south-korea-261215.osm.pbf`를 실행하면 `assets/data/south.json`이 생성된다. OpenStreetMap의 도로, 해안선, 해변, 보행로와 인도교를 사용했다. 언덕 높이, 마을 건물과 모래길은 체험용으로 구성했다.
 
 서버를 실행한 뒤 `node tests/browser/south-test.cjs`로 이동을 확인한다. `node --test tests/unit/south.test.js`로 섬 연결과 차도 높이를 검증한다.
+
+## 인천투어 사진을 참고한 해변
+
+- [을왕리](http://127.0.0.1:8092/?eulwang)는 [입구와 백사장 사진](https://itour.incheon.go.kr/ssst/ssst/detail.do?cotId=APD21112609181739896)을 참고해 아치와 여름철 파라솔, 튜브, 해변 상가를 배치했다.
+- [선녀바위](http://127.0.0.1:8092/?seonnyeo)는 [바위 사진](https://itour.incheon.go.kr/ssst/ssst/detail.do?cotId=APD21112609194891180)을 바탕으로 갈라진 꼭대기와 기울어진 암층, 주변 자갈과 어선을 모델링했다.
+- [하나개](http://127.0.0.1:8092/?hanagae)는 [갯벌과 방갈로, 해상 산책로 사진](https://itour.incheon.go.kr/ssst/ssst/detail.do?cotId=ITD21122709262044776)을 참고했다. 갯벌 중앙과 남쪽 해상 산책로를 걸을 수 있다. 조수는 썰물로 고정했다.
+
+시설 위치와 치수, 해상 산책로의 길이와 굽이는 게임 지형에 맞춘 추정치다. 로컬 서버에서 `node tests/browser/tidal-beaches-test.cjs`로 세 목적지와 관람 시점을 검사한다.
+
+## 하나개 짚라인
+
+[하나개해수욕장](http://127.0.0.1:8092/?hanagae)에서 **짚라인 탑승장**을 누르거나 E를 누르면 타워 위로 이동한다. 출발 버튼이나 E로 활강을 시작한다. V로 1인칭과 3인칭을 전환한다. Esc 또는 탑승 취소를 누르면 타워 아래로 돌아온다. 착지 후 바로 걷거나 E로 다시 탈 수 있다.
+
+게임에서는 기존 타워와 도착대의 위치에 맞춰 약 252m를 24초에 이동하도록 설정했다. 실제 시설의 운행 제원과 다를 수 있다.

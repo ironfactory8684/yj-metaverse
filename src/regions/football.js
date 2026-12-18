@@ -1,9 +1,9 @@
 // Field coordinates are in metres. +u points at the blue goal, +v to its right.
-const {sin,cos,PI,hypot,abs}=Math
-export const park={x:4974,z:125,r:-.7}
+const {sin,cos,hypot,abs}=Math
+export const park={x:5017,z:65,r:.87}
 export const pitches=[
- {name:'축구장',cx:0,angle:0,length:52.5,width:34,goal:3.66,bar:2.44},
- {name:'풋살장',cx:-100,angle:PI/2,length:20,width:10,goal:1.5,bar:2}
+ {name:'축구장',cx:0,cz:0,angle:0,length:52.5,width:34,goal:3.66,bar:2.44},
+ {name:'풋살장',cx:36,cz:91,angle:0,length:20,width:10,goal:1.5,bar:2}
 ]
 export function local(site,{x,z}){
  const a=x-site.x,b=z-site.z
@@ -13,12 +13,12 @@ export function point(site,x,z){
  return {x:site.x+x*cos(site.r)+z*sin(site.r),z:site.z-x*sin(site.r)+z*cos(site.r)}
 }
 export function pitchPoint(i,u,v){
- const {angle:a,cx}=pitches[i]
- return point(park,cx+u*cos(a)-v*sin(a),u*sin(a)+v*cos(a))
+ const {angle:a,cx,cz}=pitches[i]
+ return point(park,cx+u*cos(a)-v*sin(a),cz+u*sin(a)+v*cos(a))
 }
 export function pitchCoords(i,p){
- const {angle:a,cx}=pitches[i],{x,z}=local(park,p)
- return {u:(x-cx)*cos(a)+z*sin(a),v:z*cos(a)-(x-cx)*sin(a)}
+ const {angle:a,cx,cz}=pitches[i],{x,z}=local(park,p)
+ return {u:(x-cx)*cos(a)+(z-cz)*sin(a),v:(z-cz)*cos(a)-(x-cx)*sin(a)}
 }
 export function fieldAt(p){
  if(abs(p.x-park.x)>160||abs(p.z-park.z)>160)return -1

@@ -1,6 +1,10 @@
+import {dongTwoExterior} from '../landmarks/dong-two.js'
+import {dongExterior} from '../landmarks/yeongjong-dong.js'
 import {bankHeight,grade,wallHeight} from './seawall.js'
 import {promenade} from './promenade.js'
-import {cloud,deck,museum,sports,camp,library} from './coast-sites.js'
+import {officeAnnexExterior} from '../landmarks/office-annex.js'
+import {cloud,deck,museum,sports,camp,library,dongTwo,yeongjongDong,health,annex,officeAnnex} from './coast-sites.js'
+import {healthExterior,annexExterior} from '../landmarks/health.js'
 import {libraryExterior} from '../landmarks/library.js'
 import {athletics,campsite} from './recreation.js'
 import * as T from '../../node_modules/three/build/three.module.js'
@@ -22,7 +26,7 @@ export function seaside(site){
   segments.push([origin,group])
  }
  at(leg,0,turntable)
- for(const [p,build] of [[cloud,cloudSquare],[deck,lookout],[museum,memorial],[sports,athletics],[camp,campsite],[library,libraryExterior]]){
+ for(const [p,build] of [[cloud,cloudSquare],[deck,lookout],[museum,memorial],[sports,athletics],[camp,campsite],[library,libraryExterior],[dongTwo,dongTwoExterior],[yeongjongDong,dongExterior],[health,healthExterior],[annex,annexExterior],[officeAnnex,officeAnnexExterior]]){
   segments.push([p,site(p.x,p.z,p.r,build)])
  }
  const horizon=site(2870,2250,-.35,bridgeVista)
@@ -35,9 +39,12 @@ export function seaside(site){
  at(2530,-48,courts)
  at(2660,-110,grove)
  const walk=promenade(site,segments)
- return (x,z,time)=>{
+ return (x,z,time,signalTime)=>{
   walk(x,z,time)
-  for(const [p,g] of segments)g.visible=Math.hypot(x-p.x,z-p.z)<790
+  for(const [p,g] of segments){
+   g.visible=Math.hypot(x-p.x,z-p.z)<790
+   if(g.visible)g.userData.signals?.(signalTime)
+  }
   falls.userData.flow(time)
  }
 }

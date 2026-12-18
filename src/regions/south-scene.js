@@ -1,3 +1,4 @@
+import {southBeaches} from './tidal-beaches.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 import {southern,ridges,relief,village} from './south.js'
 export function buildSouth(scene,data,car){
@@ -86,6 +87,7 @@ export function buildSouth(scene,data,car){
   g.computeVertexNormals()
   const m=new T.Mesh(g,new T.MeshLambertMaterial({color:0x557444}))
   m.position.set(x,0,z);scene.add(m)
+  if(z>11900&&x< -7900&&x> -8100)continue
   for(let i=0;i<260;i++){
    const r=.94*Math.sqrt(rnd()),a=rnd()*6.28
    const u=x+w*r*Math.cos(a),v=z+d*r*Math.sin(a),y=relief(u,v)
@@ -101,7 +103,7 @@ export function buildSouth(scene,data,car){
   }
  }
  for(const p of [[-10882,5470],[-10772,5579],[-9185,9638],[-5279,13069],[-8055,11600],[-6574,7569]])rocks(...p,63,21)
- for(let i=0;i<7;i++)put(-10878+i*.63,1.9+i*.31,5473+Math.sin(i),2.1,4+i*.55,2.2,i%2?0x65574e:0x776153,i,stone,.15)
+
  // Parking and power lines beside Seonnyeobawi-ro.
  put(-10804,-.14,5364,98,.16,34,0x898783,.76)
  for(let i=0;i<24;i++){
@@ -144,24 +146,17 @@ export function buildSouth(scene,data,car){
   }
   for(const s of [-1,1])put(x+s*2.45,h+.58,z,5.24,.28,7.8,[0x39729c,0xa85839,0x537f6a][i%3],0,block,-s*.31)
  }
- // Hana-gae stilt huts.
- for(let i=0;i<13;i++){
-  const z=11400+9*i,x=-7955-7*Math.sin(i*.33)
-  for(const dx of [-2,2])for(const dz of [-2,2])put(x+dx,.6,z+dz,.22,2,.22,steel)
-  put(x,2.8,z,5.5,2.8,5.5,0xddd1ac)
-  put(x-2.8,2.7,z,.1,1.8,3.7,0x395267)
-  put(x,4.3,z,6.3,.35,6.2,[0xbf5438,0x477494,0x48735b][i%3])
-  put(x-3.6,1.3,z,2,.2,5.6,0xad784c)
- }
+ southBeaches(scene,put,rnd,stone,ball,block)
  const mat=new T.MeshLambertMaterial()
  for(const {g,list} of batches.values()){
   const m=new T.InstancedMesh(g,mat,list.length)
   list.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,c)})
   scene.add(m)
  }
- southern[0].views[1]=[-10862,2,5366,.76,0,'선녀바위로']
+ southern[0].views=[null,[-10861,2.1,5470,2.86,.14,'선녀바위 · 갯바위'],[-10955,67,5550,-.68,-.51,'선녀바위해수욕장'],[-10862,2,5366,.76,0,'선녀바위로']]
  southern[1].views[1]=[-6620,2,7554,2.53,0,'거잠포 부두']
- southern[2].views[1]=[-8010,2,11545,1.92,0,'하나개해변']
+ southern[5].views=[null,[-8142,2.4,11530,-1.13,-.18,'하나개 · 갯벌'],[-8008,1.9,11480,-.71,.02,'하나개 · 방갈로'],[-8096,1.72,11923,1.68,-.03,'하나개 · 해상 산책로'],[-8155,54,11605,-.73,-.35,'하나개해수욕장'],[-8042,2.1,11516,.79,.27,'하나개 · 짚라인 타워']]
+ southern[2].views=southern[5].views.slice()
  southern[3].views[1]=[-5290,22,12980,.24,-.17,'소무의도 마을']
  southern[4].views[1]=[-9025,2,9707,-2.79,0,'실미도 바닷길']
 }
