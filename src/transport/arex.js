@@ -1,3 +1,4 @@
+import {routeScenery,legLength} from './arex-scenery.js'
 import {cabinSeats,cabinFree} from './arex-cabin.js'
 import * as T from 'three'
 import {escalators,rise} from '../airport/escalators.js'
@@ -426,28 +427,7 @@ export function railway(){
  scene.add(new T.HemisphereLight(0xf4fcff,0xf7ede0,2.13))
  const sun=new T.DirectionalLight(0xfff8e7,1.38)
  sun.position.set(5,9,4);scene.add(sun)
- const landscape=new T.Group(),tunnel=new T.Group()
- for(const layer of [landscape,tunnel]){
-  scene.add(layer)
-  const {box,finish}=kit(layer)
-  for(let i=-16;i<=16;i++){
-   const x=i*8
-   for(const side of [-1,1]){
-    if(layer===landscape){
-     const h=5+Math.sin(i*7)*3
-     box(x,h/2-2,side*22,7,h,5,0x9aafbc)
-     for(let j=0;j<3;j++)box(x,h-3-j,side*19.44,6,.48,.15,0x436381)
-     box(x,-.5,side*10,.15,8,.18,grey)
-     box(x,-.88,side*9,8,.75,16,0x739566)
-    }else{
-     box(x,1.5,side*12,8,10,.3,0x192433)
-     box(x,2.15,side*11.7,.35,1,.12,white)
-     box(x,3.55,side*11.7,8,.13,.1,grey)
-    }
-   }
-  }
-  finish()
- }
+ const scenery=routeScenery(scene,kit)
  function station(n){
   if(!cache.has(n)){const g=platform(n);cache.set(n,g);scene.add(g)}
   return cache.get(n)
@@ -455,26 +435,27 @@ export function railway(){
  function update(h,dt,cam,yaw,pitch,pose,speed){
   const run=h.travel,dir=h.dir
   const t=run?Math.min(1,h.elapsed/times[Math.min(h.n,h.n+dir)]):0
-  const fraction=t*t*(3-2*t),distance=420*fraction
+  const fraction=t*t*(3-2*t),distance=legLength*fraction
   for(const g of cache.values())g.visible=false
   const current=station(h.n)
   current.visible=true;current.position.x=-dir*distance
   if(run){
    const next=station(h.n+dir)
-   next.visible=true;next.position.x=dir*(420-distance)
+   next.visible=true;next.position.x=dir*(legLength-distance)
   }
   h.stepTime=(h.stepTime??0)+dt
-  const section=h.n+dir*fraction
-  tunnel.visible=section>1.44
-  landscape.visible=!tunnel.visible&&!(h.n===1&&(h.flight||h.concourse))
-  scene.background.set(tunnel.visible?0x162432:0xa2cee7)
-  scene.fog.color.copy(scene.background)
-  landscape.position.x=tunnel.position.x=-dir*(distance%48)
+  scenery((h.n+dir*fraction)*legLength,h.stepTime,h.n===1&&(h.concourse||h.flight))
   door(run?0:Math.min(1,h.dwell/.65,h.open))
   current.animate?.(h.stepTime)
   const y=h.y||0
   const seat=h.cabinSeat
-  person(new T.Vector3(h.x,y+(seat?.065:0),h.z),seat?.yaw??(yaw+pose.angle),speed,'walk',dt,!h.aboard||!!seat,pose)
+  person(new T.Vector3(h.x,y+(seat?.065:0),h.z),seat?.yaw??(yaw+pose.angle),speed,'walk',dt,!h.aboard||!!seat&&!h.windowView,pose)
+  if(seat&&h.windowView){
+   const turn=T.MathUtils.clamp(yaw-seat.yaw,-1.15,1.15)
+   cam.position.set(seat.x,1.38,seat.z-seat.side*.28)
+   cam.lookAt(seat.x-Math.sin(turn)*seat.side*3,1.25+pitch*1.4,cam.position.z+seat.side*Math.cos(turn)*3)
+   return
+  }
   if(seat){
    // Keep the camera in the aisle and the passenger facing the opposite bench.
    const offset=1.05*Math.sin(yaw-seat.yaw+.38)

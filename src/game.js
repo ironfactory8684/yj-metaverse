@@ -657,7 +657,10 @@ function railAction(dir){
 }
 function railKey(k){
  if(k==='e')railAction(indoor.dir)
- if(k==='f'&&!indoor.aboard)railAction(-indoor.dir)
+ if(k==='f'&&indoor.cabinSeat){
+  indoor.windowView=!indoor.windowView
+  heading=indoor.cabinSeat.yaw;pitch=0
+ }else if(k==='f'&&!indoor.aboard)railAction(-indoor.dir)
  if(k==='escape'||k==='g')exitStation()
 }
 railButton.onclick=()=>enterRail(byRail())
@@ -743,6 +746,10 @@ function railHud(h){
  insideButton.textContent=h.aboard?(moving?(h.request?'하차 예약 취소 E':'다음 역 하차 E'):'하차 E'):dir(h.dir)+' 탑승 E'
  liftButton.hidden=h.aboard||!railStops[h.n-h.dir]
  liftButton.textContent=dir(-h.dir)+' 탑승 F'
+ if(h.cabinSeat){
+  liftButton.hidden=false
+  liftButton.textContent=h.windowView?'객실 보기 F':'창밖 보기 F'
+ }
  downButton.hidden=h.aboard
  if(!h.aboard){
   const floor=['3층','1층','B1','B1','B1'][h.n]
@@ -1290,7 +1297,7 @@ function key(k,b){
  if(b&&!keys[k]){
   if(k==='m'||k==='escape'&&(!$('atlas').hidden||document.body.classList.contains('map-large')))toggleMap()
   else if(k==='x'&&!seatButton.hidden)useSeat()
-  else if(indoor?.cabinSeat&&k==='e')railKey(k)
+  else if(indoor?.cabinSeat&&(k==='e'||k==='f'))railKey(k)
   else if(seatOrigin&&['f','g','e','escape','t','c'].includes(k))useSeat()
   else if(!$('atlas').hidden)return
   else if(indoor?.hall.updateRail&&['e','f','g','escape'].includes(k))railKey(k)
