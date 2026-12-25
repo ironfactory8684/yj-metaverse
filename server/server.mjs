@@ -12,8 +12,8 @@ import {rideAt} from '../src/transport/rail.js'
 import {capacity,duration,reserve,trip,advanceTrain} from '../src/transport/timetable.js'
 
 const port=Number(process.env.PORT||8092)
-const types={html:'text/html; charset=utf-8',js:'text/javascript',json:'application/json',glb:'model/gltf-binary',png:'image/png'}
-const assets=/^(?:src\/(?:[a-z]+\/)?[a-z0-9-]+\.js|index\.html|loop\.html|assets\/data\/(?:island|names|south)\.json|assets\/textures\/(?:facades|tree|waterfront|skycity)\.png|pedestrian\/(?:actor\.glb|fallback\.js)|node_modules\/three\/(?:build\/three(?:\.core)?\.module\.js|examples\/jsm\/(?:loaders\/GLTFLoader|utils\/(?:BufferGeometryUtils|SkeletonUtils))\.js))$/
+const types={html:'text/html; charset=utf-8',js:'text/javascript',json:'application/json',glb:'model/gltf-binary',jpg:'image/jpeg',png:'image/png'}
+const assets=/^(?:src\/(?:[a-z]+\/)?[a-z0-9-]+\.js|index\.html|loop\.html|assets\/data\/(?:island|names|south)\.json|assets\/textures\/coast\/(?:coast_sand_02|concrete_floor_02|concrete_pavers_02)\.jpg|assets\/textures\/sun\/\d{3}\.jpg|assets\/textures\/(?:facades|tree|waterfront|skycity)\.png|pedestrian\/(?:actor\.glb|fallback\.js)|node_modules\/three\/(?:build\/three(?:\.core)?\.module\.js|examples\/jsm\/(?:loaders\/GLTFLoader|utils\/(?:BufferGeometryUtils|SkeletonUtils))\.js))$/
 const server=http.createServer((req,res)=>{
  const path=req.url.split('?')[0].slice(1)||'index.html'
  if(path==='api/guestbook')return guestbook(req,res)

@@ -15,7 +15,7 @@ if(!existsSync('pedestrian/actor.glb')){
  }catch(e){console.warn('Using built-in pedestrian',e.message)}
 }
 const files=['index.html','loop.html','pedestrian/fallback.js']
-for(const [folder,ext] of [['src','.js'],['assets/data','.json'],['assets/textures','.png']]){
+for(const [folder,ext] of [['src','.js'],['assets/data','.json'],['assets/textures','.png'],['assets/textures','.jpg']]){
  for(const file of readdirSync(folder,{recursive:true})){
   if(file.endsWith(ext))files.push(folder+'/'+file)
  }
