@@ -1,3 +1,4 @@
+import {floatingParts,gangway} from '../ocean/floating.js'
 // Naver street view, March 2026 at the gate, November 2017 on the slipway.
 // Keep the road centreline clear all the way to the end of the mapped pier.
 export const sammokViews=[null,
@@ -5,7 +6,7 @@ export const sammokViews=[null,
  [-4186,1.9,-1039,-1.83,.04,'신도 · 장봉도 선착장'],
  [-4196,2.5,-1110,-1.57,.08,'차도선'],
  [-4088,78,-966,-2.35,-.49,'삼목항 전경']]
-export function sammok(put,sign,shops,round,cone){
+export function sammok(put,sign,shops,round,cone,ferry,cube){
  const white=0xfaf7ec,blue=0x164779,glass=0x284457,orange=0xed6328,yellow=0xf5bd38
  const steel=0x888e90,dark=0x292d32,sky=0x70b5dc
  const a=.69,c=Math.cos(a),s=Math.sin(a)
@@ -135,11 +136,12 @@ export function sammok(put,sign,shops,round,cone){
  for(let i=0;i<38;i++){
   put(-4700+i*30,-9,-1780+32*Math.sin(i),170,41+24*Math.cos(i*.38)+7*Math.sin(i*2),125,0x506450,0,round)
  }
- const boat=(x,y,z,...args)=>put(x-4210,y,z-1138,...args)
+ const ship=floatingParts(ferry,cube)
+ const boat=(x,y,z,...args)=>ship.put(x-4210,y,z-1138,...args)
  // Open vehicle deck, loading ramp and raised wheelhouse
  boat(14,-1.2,-32,20,3,56,blue)
  boat(14,.32,-32,19,.12,56,0x48877d)
- boat(14,.2,-2,16,.22,6,0x627178)
+ gangway(ferry,-4196,.04,-1136,-4196,.3,-1142,16,0x627178)
  for(let x=7;x<=21;x+=3.5)boat(x,.4,-31,.13,.05,52,yellow)
  for(const x of [5,23]){
   boat(x,1.6,-32,2,2.8,56,white)
@@ -156,11 +158,12 @@ export function sammok(put,sign,shops,round,cone){
  boat(14,11,-32,16,.4,8,blue)
  boat(14,13,-32,.25,4,.25,white)
  boat(14,14,-32,4,.25,.25,white)
- sign(-4196,7.56,-1165.9,10,1.12,0,'세 종 해 운','transparent','#182b54')
+ ship.group.add(sign(-4196,7.56,-1165.9,10,1.12,0,'세 종 해 운','transparent','#182b54'))
  for(let i=-6;i<=6;i++){
   const t=i*.18
   boat(14+9*Math.sin(t),6+8*Math.cos(t),-8,1.78,.45,.5,white,0,undefined,-t)
  }
  for(const x of [6,22])boat(x,6,-8,.52,8,.52,white)
  for(let i=-3;i<=3;i++)boat(14+i*2,6,-27.92,.55,.55,.06,glass,0,round)
+ ship.finish()
 }

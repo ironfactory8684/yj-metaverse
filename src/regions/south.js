@@ -1,3 +1,5 @@
+import {silmiPath,silmiWidth} from '../ocean/silmi.js'
+import {tidalGround} from '../ocean/access.js'
 // Map pins use the walking destination. Car routes end at the road approach.
 export const southern=[
  ['seonnyeo','선녀바위해수욕장',-10817,5482,-3.02,'선녀바위로',-18],
@@ -14,17 +16,20 @@ export function extendSouth(data,extra){
  data.trails=extra.trails
  data.crossings=[
   [extra.footbridge,5,'bridge'],
-  [[[-9170,9664],[-9113,9676],[-9025,9707],[-8863,9795],[-8822,9810]],19,'sand'],
+  [silmiPath,silmiWidth,'sand'],
   [[[-6640,7515],[-6600,7600]],12,'pier'],
   ...data.roads.filter(r=>r[0]==='무의대교로'&&r[4]).map(r=>[r[5],r[2],'road'])
  ]
 }
 export function onCrossing(data,x,z){
  if(z<7500||x> -5000)return false
- for(const [path,width] of data.crossings)for(let i=1;i<path.length;i++){
+ for(const [path,width,kind] of data.crossings)for(let i=1;i<path.length;i++){
   const [a,b]=path[i-1],u=path[i][0]-a,v=path[i][1]-b
   const t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v)))
-  if(Math.hypot(x-a-u*t,z-b-v*t)<width/2-.2)return true
+  if(Math.hypot(x-a-u*t,z-b-v*t)<width/2-.2){
+   if(kind==='sand')return tidalGround(x,z)?.allowed??true
+   return true
+  }
  }
  return false
 }

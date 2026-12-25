@@ -1,3 +1,4 @@
+import {tidalGround} from '../ocean/access.js'
 import {bankHeight} from '../regions/seawall.js'
 import {inHermitage,elevation,mountainBlocked,templeFloor} from '../regions/baegun-layout.js'
 import {stationFloor} from '../transport/yeongjong-station.js'
@@ -5,6 +6,7 @@ import {shorePoint} from '../transport/rail.js'
 import {jinHill,jinFloor,jinBlocked} from '../landmarks/jin-layout.js'
 import {relief,village,huts,walkDistance,mudHeight} from '../regions/south.js'
 import {deckHeight} from '../regions/coast-sites.js'
+import {terrainHeight} from '../terrain/elevation.js'
 const {cos,sin,PI,abs,hypot}=Math
 export const angle=.63
 export function railPoint(u,v){
@@ -20,7 +22,7 @@ export function floorAt(x,z,previous){
  const mountain=templeFloor(x,z)||elevation(x,z)
  if(mountain)return mountain
  if(Math.abs(x-2144)<130&&Math.abs(z+2448)<130)return stationFloor(x,z)
- if(z>5200&&x< -4800)return mudHeight(x,z)??relief(x,z)
+ if(z>5200&&x< -4800)return tidalGround(x,z)?.y??mudHeight(x,z)??Math.max(relief(x,z),terrainHeight(x,z))
  if(abs(x-2932)<55&&abs(z-1640)<40)return deckHeight(x,z)
  const u=x-7102,v=z-23
  if(abs(u)<325&&abs(v)<140){
@@ -30,7 +32,7 @@ export function floorAt(x,z,previous){
  if(u>=-302&&u<=-7&&abs(v)<2.5)return Math.max(0,hill(u,0))+.08
  const [a,b]=railCoords(x,z)
  if(abs(a-1)<16&&abs(b)<1)return .42
- return Math.max(0,hill(u,v))
+ return Math.max(terrainHeight(x,z),hill(u,v))
 }
 function inside(x,z,ring){
  let hit=false
@@ -53,6 +55,8 @@ export function walkable(data){
  }
  return (x,z,y)=>{
   const u=x-7102,v=z-23,[a,b]=railCoords(x,z)
+  const tidal=tidalGround(x,z)
+  if(tidal)return tidal.allowed
   if(mudHeight(x,z)!==undefined)return true
   if(z>11855&&z<12180&&x< -8030&&x> -8180){
    const distance=walkDistance(x,z)

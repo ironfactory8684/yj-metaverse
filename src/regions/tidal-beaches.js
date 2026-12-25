@@ -1,3 +1,5 @@
+import {floatingParts} from '../ocean/floating.js'
+import {terrainHeight} from '../terrain/elevation.js'
 import {towerX,towerZ,cableY,launch,span} from './zipline.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 import {foreshore} from './beaches.js'
@@ -114,14 +116,16 @@ export function southBeaches(scene,put,rnd,stone,ball,block){
   const a=rnd()*6.28,r=rnd()*26,b=.12+rnd()**3*1.4
   put(-10877+Math.cos(a)*r,-.27-r*.017,5473+Math.sin(a)*r,b*1.2,b*.83,b,[0x56483e,0x6b5845,0x393632,0x84796c][i%4],a,stone,rnd()*.45)
  }
+ const boats=floatingParts(scene,block)
  for(let i=0;i<3;i++){
   const x=-10916-i*11,z=5464-i*8
-  put(x,-1.42,z,4.9,.99,1.64,0x254750,.3,ball)
-  put(x,-.85,z,8,.45,2.93,ivory,.3)
-  put(x,.03,z,2,1.48,2,0x637984,.3)
-  put(x,.81,z,2.5,.15,2.48,i%2?red:blue,.3)
-  put(x,1.49,z,.064,2.35,.064,steel)
+  boats.put(x,-1.42,z,4.9,.99,1.64,0x254750,.3,ball)
+  boats.put(x,-.85,z,8,.45,2.93,ivory,.3)
+  boats.put(x,.03,z,2,1.48,2,0x637984,.3)
+  boats.put(x,.81,z,2.5,.15,2.48,i%2?red:blue,.3)
+  boats.put(x,1.49,z,.064,2.35,.064,steel)
  }
+ boats.finish()
  foreshore(scene,true,rnd,hanaShore,205)
  for(const [i,[x,z]] of huts.entries()){
   const trim=[0x4b93ab,0x8e9c78,0xb49c75][i%3]
@@ -200,7 +204,7 @@ function trees(parent,rnd,groves){
   for(let i=0;i<count;i++){
    const a=rnd()*Math.PI*2,r=Math.sqrt(rnd()),h=6+9*rnd()
    const u=x+Math.cos(a)*w*r,v=z+Math.sin(a)*d*r
-   o.position.set(u,relief(u,v)+h*.47,v);o.scale.set(h,h,1)
+   o.position.set(u,Math.max(relief(u,v),terrainHeight(u,v))+h*.47,v);o.scale.set(h,h,1)
    for(let j=0;j<2;j++){
     o.rotation.y=a+j*Math.PI/2;o.updateMatrix()
     mesh.setMatrixAt(i*2+j,o.matrix)

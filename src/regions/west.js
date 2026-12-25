@@ -1,3 +1,5 @@
+import {storefront} from '../environment/coast-detail.js'
+import {floatingParts,gangway} from '../ocean/floating.js'
 import {sammok,sammokViews} from './sammok.js'
 import {eulwangDetails} from './tidal-beaches.js'
 import {foreshore,facilities,wangsanViews,masianViews} from './beaches.js'
@@ -26,9 +28,15 @@ export function westCoast(scene){
  }
  dock(-27,-1.15,-24,59,2.13,48,0x918e86)
  dock(1,-.95,-24,2,1.66,55,metal)
+ const pontoons=floatingParts(group,cube)
+ function afloat(u,y,v,w,h,d,c,b=0,g,roll){
+  pontoons.put(-12485+.66*u-.751*v,y,3607+.751*u+.66*v,w,h,d,c,a+b,g,roll)
+ }
  for(let v=-48;v<=0;v+=16){
-  dock(42,-1.13,v,84,.64,2.2,metal)
-  dock(42,-.76,v,84,.14,2.1,0xba956c)
+  const x=-12485-.751*v,z=3607+.66*v
+  gangway(group,x+.66*2,-.1,z+.751*2,x+.66*6.2,-.75,z+.751*6.2,2.05,metal)
+  afloat(45,-1.13,v,78,.64,2.2,metal)
+  afloat(45,-.76,v,78,.14,2.1,0xba956c)
   for(let u=8;u<=82;u+=6){
    dock(u,.12,v,.35,4,.35,0x363a40)
    dock(u,1.83,v,.37,.65,.37,[0x274e8e,0xc63141,0xb28d22,0x295499][(v+48)/16])
@@ -36,7 +44,7 @@ export function westCoast(scene){
    dock(u,2.17,v,.38,.28,.38,white)
    if((u+v)%7===0)continue
    const l=9+Math.cos(u+v),m=12+Math.sin(u)*2
-   const boat=(x,y,w,h,d,c,g,roll)=>dock(u,-1.52+y,v+6+x,w,h,d,c,Math.PI/2,g,roll)
+   const boat=(x,y,w,h,d,c,g,roll)=>afloat(u,-1.52+y,v+6+x,w,h,d,c,Math.PI/2,g,roll)
    boat(0,.22,l/2,1,1.69,white,round)
    boat(0,.54,l/2+.06,.35,1.72,blue,round)
    boat(0,.93,l*.69,.43,2.63,white)
@@ -50,6 +58,7 @@ export function westCoast(scene){
    }
   }
  }
+ pontoons.finish()
  // The land mesh ends at the first column. Extend wet sand down to sea level.
  const shore=[[-11483,4604,-11322],[-11443,4619,-11285],[-11391,4661,-11249],[-11349,4714,-11248],[-11333,4748,-11248],[-11322,4786,-11246],[-11318,4826,-11229],[-11319,4888,-11226],[-11361,5068,-11300],[-11384,5099,-11365]]
  foreshore(group,false,random,shore.map(([x,z,u])=>[x,z,u,z]),19)
@@ -61,7 +70,7 @@ export function westCoast(scene){
   ctx.fillStyle=ink;ctx.font=label.length===1?'bold 86px sans-serif':'bold 64px sans-serif';ctx.textAlign='center';ctx.fillText(label,canvas.width/2,label.length===1?80:71,canvas.width-6)
   const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace
   const face=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,alphaTest:color==='transparent'?.45:0}))
-  face.position.set(x,y,z);face.rotation.y=angle;group.add(face)
+  face.position.set(x,y,z);face.rotation.y=angle;group.add(face);return face
  }
  const shops=[]
  const buildings=marinaBuildings(group,shops)
@@ -82,6 +91,7 @@ export function westCoast(scene){
   shop(-8.4,2.6,2,.22,10.6,c)
   shop(-7.7,3.43,.4,1.48,10.6,c)
   sign(x-7.94*Math.cos(b),3.43,z+7.94*Math.sin(b),9,1.46,b-Math.PI/2,['조개구이','바다횟집','CAFE','해물칼국수','마트'][j%5],c)
+  if(j%5===0)storefront(group,put,x,z,b,'grill')
   shop(0,h,16,.32,11,white)
  }
  eulwangDetails(group,put,random,sign,round)
@@ -126,13 +136,18 @@ export function westCoast(scene){
   scene.add(group)
   foreshore(group,flat,random)
   facilities({put,pine,sign,shops,round,random},flat)
+  if(flat){
+   storefront(group,put,-7314,6487,-2.83,'bakery')
+   storefront(group,put,-7299,6534,-2.83,'noodles')
+   storefront(group,put,-7252,6518,.31,'stay')
+  }
   flush()
   return group
  }
  const wangsan=buildBeach(false),masian=buildBeach(true)
  const ferry=group=new T.Group()
  scene.add(ferry)
- sammok(put,sign,shops,round,cone)
+ sammok(put,sign,shops,round,cone,ferry,cube)
  flush()
  function views(x,z){
   const distance=Math.hypot(x+4170,z+1030)
