@@ -62,7 +62,7 @@ export function sunTour({sky,sun,fog,visit,apply}){
   }
   get('sunSpots').append(card)
  }
- return function advanceSun(dt){
+ function advanceSun(dt){
   if(bearing===null)return
   elapsed=Math.min(36,elapsed+dt)
   const dawn=bearing<Math.PI/2
@@ -72,4 +72,15 @@ export function sunTour({sky,sun,fog,visit,apply}){
   fog.color.set(dawn?0xcc7380:0xd75636).lerp(haze,.42*t)
   sun.intensity=1.45+1.25*t
  }
+ advanceSun.sunrise=()=>{
+  current='day'
+  conditions='clear'
+  light(.41)
+ }
+ advanceSun.night=()=>{
+  current='night'
+  conditions='clear'
+  light(null)
+ }
+ return advanceSun
 }

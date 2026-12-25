@@ -94,10 +94,16 @@ export function facilities({put,pine,sign,shops,round,random},flat){
    const y=j*3.7+1.62
    box(-7.04,y,0,.13,3,19.4,0x324d63)
    if(label==='OCEAN   STAY'){
+    box(-7.69,y+1.71,0,1.48,.35,20.4,0xa69e91)
+    if(j>0)for(let k=-10;k<=10;k+=4)box(-7.64,y,k,1.32,3.64,.18,0x95897d)
+    if(j>1){
+     box(-8.19,y-.62,0,.065,.075,20,0x252732)
+     for(let k=-10;k<=10;k+=.28)box(-8.18,y-1.12,k,.036,.98,.034,0x343036)
+    }
     for(const k of [-8,-4,0,4,8]){
      box(-7.12,y,k,.08,2.68,3.65,(k/4+j)%3?0xffcf84:0x475469)
      if(j!==1)box(-7.32,y-1.18,k,.8,.14,3.8,dark)
-     if(j!==1)box(-7.66,y-.72,k,.08,.84,3.7,0x6b8086)
+     if(j>1)box(-7.73,y-1.45,k,1.05,.16,3.9,0x847d76)
     }
    }
    for(let k=-9;k<=9;k+=2)box(-7.16,y,k,.15,3,.1,cream)
@@ -198,5 +204,5 @@ export function facilities({put,pine,sign,shops,round,random},flat){
  poles(-7291,6500,1.245,10)
  cafe(-7314,6487,-2.83,2,'마시안  바다제빵소',0xf4f2ed)
  cafe(-7299,6534,-2.83,1,'바지락  해물칼국수',0xf5dec0)
- cafe(-7252,6518,.31,3,'OCEAN   STAY',cream)
+ cafe(-7252,6518,.31,6,'OCEAN   STAY',0x91887c)
 }

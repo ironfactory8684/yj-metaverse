@@ -85,7 +85,27 @@ export function seasideTable(scene){
   for(let k=-80;k<=80;k++)box(k*.0088,.731,.57,.0009,.0006,.75,k%3?0x834326:0xb6794b)
   box(0,.41,0,.47,.05,.43,timber)
   box(0,.73,-.21,.47,.6,.055,timber)
-  if(id===10){
+  if(id===10||id===13){
+   if(id===13){
+    // Projecting bay facing the ferry landing.
+    box(0,-.085,.32,5,.17,2.86,timber)
+    box(0,2.69,.32,5,.14,2.86,ivory)
+    for(const d of [-1,1]){
+     box(d*2.43,1.3,.32,.14,2.6,2.86,0x715443)
+     box(d*1.05,1.3,1.57,.055,2.6,.09,steel)
+     box(d*1.9,.68,1.43,.93,.06,.48,timber)
+     disc(d*1.9,.84,1.35,.1,.28,ivory,.071)
+     for(let i=-3;i<=3;i++)oval(d*1.9+i*.022,1.04,1.35,.035,.147,.04,0x577343).rotation.z=-i*.33
+    }
+    box(0,1.25,-.95,4.86,2.65,.12,0x885e43)
+    for(let i=-18;i<=18;i++)box(i*.13,1.25,-.86,.106,2.65,.065,i%3?0xbd9568:0xac815a)
+    for(const y of [.92,1.54]){
+     box(2.25,y,.15,.33,.055,1.56,timber)
+     for(let j=-2;j<3;j++)disc(2.22,y+.13,.16+j*.24,.088,.19,j%2?ivory:0x5a7472,.072)
+    }
+    box(0,.61,1.57,4.86,.06,.12,steel)
+    box(0,.26,1.57,4.86,.52,.1,0x967456)
+   }
    cup=new T.Group();pastry=new T.Group();stage.add(cup,pastry)
    disc(-.125,.744,.39,.108,.015,ivory)
    const mug=add(new T.LatheGeometry([[0,0],[.045,0],[.058,.015],[.069,.107],[.068,.112],[.064,.112],[.063,.106],[.055,.021],[0,.015]].map(p=>new T.Vector2(...p)),48),ivory,0,0,0,cup)
@@ -111,6 +131,47 @@ export function seasideTable(scene){
    for(const x of [-1.4,1.4])box(x,.53,1.72,.085,1.06,.085,timber)
    for(const y of [.55,.98])box(0,y,1.72,5,.054,.056,timber)
    return
+  }
+  if(id===12){
+   box(0,-.08,0,9,.15,7,timber)
+   for(let i=-10;i<=10;i++)box(i*.43,-.014,0,.425,.025,7,i%2?0xbb926f:0xb58c69)
+   box(0,3,0,9,.1,7,ivory)
+   box(0,1.45,-2.4,9,3,.12,ivory)
+   box(0,.5,-2.31,9,1,.1,timber)
+   for(let i=-8;i<=8;i++)box(i*.5,.52,-2.23,.035,1.04,.08,0x60381e)
+   for(const x of [-3,0,3]){
+    disc(x,2.67,.36,.015,.7,steel)
+    disc(x,2.26,.36,.29,.27,0xab4224,.1)
+    disc(x,2.125,.36,.23,.02,ivory).material.emissive.setHex(0xffbb63)
+    for(const s of [-1,1]){
+     box(x+s*.59,.34,.56,.067,.68,.56,0x482e23)
+     box(x+s*.17,.208,0,.041,.42,.36,timber)
+    }
+    if(x===0)continue
+    box(x,.704,.56,1.45,.06,.82,timber)
+    box(x,.41,0,.5,.06,.44,timber)
+    box(x,.71,-.21,.5,.62,.05,timber)
+    disc(x,.79,.63,.15,.117,ivory,.085)
+    disc(x+.43,.837,.63,.061,.2,steel)
+   }
+   for(const s of [-1,1]){
+    box(4.4*s,.47,0,.14,.94,7,timber)
+    for(let j=-3;j<=3;j++)box(4.4*s,1.9,j,.13,2.15,.07,steel)
+    for(let j=0;j<3;j++){
+     box(s*(1+j*.65),1.84,-2.3,.52,.96,.05,0x6e321e)
+     const plaque=box(s*(1+j*.65),1.84,-2.26,.45,.88,.04,0xffffff)
+     const canvas=document.createElement('canvas')
+     canvas.width=192;canvas.height=384
+     const ctx=canvas.getContext('2d')
+     ctx.fillStyle='#f7e4bf';ctx.fillRect(0,0,192,384)
+     ctx.textAlign='center';ctx.font='bold 56px sans-serif'
+     ctx.fillStyle='#492d22'
+     const name=(s<0?['해물칼국수','해물파전','보리밥']:['왕만두','바지락탕','새우구이'])[j]
+     Array.from(name).forEach((ch,n)=>ctx.fillText(ch,96,208+(n-(name.length-1)/2)*65))
+     plaque.material.map=new T.CanvasTexture(canvas)
+     plaque.material.map.colorSpace=T.SRGBColorSpace
+    }
+   }
   }
   if(id===11){
    disc(0,.756,.45,.211,.051,steel)
@@ -176,14 +237,14 @@ export function seasideTable(scene){
   if(!id){diner(origin,0,0,'walk',0,false);return}
   if(id!==current){
    cup?.removeFromParent();pastry?.removeFromParent()
-   items.splice(0).forEach(m=>{m.removeFromParent();m.geometry.dispose();m.material.dispose()})
+   items.splice(0).forEach(m=>{m.removeFromParent();m.geometry.dispose();m.material.map?.dispose();m.material.dispose()})
    sticks.length=steam.length=0;noodles=null
    build(id)
   }
-  stage.position.copy(origin);stage.position.y=id===10?3.7:0;fill.visible=true
-  stage.rotation.y=id===10?-2.47:2.06
+  stage.position.copy(origin);stage.position.y=id===10?3.7:origin.y;fill.visible=true
+  stage.rotation.y=id===13?Math.PI-.136:id===10?-2.47:2.06
   const world=(x,y,z)=>stage.localToWorld(new V(x,y,z))
-  if(id===10){
+  if(id===10||id===13){
    const smooth=T.MathUtils.smoothstep
    const eating=action==='bread',drinking=action==='coffee'
    const grip=smooth(t,0,.16)-smooth(t,.86,1)
@@ -229,6 +290,23 @@ export function seasideTable(scene){
    return
   }
   const smooth=T.MathUtils.smoothstep
+  if(id===12&&t<0){
+   const u=1+t*4.5/2.5
+   const approach=smooth(u,0,.78),sit=smooth(u,.74,1)
+   const yaw=Math.PI/2-stage.rotation.y
+   diner(world(-1.84*(1-approach),0,0),yaw-Math.PI/2*(1-smooth(u,.56,.81)),u<.74?1.09:0,'walk',dt,true,{seat:sit,resting:true})
+   for(const stick of sticks)stick.visible=false
+   for(const mist of steam)mist.visible=false
+   food.visible=false
+   cam.position.copy(world(-1.6+2.43*u,1.54,3.23-.88*u))
+   cam.lookAt(world(-1.19*(1-approach),1.13-.17*sit,.13))
+   return
+  }
+  if(id===12){
+   for(const stick of sticks)stick.visible=true
+   for(const mist of steam)mist.visible=true
+   food.visible=true
+  }
   const lift=smooth(t,.12,.61),withdraw=smooth(t,.73,.97)
   const pinch=smooth(t,.055,.15)-smooth(t,.65,.73)
   const open=smooth(t,.46,.60)-smooth(t,.643,.74)

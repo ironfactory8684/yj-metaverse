@@ -169,9 +169,20 @@ export function buildSouth(scene,data,car){
  }
  southBeaches(scene,put,rnd,stone,ball,block)
  const mat=new T.MeshLambertMaterial()
+ // Small in-game parking apron between the road and the jetty.
+ put(-6655,-.042,7489,16,.1,15,0x52565a)
+ for(let i=-2;i<=3;i++){
+  const x=-6656.5+3*i
+  put(x,.016,7493,.105,.013,6,white)
+  if(i===3)continue
+  put(x+1.5,.016,7496,3,.013,.11,white)
+  put(x+1.5,.086,7495.3,1.73,.145,.19,0x24282a)
+  for(const sign of [-1,1])put(x+1.5+sign*.54,.09,7495.3,.27,.15,.2,0xeeb839)
+ }
+ coastalLamp(scene,-6662,3,7496,3.8,true)
  // Stylized Maedorang silhouette offshore, aligned with the sunrise view.
  for(let i=-18;i<=18;i++){
-  const h=2+18*Math.pow(1-Math.abs(i)/19,1.45)+Math.sin(i*.8)*.8
+  const h=1.5+18*(i< -6?Math.pow((i+19)/13,3.3):Math.pow((19-i)/25,1.18))+Math.sin(i*1.7)*.62
   put(-6360-i*1.22,-1,7696+i*2.15,17,h,8,0x383741,.39,stone,-.14)
  }
  for(const {g,list} of batches.values()){

@@ -143,8 +143,8 @@ export function avatar(scene,winter=null){
   aim(knee,foot,ankle.clone().sub(position(knee)),weight)
   aim(foot,bones[side+'ToeBase'],forward.setY(-.32),weight)
  }
- // The baked rig has no jaw bone. Only the eating avatar owns a deformable copy.
- let face,lipVertices
+ // The baked rig has no jaw bone. Clone facial geometry only for expressions.
+ let face,lipVertices,eyelids
  function updateLips(amount){
   if(!face){
    skin.traverse(m=>{if(m.isSkinnedMesh)face=m})
@@ -166,13 +166,29 @@ export function avatar(scene,winter=null){
   for(const [i,y,z,dy,dz] of lipVertices){a.setY(i,y+amount*dy);a.setZ(i,z+amount*dz)}
   a.needsUpdate=true
  }
+ function closeEyes(amount){
+  if(!eyelids){
+   if(!face)updateLips(0)
+   eyelids=[]
+   const a=face.geometry.attributes.position
+   for(let i=0;i<a.count;i++){
+    const y=a.getY(i),z=a.getZ(i),x=Math.abs(a.getX(i))
+    const eye=i>=15826
+    const weight=eye?1:i<7078&&z>.033&&x>.004&&x<.058?1-T.MathUtils.smoothstep(Math.abs(y-1.4416),.006,.018):0
+    if(weight)eyelids.push([i,y,z,(1.4416-y)*weight*.96,eye?-.012:0])
+   }
+  }
+  const a=face.geometry.attributes.position
+  for(const [i,y,z,dy,dz] of eyelids){a.setY(i,y+amount*dy);a.setZ(i,z+amount*dz)}
+  a.needsUpdate=true
+ }
  let move=0,run=0,cycle=0,pedal=0
  const update=(p,yaw,speed,mode,dt,visible,pose={})=>{
   root.visible=visible
   if(!visible)return
   const ride=mode==='ride',seat=ride?1:pose.seat||0
   const ground=pose.gesture==='sit'
-  shadow.visible=!ride&&seat<.15
+  shadow.visible=!pose.inBed&&!ride&&seat<.15
   root.position.copy(p);root.rotation.y=Math.PI/2-yaw
   if(ride)root.translateZ(pose.seatIndex>=2?-.66:.66).translateX(pose.seatIndex%2?-.38:.38)
   move=T.MathUtils.damp(move,ride?0:Math.min(1,speed/.7),15,dt)
@@ -197,7 +213,7 @@ export function avatar(scene,winter=null){
   skin.position.y=correction*(1-run*.85)*(1-seat)+(p.y+(ride?1.17:ground?.14:.525)-position(bones.Hips).y)*seat
   if(pose.bite)skin.position.y+=.225
   if(pose.keyboard!==undefined)skin.position.y+=root.getWorldPosition(new V()).y-p.y
-  if(seat||pose.bend||pose.grip){
+  if(seat||pose.bend||pose.grip||pose.inBed){
    if(pose.twist){
     bones.Spine1.rotateY(.32*pose.twist)
     bones.Head.rotateX(.24*Math.abs(pose.twist))
@@ -219,6 +235,9 @@ export function avatar(scene,winter=null){
      reach(s,root.localToWorld(new V(key,.803+.028*Math.sin(t*13+i),.51)),1)
     }else if(pose.zipline){
      reach(s,root.localToWorld(new V(i*.22,1.29,.21)),1)
+    }else if(pose.inBed){
+     aim(bones[s+'Arm'],bones[s+'ForeArm'],world(i*.17,-1,.05),1)
+     aim(bones[s+'ForeArm'],bones[s+'Hand'],world(-i*.2,-1,.13),1)
     }else if(pose.resting){
      aim(bones[s+'Arm'],bones[s+'ForeArm'],world(i*.16,-1,.21),1)
      aim(bones[s+'ForeArm'],bones[s+'Hand'],world(-i*.35,-.58,1),1)
@@ -281,6 +300,7 @@ export function avatar(scene,winter=null){
    bones.Head.rotateY(-.055*pose.nod)
    updateLips(pose.open)
   }
+  if(pose.inBed)closeEyes(pose.sleep)
   dress?.(!!pose.bite)
   root.userData.action=pose.action|| (ride?'pedal':move<.1?'idle':run>.5?'run':'walk')
  }
