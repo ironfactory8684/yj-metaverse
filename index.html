@@ -52,7 +52,7 @@ body.in-museum section{display:none}
  #poses button{width:49px;height:49px;background:#152231d9;border-color:#ebc282b0;font-size:11px}
  #poses span{display:block;font-size:18px}
  #poses #leap{width:75px;height:75px;background:linear-gradient(#db4957,#b52939);border:3px solid ivory;font-size:17px}
- .onfoot footer{top:15%;bottom:auto;left:3%;gap:4px}
+ .onfoot footer{top:max(15%,calc(5% + 82px));bottom:auto;left:3%;gap:4px}
  .onfoot #map{width:62px}
  .onfoot #actions,.onfoot.in-museum #actions{left:auto;right:3%;transform:none;bottom:calc(clamp(104px,min(37vw,20vh),156px) + 10vh);max-width:68%;flex-wrap:wrap;justify-content:flex-end}
  .onfoot #actions button{font-size:12px;padding:9px}
@@ -60,7 +60,7 @@ body.in-museum section{display:none}
  .in-museum #poses [data-pose]{display:none}
  @media(max-height:520px){
   #locations{max-height:23vh;overflow:auto;touch-action:pan-y}
-  .onfoot footer{top:29%;display:flex;align-items:center}
+  .onfoot footer{top:max(29%,calc(5% + 82px));display:flex;align-items:center}
   .onfoot #map{display:none}
   #poses{grid-template-columns:repeat(3,49px)}
   #poses #leap{grid-column:1/-1;width:62px;height:62px}
@@ -159,6 +159,49 @@ body.in-museum #poses [data-pose="sit"]{display:block}
 #actions #zipBoard{background:#ffda91;color:#16283d;font-weight:800}
 .zipping #actions button:not(#zipBoard):not(#zipView):not(#zipExit),.zipping #touch,.zipping #mobileWalk,.zipping footer,.zipping section{display:none}
 .zipping #actions{bottom:10%;max-width:96%;justify-content:center;flex-wrap:wrap}
+#journalOpen{position:absolute;right:0;top:calc(100% + 14px);white-space:nowrap;background:#102738f5;padding:9px 15px;border-radius:22px;font-size:13px;color:#ffdd96}
+#journal{width:min(420px,86vw);max-height:80dvh;padding:0;border:1px solid #ffffff42;border-radius:20px;background:#122b40;color:white;text-shadow:none;user-select:text;touch-action:auto;overscroll-behavior:contain}
+#journal::backdrop{background:#06172499}
+#journalBar{display:flex;align-items:center;gap:8px;padding:14px 16px;position:sticky;top:0;background:#122b40;z-index:1}
+#journalBar h2{margin:0 auto 0 0;font-size:18px}
+#journal .compose{background:#ffda94;color:#11293a;font-weight:bold}
+#journal #newNote,#journal #journalClose{width:36px;height:36px;padding:0;font-size:22px}
+#journal #refreshNotes{padding:7px 9px;font-size:12px}
+#noteForm{padding:0 20px 14px}
+#journal #journalStatus{margin:8px 20px}
+#entries .replyBar{display:flex;align-items:center;justify-content:space-between;padding:6px 0}
+#entries .replyBar span{color:#ffda94}
+#journal h2{margin:0 0 8px}
+#journal button{padding:7px 12px;font-size:13px;border-radius:20px}
+#entries .remove{float:right}
+#journalHint{font-size:13px;color:#ffdd96}
+#journal output{display:block;margin-top:12px}
+#journal input,#journal textarea{display:block;width:100%;box-sizing:border-box;margin:14px 0 10px;padding:12px;border:0;border-radius:12px;font:16px/1.6 system-ui;resize:vertical;color:#102738;background:#fffaf0}
+#journalSave{background:#ffda94;color:#11293a;font-weight:bold}
+#journalSave:disabled{opacity:.55}
+#journal output,#entries time{font:12px system-ui;color:#bed3e2}
+#journalSort{display:flex;gap:4px;margin:0 20px;padding:4px;background:#091e30;border-radius:22px}
+#journalSort button{flex:1;border:0;background:transparent;color:#bed3e2}
+#journalSort button[aria-pressed=true]{background:#ffda94;color:#11293a;font-weight:bold}
+#entries{padding:0 20px 20px}
+#entries .like{margin:0 0 10px;color:#ffdae2;border-color:#ffb6c655;font-weight:600}
+#entries .like[aria-pressed=true]{color:#54192b;background:#ffb7c7;border-color:#ffb7c7}
+#entries .replies{background:#091e3099;padding:4px 12px;border-radius:12px}
+#entries .comment{padding:12px 0;border-top:1px solid #ffffff26}
+#entries form{padding:0 0 10px}
+#entries button:disabled{opacity:.5}
+#entries article{border-top:1px solid #ffffff33;margin-top:16px;padding-top:14px}
+#entries b{margin-right:10px;overflow-wrap:anywhere}
+#entries p{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.6 system-ui;clear:both;padding-top:6px}
+#homeTrip{position:fixed;inset:0;z-index:5;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:4vh 12px;box-sizing:border-box;background:linear-gradient(#091d3580,transparent 35%,transparent 60%,#091d3580)}
+#homeTrip article{background:#0b2239f5;border:1px solid #ffffff33;padding:15px;border-radius:20px;width:min(420px,100%);box-sizing:border-box;pointer-events:auto}
+#homeTrip b{display:block;font-size:21px;margin:5px 0}
+#homeTrip p{margin:6px 0;color:#d2e4ed;line-height:1.45;font-size:13px}
+#homeTrip progress{width:100%;accent-color:#65ebca}
+#homeTrip button,#homeTrip a{display:inline-block;border-radius:12px;padding:10px 12px;font-size:14px;text-decoration:none;margin:3px;color:white;background:#23445f}
+#homeTrip button:first-of-type{background:#85f3d1;color:#082e36;font-weight:bold}
+#homeTrip a{float:right}
+@media(max-height:520px){#homeTrip{padding:6px;flex-direction:row;align-items:flex-start;gap:6px}#homeTrip article{max-height:95vh;overflow:auto;touch-action:pan-y}}
 </style>
 <div id="splash">
  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -190,10 +233,31 @@ body.in-museum #poses [data-pose="sit"]{display:block}
  <div class="status" role="status"><div class="track"></div><div id="loadStatus">영종도를 불러오고 있어요</div><button id="retryLoad" hidden>다시 시도</button></div>
 </div>
 
+<dialog id="journal" aria-labelledby="journalTitle">
+<div id="journalBar">
+<h2 id="journalTitle">영종도 방명록</h2>
+<button id="refreshNotes">새로고침</button>
+<button id="newNote" class="compose" aria-label="새 글 쓰기" aria-controls="noteForm" aria-expanded="false">+</button>
+<button id="journalClose" aria-label="방명록 닫기">×</button>
+</div>
+<form id="noteForm" hidden>
+<div id="journalHint">누구나 볼 수 있어요. 개인정보는 적지 마세요.</div>
+<input id="writer" maxlength="16" aria-label="별명" placeholder="별명 (비우면 익명)">
+<textarea rows="4" maxlength="1000" aria-label="영종도에 대한 생각" placeholder="오늘 영종도에서 어떤 순간이 기억에 남았나요?"></textarea>
+<button id="journalSave" disabled>공개로 남기기</button>
+</form>
+<div id="journalSort" role="group" aria-label="방명록 글 정렬">
+<button type="button" value="latest" aria-pressed="true">최신순</button>
+<button type="button" value="likes" aria-pressed="false">좋아요 많은 순</button>
+</div>
+<output id="journalStatus"></output>
+<div id="entries"></div>
+</dialog>
+<script type="module" src="./src/journal.js?v=read1"></script>
 <div id="hud"><div id="mobileWalk"><button id="stick" aria-label="이동 조이스틱"><i></i></button>
-<div id="pedals"><button id="recover">도로 복귀</button><button id="brake">브레이크</button></div><div id="poses"><button data-pose="dance"><span>🎵</span>춤</button><button data-pose="sit"><span>🧘</span>바닥 앉기</button><button data-pose="wave"><span>👋</span>인사</button><button id="leap">점프</button></div></div><article id="exhibit" hidden><button id="exClose" aria-label="해설 닫기">×</button><small id="exNumber"></small><h2 id="exTitle"></h2><div id="exSub"></div><p id="exBody"></p></article><header><small><span id="online">접속 확인 중</span></small><h1 id="place"></h1>영종도 · 실제 도로망</header><aside><small id="lap">ISLAND DRIVE</small><div id="goal"></div></aside><footer><button id="pan" hidden>거리 보기 V</button><canvas id="map" width="300" height="300"></canvas><button id="openMap">전체 지도　M</button></footer><section><strong id="speed">0</strong> KM/H<br><small id="time"></small></section><div id="actions"><button id="ride" hidden>레일바이크 타기 E</button><button id="tour"></button><button id="mode"></button></div><nav id="help">W/S 가속·후진　 A/D 좌우 조향　 Space 제동　 M 지도　 P 정지</nav><div id="msg">영종도 지도 불러오는 중…</div><div id="touch"><div><button id="a">◀</button> <button id="d">▶</button></div><div><button id="r">↻</button> <button id="s">후진</button> <button id="w">가속</button></div></div></div>
+<div id="pedals"><button id="recover">도로 복귀</button><button id="brake">브레이크</button></div><div id="poses"><button data-pose="dance"><span>🎵</span>춤</button><button data-pose="sit"><span>🧘</span>바닥 앉기</button><button data-pose="wave"><span>👋</span>인사</button><button id="leap">점프</button></div></div><article id="exhibit" hidden><button id="exClose" aria-label="해설 닫기">×</button><small id="exNumber"></small><h2 id="exTitle"></h2><div id="exSub"></div><p id="exBody"></p></article><header><small><span id="online">접속 확인 중</span></small><h1 id="place"></h1></header><aside><small id="lap">ISLAND DRIVE</small><div id="goal"></div><button id="journalOpen">영종도 방명록</button></aside><footer><button id="pan" hidden>거리 보기 V</button><canvas id="map" width="300" height="300"></canvas><button id="openMap">전체 지도　M</button></footer><section><strong id="speed">0</strong> KM/H<br><small id="time"></small></section><div id="actions"><button id="ride" hidden>레일바이크 타기 E</button><button id="tour"></button><button id="mode"></button></div><nav id="help">W/S 가속·후진　 A/D 좌우 조향　 Space 제동　 M 지도　 P 정지</nav><div id="msg">영종도 지도 불러오는 중…</div><div id="touch"><div><button id="a">◀</button> <button id="d">▶</button></div><div><button id="r">↻</button> <button id="s">후진</button> <button id="w">가속</button></div></div></div>
 <div id="atlas" hidden>
-<div class="row" id="locations"><button id="close">닫기 ×</button></div>
+<div class="row" id="locations"><a href="?homecoming">공항 귀가 체험</a><button id="close">닫기 ×</button></div>
 <canvas id="world"></canvas>
 <div class="row"><div id="choice"><span id="selection"></span><small>도로 선택 · 드래그 이동 · 휠 확대</small></div>
 <button id="minus">−</button><button id="plus">＋</button><button id="fit">전역</button>
@@ -203,7 +267,7 @@ body.in-museum #poses [data-pose="sit"]{display:block}
 <script type="importmap">{
   "imports": {
     "./src/network/live.js": "./src/network/live.js?v=car1-deer1",
-    "./src/transport/buses.js": "./src/transport/buses.js?v=cabin2",
+    "./src/transport/buses.js": "./src/transport/buses.js?v=home1",
     "./src/transport/bus-service.js": "./src/transport/bus-service.js?v=cabin2",
     "./src/transport/bus-paths.js": "./src/transport/bus-paths.js?v=cabin2",
     "three": "./node_modules/three/build/three.module.js",
@@ -229,7 +293,7 @@ body.in-museum #poses [data-pose="sit"]{display:block}
 <script type="module">
 const splash=document.getElementById('splash')
 try{
- await import('./src/game.js?v=drive2-trail1-wall2')
+ await import('./src/game.js?v=drive2-trail1-wall2-home1')
  splash.classList.add('done')
  setTimeout(()=>splash.remove(),340)
 }catch(error){

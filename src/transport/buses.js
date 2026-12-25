@@ -140,7 +140,7 @@ function livery(n){
  if(['111','117','304','306','307','320'].includes(n))return 0xc94240
  return blue
 }
-function coach(number){
+export function coach(number){
  const g=new T.Group()
  const box=(...args)=>part(g,...args)
  box(0,1,0,2.45,1.36,10.7,livery(number))

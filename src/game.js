@@ -1,3 +1,4 @@
+import {daylightSky,sunOffset} from './environment/daylight.js'
 import {zipRide} from './player/zipline.js'
 import {zipAccess,span as zipLength} from './regions/zipline.js'
 import {mountainCameraY} from './regions/baegun-camera.js'
@@ -41,8 +42,8 @@ const {sin,cos,PI}=Math, tau=2*PI,R=410,V=T.Vector3
 let seed=71
 const rand=()=> (seed=seed*16807%2147483647)/2147483647
 scene.fog=new T.FogExp2(0xc8d6df,.00165)
-scene.add(new T.HemisphereLight(0xeaf3ff,0xadaab4,1.58))
-const sun=new T.DirectionalLight(0xffe1bc,3.1)
+scene.add(new T.HemisphereLight(0xe0efff,0xbcb5a9,1.66))
+const sun=new T.DirectionalLight(0xffedd6,3.05)
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFSoftShadowMap
 sun.castShadow=true
@@ -54,18 +55,8 @@ scene.add(sun,sun.target)
 function mesh(g,m,parent=scene){
  const o=new T.Mesh(g,m);parent.add(o);return o
 }
-const sky=mesh(new T.SphereGeometry(1700,48,32),new T.ShaderMaterial({side:T.BackSide,vertexShader:`varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec3 v;void main(){
-vec3 d=normalize(v);float h=max(d.y,0.),s=distance(d,normalize(vec3(-.6,.115,-1.)));
-vec3 c=mix(vec3(.81,.86,.89),vec3(.15,.43,.73),smoothstep(0.,.72,h));
-vec2 p=d.xz/(.08+h)*2.;
-float f=0.;
-for(int i=0;i<6;i++){
- f+=sin(p.x+sin(p.y))*cos(p.y+.5*sin(p.x))/exp2(float(i));
- p=mat2(1.6,1.2,-1.2,1.6)*p+vec2(4.,7.);
-}
-c=mix(c,vec3(.99,.97,.94),smoothstep(.04,.76,f)*smoothstep(.0,.22,h)*.75);
-c+=vec3(.28,.22,.06)*exp(-s*4.)+vec3(.42,.55,.7)*(1.-smoothstep(.041,.044,s));
-gl_FragColor=vec4(c,1.);}`}))
+const sky=daylightSky(scene.fog.color)
+scene.add(sky)
 const cube=new T.BoxGeometry(),rock=new T.DodecahedronGeometry()
 function part(parent,x,y,z,w,h,l,color,g=cube){
  let o=mesh(g,new T.MeshStandardMaterial({color}),parent);o.position.set(x,y,z);o.scale.set(w,h,l);return o
@@ -204,7 +195,7 @@ function westViews(x,z){
 }
 import {section,track,shorePoint} from './transport/rail.js'
 const coast=parks(scene,lotCar)
-const sea=makeSea(),port=harbor(scene,lotCar)
+const sea=makeSea(sun),port=harbor(scene,lotCar)
 scene.add(sea)
 for(const t of lotCars){
  t.position=t.o.getWorldPosition(new V())
@@ -1343,6 +1334,13 @@ function onFoot(){
  return !zip.active&&mode==='walk'&&!panorama&&!waiting&&!accessMotion&&!sitting&&!paused&&!indoor?.reading&&!indoor?.zoom&&!indoor?.stair&&$('atlas').hidden
 }
 let showArrivals=false
+let carryBag=false
+const luggageButton=recreationButton('luggage','캐리어 챙기기',()=>{
+ carryBag=!carryBag
+ luggageButton.textContent=carryBag?'캐리어 ✓':'캐리어 챙기기'
+ luggageButton.setAttribute('aria-pressed',String(carryBag))
+ if(carryBag)announce('소형 캐리어 선택 · 실제 반입은 노선별 기준 확인')
+})
 const timetableButton=recreationButton('busTimes','도착 정보',()=>{showArrivals=!showArrivals})
 const busButtons=routes.map(route=>{
  const b=recreationButton('bus'+route.number,route.number+'번 타기',()=>boardBus(route))
@@ -1358,10 +1356,14 @@ function boardBus(route){
  const trip=buses.available(live.now()).find(t=>t.route===route)
  if(!trip)return announce('버스가 출발했습니다')
  salon??=busCabin()
- salon.reset()
+ salon.reset(carryBag)
+ trip.carry=carryBag
+ carryBag=false
+ luggageButton.textContent="캐리어 챙기기"
+ luggageButton.setAttribute("aria-pressed","false")
  busTrip=trip
  mode='bus';platformWalk=taxiOverview=cameraReturn=null
- pad.reset();portrait=false;look=.48;pitch=0;walkVelocity=0
+ pad.reset();portrait=false;look=.48;pitch=trip.carry ? .65 : 0;walkVelocity=0
  heading=journeyAt(trip,live.now()).angle
 }
 const busSeat=recreationButton('busSeat','빈자리 앉기 X',toggleBusSeat)
@@ -1437,7 +1439,7 @@ function busHud(){
  document.body.classList.toggle('onfoot',!salon.state.seat)
  busSeat.hidden=!salon.state.seat&&!salon.nearest(live.occupied)
  busSeat.textContent=salon.state.seat?'일어나기 X':'빈자리 앉기 X'
- $('place').textContent=route.number+'번 · 탑승 '+live.passengers(room)+'명'
+ $('place').textContent=route.number+'번 · 탑승 '+live.passengers(room)+'명'+(busTrip.carry?' · 캐리어':'')
  $('lap').textContent=p.stopped?'정차 중 · '+route.legs[p.i].name:'운행 중'
  $('goal').textContent='다음 정류장 · '+p.next.name
  $('msg').textContent=request?request.next.name+'에서 내립니다':noticeTime>0?notice:''
@@ -1613,7 +1615,7 @@ onkeydown=e=>{
  if(!e.repeat)key(keyName(e),true)
 }
 onkeyup=e=>key(keyName(e),false)
-onblur=()=>{pad.reset();fastWalk=false;lastTap=-Infinity;for(let k in keys)keys[k]=false}
+onblur=$('journal').onfocusin=()=>{pad.reset();fastWalk=false;lastTap=-Infinity;for(let k in keys)keys[k]=false}
 for(const k of 'wasdr'){
  $(k).onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);key(k,true)}
  $(k).onlostpointercapture=()=>key(k,false)
@@ -1907,7 +1909,7 @@ function tick(dt){
  const center=view&&park?new V(...view):view?(streetViews===cityViews?cityPoint:street)(...view):player.position
  document.body.classList.toggle("viewing",!!view)
  if(coast.visible){coast.update(center.x,center.z,clock,busTime/1000);coast.updateFleet(live.now(),center.x,center.z,{...live.fleet(),...(ticket&&!waiting?{[ticket.depart]:1}:{})},live.motions())}
- sun.target.position.set(center.x,0,center.z);sun.position.set(center.x-120,155,center.z-143)
+ sun.target.position.set(center.x,0,center.z);sun.position.copy(sun.target.position).add(sunOffset)
  cargoStation.visible=Math.hypot(center.x+1994,center.z-3439)<850
  arex.visible=Math.hypot(center.x-2144,center.z+2448)<950
  buses.update(busTime,center,busTrip?.room)
@@ -2035,6 +2037,7 @@ function hud(){
  cultureButton.hidden=touring||indoor?.watching==='tower'||!indoor?.hall.event||!!indoor.stair||!!seatOrigin
  if(!cultureButton.hidden) cultureButton.textContent=indoor.watching?'관람 종료 Q':indoor.hall.event.show?'♫ 공연 관람 Q':'전시 관람 Q'
  pad.setDriving(canDrive())
+ luggageButton.hidden=true
  timetableButton.hidden=true
  $('goal').classList.remove('all-arrivals')
  if(carHud()||busHud()){showArrivals=false;return}
@@ -2187,6 +2190,7 @@ function hud(){
   if(car)$('goal').textContent='운전자 #'+car.id+' · '+(live.riders(car.id).length===3?'만석':'동승할 자리 선택')
   const arrival=buses.arrival(live.now(),showArrivals)
   if(!car&&arrival){
+   luggageButton.hidden=false
    timetableButton.hidden=false
    timetableButton.textContent=showArrivals?'접기':'도착 정보'
    $('goal').classList.toggle('all-arrivals',showArrivals)
@@ -2195,7 +2199,8 @@ function hud(){
  }
  map.render()
 }
-live=connect(()=>{
+const homecoming=query.has('homecoming')
+if(!homecoming)live=connect(()=>{
  if(passenger)return {room:'world',driver:passenger.driver,mode:'walk',sitting:true,x:player.position.x,y:player.position.y,z:player.position.z,yaw:heading,speed}
  if(busTrip){
   const {x,z,yaw,seat}=salon.state
@@ -2232,7 +2237,7 @@ function frame(now){
  music(concert?indoor.site.key:indoor?.hall.show?indoor.site.key:stage?'jin':null,clock,paused||!$('atlas').hidden)
  const dt=T.MathUtils.clamp((now-last)/1000,0,.1);last=now
  if($('atlas').hidden){
-  if(!paused)tick(dt)
+  if(!paused&&!$("journal").open)tick(dt)
   hud()
   zipHud()
   live.draw(busTrip?salon.scene:indoor?.hall.scene??scene,dt)
@@ -2248,4 +2253,19 @@ function frame(now){
  }
  requestAnimationFrame(frame)
 }
-frame(last)
+if(homecoming){
+ const {homeTrip}=await import('./transport/home-trip.js')
+ $('hud').hidden=true
+ player.visible=parkedCar.visible=false
+ onkeydown=onkeyup=renderer.domElement.onpointerdown=null
+ homeTrip({scene,cam,renderer,car,update(x,z,t){
+  sea.position.set(x,-1.6,z)
+  city.visible=Math.hypot(x-5355,z-191)<1150
+  terrain(x,z)
+  gateways(scene,x,z)
+  sky.position.copy(cam.position)
+  sun.target.position.set(x,0,z)
+  sun.position.copy(sun.target.position).add(sunOffset)
+  fly(t)
+ }})
+}else frame(last)

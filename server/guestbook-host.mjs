@@ -1,0 +1,10 @@
+import http from 'node:http'
+import guestbook from './guestbook.mjs'
+
+const secret=process.env.YJ_GUESTBOOK_SECRET
+if(!secret||secret.length<32)throw Error('Set YJ_GUESTBOOK_SECRET (32+ characters)')
+http.createServer((req,res)=>{
+ if(req.url!=='/api/guestbook'||req.headers.authorization!=='Bearer '+secret)
+  return res.writeHead(403).end()
+ return guestbook(req,res)
+}).listen(8093)

@@ -53,3 +53,13 @@ Three.js로 영종도의 도로와 해안, 공항을 탐험하는 멀티플레�
 [타고버스 인천 목록](https://tagobus.com/city/23)에서 추가한 34개 노선은 `assets/data/bus-local.json`에 노선 ID와 영종·무의도 구간 정류장 좌표를 보관합니다. 노선별 원문은 `https://tagobus.com/route/23/{id}`에서 확인할 수 있습니다. 섬 밖 구간과 미정차 지점은 제외하고 게임 도로에서 순환합니다. M버스와 영종 마을버스는 480초, 나머지 추가 노선은 336초 간격입니다. 삼목선착장의 동인천행은 환승 안내만 제공합니다. ‘도착 정보’ 버튼으로 전체 도착 순서와 다음 정류장을 확인할 수 있습니다. 실시간 차량 데이터는 사용하지 않습니다.
 
 도로망이나 `assets/data/bus*.json`을 바꾼 경우 `node scripts/bus-paths.mjs`으로 경로를 다시 생성하고 `node --test tests/unit/bus.test.js tests/unit/park-signals.test.js`로 검증합니다.
+
+## 영종도 방명록 운영
+
+노트플러스 호스트(ironfactory-1.tail9dd850.ts.net)에 별도 Compose 프로젝트를 실행한다. 노트플러스 DB나 로그인 정보는 사용하지 않는다. 로컬 npm start는 현재 폴더의 .guestbook.json을 사용한다.
+
+1. 서버에 이 저장소의 server/guestbook*.mjs와 deploy/guestbook/을 같은 디렉터리 구조로 복사한다.
+2. openssl rand -hex 32로 생성한 동일한 YJ_GUESTBOOK_SECRET 값을 서버의 deploy/guestbook/.env(권한 600)와 영종도 Vercel Production 환경 변수에 저장한다. 공개 변수로 지정하지 않는다.
+3. deploy/guestbook에서 docker compose up -d --force-recreate를 실행한다. 127.0.0.1:18093 포트를 사용한다. 단일 인스턴스로 유지하며 최신 100건은 yeongjong_posts 볼륨의 .guestbook.json에 저장된다. 백업 시 해당 볼륨을 포함한다.
+4. 전용 Nginx는 127.0.0.1:18094에서 실행된다. docker compose exec -T nginx nginx -t로 확인하고 최초 1회 tailscale funnel --bg --set-path=/yeongjong http://127.0.0.1:18094 를 실행한다. 기존 루트는 3201을 유지한다.
+5. 영종도 사이트를 재배포하고 /api/guestbook의 GET 응답이 200인지 확인한다. 서로 다른 브라우저에서 작성·열람 및 본인 삭제를 확인한다.

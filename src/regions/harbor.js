@@ -272,32 +272,60 @@ function waterfront(group,box,sign){
   o.position.set(160+Math.cos(a)*565,-5,Math.sin(a)*565);o.scale.set(46,14+Math.sin(i*.111)*29+Math.sin(i*7)*4,45);group.add(o)
  }
 }
-export function makeSea(){
+export function makeSea(sun){
+ // The memorial hall has its own sky and fixed sun direction.
+ const light=new T.Vector3(.63,.42,1).normalize()
  const mat=new T.ShaderMaterial({
-  uniforms:{time:{value:0}},
+  fog:true,
+  uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),time:{value:0},lightDir:{value:light}},
   vertexShader:`varying vec3 wp;
-  void main(){wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
-  fragmentShader:`varying vec3 wp;uniform float time;
+  #include <fog_pars_vertex>
+  void main(){
+   wp=(modelMatrix*vec4(position,1.)).xyz;
+   vec4 mvPosition=viewMatrix*vec4(wp,1.);
+   gl_Position=projectionMatrix*mvPosition;
+   #include <fog_vertex>
+  }`,
+  fragmentShader:`varying vec3 wp;
+  uniform float time;
+  uniform vec3 lightDir;
+  #include <fog_pars_fragment>
   float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-  float noise(vec2 p){vec2 a=floor(p),b=fract(p);b=b*b*(3.-2.*b);
-   return mix(mix(hash(a),hash(a+vec2(1.,0.)),b.x),mix(hash(a+vec2(0.,1.)),hash(a+1.),b.x),b.y);}
-  float sea(vec2 p){
-   float t=time*.44;
-   return noise(p+vec2(t,-t))*.5+.27*noise(p*2.7-t)+.15*noise(p.yx*5.2+t)+.08*noise(p*10.6-t);
+  // Value and analytic slope of one ripple layer.
+  vec3 ripple(vec2 p){
+   vec2 a=floor(p),b=fract(p),u=b*b*(3.-2.*b);
+   float i=hash(a),j=hash(a+vec2(1.,0.)),k=hash(a+vec2(0.,1.)),l=hash(a+1.);
+   vec2 row=mix(vec2(i,k),vec2(j,l),u.x);
+   return vec3(mix(row.x,row.y,u.y),6.*b*(1.-b)*vec2(mix(j-i,l-k,u.y),row.y-row.x));
   }
   void main(){
    vec3 view=normalize(cameraPosition-wp);
-   vec2 uv=(wp.xz-vec2(7200.,-200.))*vec2(.68,.38);
-   float h=sea(uv);vec3 n=normalize(vec3(h-sea(uv+vec2(.12,0.)),.42,h-sea(uv+vec2(0.,.12))));
-   float f=pow(1.-clamp(dot(n,view),0.,1.),4.);
+   vec2 p=wp.xz;
+   float t=time*.44;
+   // Fade subpixel ripples before they shimmer at grazing angles.
+   float footprint=length(fwidth(p));
+   float fine=1.-smoothstep(.045,.32,footprint);
+   float mid=1.-smoothstep(.22,1.4,footprint);
+   float broad=1.-smoothstep(1.4,12.,footprint);
+   vec3 swell=ripple(p*vec2(.23,.12)+vec2(-t*.43,t*.17));
+   vec3 chop=ripple(p*vec2(.93,.56)+vec2(-t,t*.63));
+   vec3 detail=ripple(p.yx*vec2(2.6,4.3)-t*1.7);
+   vec2 slope=swell.yz*vec2(.095,.05)*broad+chop.yz*vec2(.16,.1)*mid+detail.zy*vec2(.145,.09)*fine;
+   vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
    vec3 r=reflect(-view,n);
-   vec3 col=mix(vec3(.08,.29,.32),vec3(.34,.53,.72),.28+.65*f);
-   col+=.14*(h-.45)+vec3(.48,.45,.38)*pow(max(0.,dot(r,normalize(vec3(.94,.29,-.19)))),180.);
-   float d=length(cameraPosition-wp);
-   col=mix(col,vec3(.64,.74,.81),smoothstep(40.,1700.,d));
+   float f=pow(1.-clamp(dot(n,view),0.,1.),4.);
+   float silt=ripple(p*.012).x;
+   vec3 water=mix(vec3(.11,.32,.36),vec3(.32,.41,.37),silt);
+   water+=.075*((swell.x-.5)*broad+(chop.x-.5)*mid);
+   vec3 sky=mix(vec3(.62,.72,.77),vec3(.22,.46,.67),smoothstep(.0,.68,r.y));
+   vec3 col=mix(water,sky,.11+.7*f);
+   float spec=clamp(dot(r,lightDir),0.,1.);
+   col+=vec3(1.,.93,.78)*(.19*pow(spec,32.)+.95*pow(spec,320.));
    gl_FragColor=vec4(col,1.);
+   #include <fog_fragment>
   }`
  })
  const o=new T.Mesh(new T.PlaneGeometry(4600,4600),mat);o.rotation.x=-Math.PI/2
+ if(sun)o.onBeforeRender=()=>light.subVectors(sun.position,sun.target.position).normalize()
  return o
 }

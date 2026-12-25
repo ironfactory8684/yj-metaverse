@@ -108,8 +108,23 @@ export function busCabin(){
  mesh(-.62,.76,-4.12,.52,1.33,.41,0x3b4a52)
  bar(-.1,1.05,-4.08,2.1)
  sign(-.61,1.56,-3.81,.96,.15,'운전석  DRIVER')
+ const bag=new T.Group()
+ function bagPart(...args){bag.add(mesh(...args))}
+ bag.visible=false
+ bagPart(0,.265,0,.36,.43,.19,0xff633a)
+ for(const x of [-.13,-.065,0,.065,.13])bagPart(x,.26,-.098,.018,.36,.012,0xffac67)
+ for(const s of [-1,1]){
+  bagPart(s*.075,.65,.06,.014,.36,.014,0xaab2bf)
+  for(const z of [-.07,.07])bagPart(s*.135,.035,z,.048,.07,.05,0x172136)
+ }
+ bagPart(0,.83,.06,.2,.035,.04,0x172136)
+ scene.add(bag)
+ bag.position.set(.59,.02,-2.36)
  const state={x:0,z:-3.38,yaw:PI/2,seat:null}
- function reset(){Object.assign(state,{x:0,z:-3.38,yaw:PI/2,seat:null})}
+ function reset(carry=false){
+  bag.visible=carry
+  Object.assign(state,{x:0,z:-3.38,yaw:carry?1.14:PI/2,seat:null})
+ }
  function nearest(occupied){
   let best,range=1.35
   for(const s of seats){

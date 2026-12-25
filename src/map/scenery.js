@@ -10,6 +10,44 @@ function rgb(c){
 }
 import {walls,front,signs,names,asphalt,highlights} from './streets.js'
 const matte=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+// The facade atlas has cool glass and neutral or warm masonry.
+for(const wall of walls)wall.onBeforeCompile=shader=>{
+ shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+  #include <map_fragment>
+  float glassMask=smoothstep(.004,.05,diffuseColor.b-diffuseColor.r);
+ `).replace('#include <roughnessmap_fragment>',`
+  #include <roughnessmap_fragment>
+  roughnessFactor=mix(.81,.29,glassMask);
+ `).replace('#include <opaque_fragment>',`
+  vec3 sight=normalize(vViewPosition);
+  vec3 reflected=inverseTransformDirection(reflect(-sight,normal),viewMatrix);
+  float grazing=1.-abs(dot(normal,sight));
+  float skyLight=smoothstep(-.06,.42,reflected.y);
+  outgoingLight=mix(outgoingLight,vec3(.41,.58,.71),glassMask*skyLight*(.13+.38*grazing*grazing));
+  float altitude=cameraPosition.y-inverseTransformDirection(sight,viewMatrix).y*length(vViewPosition);
+  outgoingLight*=mix(.67,1.,smoothstep(0.,3.5,altitude));
+  #include <opaque_fragment>
+ `)
+}
+function streetSurface(){
+ const road=asphalt(),harbor=road.onBeforeCompile
+ road.onBeforeCompile=shader=>{
+  harbor(shader)
+  shader.vertexShader='attribute vec2 roadSection; varying vec2 crossRoad;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n crossRoad=roadSection;')
+  shader.fragmentShader='varying vec2 crossRoad;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+   #include <roughnessmap_fragment>
+   float offset=abs(crossRoad.x);
+   float shoulder=1.-smoothstep(.0,.72,crossRoad.y-offset);
+   float track=1.-smoothstep(.12,.49,abs(abs(mod(offset,3.35)-1.675)-.83));
+   float wear=track*(1.-shoulder);
+   float patchTone=texture2D(map,vMapUv*.173+vec2(.12,.57)).r;
+   diffuseColor.rgb*=vec3(1.08,1.04,1.)*(1.+1.45*(patchTone-.074)-.14*wear);
+   diffuseColor.rgb+=vec3(.025,.021,.016)*shoulder;
+   roughnessFactor=clamp(.9-.18*wear+patchTone-.074,.56,1.);
+  `)
+ }
+ return road
+}
 class Batch{
  constructor(){this.points=[];this.colors=[];this.uv=[]}
  tri(a,b,c,color){
@@ -48,7 +86,7 @@ class Batch{
 const publicFootprints=new Set(['6068.7,-1014.4','2793.6,-466.4','2824.3,-445.1','2751.5,-428.9','2977.4,-387.3'])
 const size=420
 export function scenery(scene,data,net){
- const cells=new Map(),ground=new Batch(),paving=new Batch(),boards=new Batch()
+ const cells=new Map(),ground=new Batch(),paving=new Batch(),boards=new Batch(),crossRoad=[]
  highlights(scene,boards,ground);boards.build(scene,signs)
  function cell(x,z){
   const i=Math.floor(x/size),j=Math.floor(z/size),key=i+','+j
@@ -65,7 +103,10 @@ export function scenery(scene,data,net){
   if(a.level||b.level)continue
   const width=harborRoad(e)?(Math.min(a.x,b.x)>7180?12.3:15.6):e.width
   ground.strip([a.x,a.z],[b.x,b.z],width+(harborRoad(e)?11:5),-.055,0x96958f,0,1)
+  const start=paving.points.length
   paving.strip([a.x,a.z],[b.x,b.z],width,0,0x383d46,0,Math.min(2,width/5))
+  // Signed lateral distance and half-width in metres for both triangles.
+  if(paving.points.length>start)for(const side of [-1,1,1,-1,1,-1])crossRoad.push(side*width/2,width/2)
   cell((a.x+b.x)/2,(a.z+b.z)/2).roads.push(e)
  }
  const base=ground.build(scene)
@@ -78,17 +119,26 @@ export function scenery(scene,data,net){
     if(site.x>7100.&&site.x<7325.&&site.z< -167.&&site.z> -306.&&site.y<-.24)diffuseColor.rgb=vec3(.39,.38,.37);
     vec2 p=site.xz;
     float grit=fract(sin(dot(floor(p*14.),vec2(5.777,3.813)))*7453.);
-    float seams=step(.963,max(fract(p.x*1.5),fract(p.y*1.5)));
+    vec2 block=p*vec2(2.,4.);
+    vec2 footprint=max(fwidth(block),vec2(.001));
     if(site.y<-.25){
      float grassTone=sin(.73*p.x+sin(p.y))*cos(p.y*.43);
      if(p.y< -3310.&&p.x>700.&&p.x<2700.) diffuseColor.rgb=vec3(.21,.26,.12);
      diffuseColor.rgb*=.85+grit*.32+.18*grassTone;
      }else if(site.y<-.16&&site.y>-.19)diffuseColor.rgb*=.85+.23*grit+.034*sin(.5*p.y+sin(.3*p.x));
-    else diffuseColor.rgb*=.9+.2*grit-.22*seams;
+    else if(abs(site.y+.055)<.001){
+     block.x+=.5*mod(floor(block.y),2.);
+     vec2 edge=abs(fract(block+.5)-.5);
+     vec2 joint=1.-smoothstep(vec2(.0),vec2(.018,.036)+footprint*.55,edge);
+     float detail=1.-smoothstep(.18,.85,max(footprint.x,footprint.y));
+     float tone=fract(sin(dot(floor(block),vec2(3.93,7.71)))*5312.);
+     diffuseColor.rgb*=.98+detail*(.14*(grit-.5)+.17*(tone-.5)-.36*max(joint.x,joint.y));
+    }
    }`)
  }
  for(let i=0;i<paving.points.length;i+=3)paving.uv.push(paving.points[i]/9,paving.points[i+2]/9)
- paving.build(scene,asphalt())
+ const street=paving.build(scene,streetSurface())
+ street?.geometry.setAttribute('roadSection',new T.Float32BufferAttribute(crossRoad,2))
  for(const block of data.buildings)if(block[2]!=='park-block'&&block[2]!=='yongyu'&&!publicFootprints.has(block[1][0].join(',')))cell(...block[1][0]).blocks.push(block)
  const leaf=new T.MeshLambertMaterial(),tree=new T.PlaneGeometry(1,1)
  const foliage=new T.TextureLoader().load('assets/textures/tree.png');foliage.colorSpace=T.SRGBColorSpace
