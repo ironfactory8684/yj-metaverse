@@ -1,5 +1,5 @@
 import {cityNight,streetLights} from '../environment/city-lights.js'
-import {architecture} from './architecture.js'
+import {architecture,housingBlock} from './architecture.js'
 import {districtAt,verifiedName,nameFaces} from './commerce.js'
 import {vegetation} from '../nature/vegetation.js'
 import {bounds,terrainHeight,fillGrid} from '../terrain/elevation.js'
@@ -262,7 +262,7 @@ export function scenery(scene,data,net){
   return mat
  }
  const landMaterial=elevatedSurface(-.32),walkMaterial=elevatedSurface(-.055)
- for(const block of data.buildings)if(block[2]!=='park-block'&&block[2]!=='yongyu'&&!publicFootprints.has(block[1][0].join(',')))cell(...block[1][0]).blocks.push(block)
+ for(const block of data.buildings)if(block[2]!=='port-shops'&&block[2]!=='port-entry'&&block[2]!=='park-block'&&block[2]!=='yongyu'&&!publicFootprints.has(block[1][0].join(',')))cell(...block[1][0]).blocks.push(block)
  const nature=vegetation(data,net,cell,size)
  const leaf=new T.MeshLambertMaterial()
  const pole=new T.CylinderGeometry(.075,.14,8,7),arm=new T.BoxGeometry(.23,.17,2.8)
@@ -289,7 +289,7 @@ export function scenery(scene,data,net){
    if(name==='버터플라이 시티')p=[[-697,-241],[-719,-208],[-667,-182],[-646,-214]]
    const seed=Math.floor(Math.abs(p[0][0]+p[0][1]*7))
    const type=h>52?0:name?.includes('골든')?1:h<11?3:seed%3===0?1:2
-   const color=[0xeee3cf,0xcfcdd3,0xe9e2dc,0xccb8a8,0xc9d7da][Math.abs(Math.floor(p[0][0]))%5]
+   const color=housingBlock(p[0],h)?.wall??[0xeee3cf,0xcfcdd3,0xe9e2dc,0xccb8a8,0xc9d7da][Math.abs(Math.floor(p[0][0]))%5]
    // A level roof and a skirt down to the lowest corner avoid floating walls.
    const heights=p.map(([x,z])=>terrainHeight(x,z))
    const foundation=Math.max(...heights),bottom=Math.min(...heights)-foundation-.4
@@ -341,7 +341,7 @@ export function scenery(scene,data,net){
      for(let d=9;d<l-6;d+=22){
       const q=pt(d,s*(w/2+2.6))
       if(Math.hypot(q[0]-5355,q[1]-191)<260)continue
-      if(q[0]>7070&&q[0]<7310&&q[1]>-285&&q[1]<-140)continue
+      if(q[0]>7070&&q[0]<7310&&q[1]>-430&&q[1]<-140)continue
       if(q[0]>1660&&q[0]<1730&&q[1]<-3790&&q[1]>-3900)continue
       trees.push(q)
      }

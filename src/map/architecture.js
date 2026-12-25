@@ -1,3 +1,20 @@
+// Three housing blocks north of Jayeon-daero. Use the rotated street grid
+// to keep colour and rooftop profiles consistent across a whole complex.
+const housing=[
+ {wall:0xe9e6dd,trim:0xe3d4bd,accent:0x864f41,crown:2.6,bands:1},
+ {wall:0xd8e0e5,trim:0xcdd5da,accent:0x355274,crown:4,bands:2},
+ {wall:0xe7e8df,trim:0xd7d4c8,accent:0x436665,crown:3.2,bands:3}
+]
+export function housingBlock([x,z],h){
+ if(h<68)return
+ const u=.78*(x-5000)+.626*z,v=-.626*(x-5000)+.78*z
+ if(v>=-340&&v<=-105){
+  if(u>=-360&&u<=-75)return housing[0]
+  if(u>=-55&&u<=155)return housing[1]
+ }
+ if(v>=-50&&v<=185&&u>=-360&&u<=-75)return housing[2]
+}
+
 // All vertices stay local to the building's existing level foundation.
 // Trace clockwise in X/Z so an increasing offset always points outdoors.
 export function architecture(solid,p,h,name,seed){
@@ -17,8 +34,9 @@ export function architecture(solid,p,h,name,seed){
  edges.sort((a,b)=>b.l-a.l)
  const hotel=/호텔|리조트|레지던스|hotel/i.test(name??'')
  const flats=!hotel&&(h>52||/아파트|오피스텔/.test(name??''))
- const trim=[0xdfdfd8,0xd5caba,0xc3cbd0,0xe8dfcf][seed%4]
- const accent=hotel?0xb99a6c:[0x627484,0x677577,0x8d7160,0x434e59][seed%4]
+ const complex=flats&&housingBlock(p[0],h)
+ const trim=complex?.trim??[0xdfdfd8,0xd5caba,0xc3cbd0,0xe8dfcf][seed%4]
+ const accent=hotel?0xb99a6c:complex?.accent??[0x627484,0x677577,0x8d7160,0x434e59][seed%4]
  const dark=0x41494e
  const point=(e,d,y,r)=>[e.x+e.dx*d-e.dz*r,y,e.z+e.dz*d+e.dx*r]
  const quad=solid.quad.bind(solid)
@@ -60,7 +78,8 @@ export function architecture(solid,p,h,name,seed){
    }
    if(!inside||!clear)continue
    const a=m-radius*.75,b=m+radius*.75,front=-r+radius*.56,back=-r-radius*.56
-   const y=h+(h>18?3.1:1.56)
+   const y=h+(complex?.crown??(h>18?3.1:1.56))
+   if(complex)strip(e,a-.1,b+.1,y-.31,y,front+.14,accent,back-.1)
    strip(e,a,b,h,y,front,trim,back)
    quad(point(e,b,h,back),point(e,a,h,back),point(e,a,y,back),point(e,b,y,back),accent)
    // A larger flat roof can accommodate adjacent condenser banks. Only
@@ -137,6 +156,23 @@ export function architecture(solid,p,h,name,seed){
    if(bays===2)break
   }
   if(bays<3)continue
+  if(flats){
+   if(complex){
+    for(let k=0;k<complex.bands;k++){
+     const y=h-2.05-k*3.2
+     strip(e,.05,e.l-.05,y,y+.38,.32,accent)
+    }
+    for(const side of [.35,e.l-.35])strip(e,side-.29,side+.29,h*.67,h-.72,.33,accent)
+   }
+   const band=unit*(1+seed%2)
+   strip(e,band-.32,band+.32,4.28,h-.64,.27,accent)
+   strip(e,.05,e.l-.05,h-1.25,h-.93,.25,accent)
+   for(let j=5;j<floors-1;j+=4){
+    const y=level(j)
+    strip(e,band-.46,band+.46,y,y+.65,.45,trim)
+    strip(e,band-.36,band+.36,y+.11,y+.54,.47,dark)
+   }
+  }
   if(flats||hotel){
    // Stacked balcony slabs share the underlying facade atlas floor pitch.
    const width=unit*Math.min(3,Math.max(1,Math.floor(bays/3)))
