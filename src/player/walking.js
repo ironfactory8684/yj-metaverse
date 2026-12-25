@@ -1,3 +1,4 @@
+import {fallsFloor} from '../regions/falls-layout.js'
 import {tidalGround} from '../ocean/access.js'
 import {bankHeight} from '../regions/seawall.js'
 import {inHermitage,elevation,mountainBlocked,templeFloor} from '../regions/baegun-layout.js'
@@ -17,6 +18,8 @@ export function railCoords(x,z){
 }
 export const hill=jinHill
 export function floorAt(x,z,previous){
+ const falls=fallsFloor(x,z)
+ if(falls!=null)return falls
  const bank=shorePoint(x,z)
  if(bank&&bank.b>11.16&&bank.b<=16.35)return bankHeight(bank.b)
  const mountain=templeFloor(x,z)||elevation(x,z)
@@ -54,6 +57,8 @@ export function walkable(data){
    }
  }
  return (x,z,y)=>{
+  const falls=fallsFloor(x,z)
+  if(falls!==undefined)return falls!==null&&abs(falls-y)<.82
   const u=x-7102,v=z-23,[a,b]=railCoords(x,z)
   const tidal=tidalGround(x,z)
   if(tidal)return tidal.allowed

@@ -1,3 +1,4 @@
+import {fallsLocal,fallsYaw,stairHeight,summit} from './regions/falls-layout.js'
 import {seasideTable as createTable} from './regions/seaside-table.js'
 import {environment} from './environment/environment.js'
 import {habitats} from './ocean/habitat.js'
@@ -2089,8 +2090,20 @@ function tick(dt){
   cam.lookAt(focus.x,9.2,focus.z)
  }
  const tent=mode==='walk'&&!view?tentAt(player.position):null
+ const localFalls=mode==='walk'&&!view&&!portrait&&fallsLocal(x,z)
+ const onFalls=localFalls&&(player.position.y>=summit-.01||
+  (Math.abs(localFalls[1]+12)<1.2&&localFalls[0]>=-9.4&&localFalls[0]<14))
+ if(onFalls){
+  const [u,v]=localFalls
+  const slope=v< -10.5?stairHeight(u-Math.cos(heading-fallsYaw))-stairHeight(u):0
+  const eye=player.position.y+1.58+pad.air
+  cam.position.set(x,eye,z)
+  cam.lookAt(x+cos(heading),eye+slope*.94-.14+pitch,z+sin(heading))
+ }
  const insideTent=tent?.inside
- lantern.visible=!!insideTent
+ const inCliff=onFalls&&player.position.y<summit
+ lantern.visible=!!(insideTent||inCliff)
+ if(inCliff)lantern.position.copy(cam.position)
  if(insideTent){
   const bulb=tent.at(0,1.32)
   lantern.position.set(bulb.x,1.39,bulb.z)
@@ -2106,7 +2119,7 @@ function tick(dt){
  if(busTrip)salon.view(cam,busTrip.current,pitch,busTrip.route.number+'번',busTrip.current.next.name,busTrip.request)
  if(zip.active)zip.camera(cam)
  visitors?.(player.position,clock,dt)
- animatePerson(player.position,heading+pad.angle,zip.active?0:speed,mode,dt,!zip.first&&!passenger&&!busTrip&&!insideTent&&!view&&mode!=='car',walkPose())
+ animatePerson(player.position,heading+pad.angle,zip.active?0:speed,mode,dt,!zip.first&&!passenger&&!busTrip&&!insideTent&&!onFalls&&!view&&mode!=='car',walkPose())
  if(cameraReturn&&inCarView())cameraReturn=null
  if(cameraReturn){
   cameraReturn.time+=dt
@@ -2271,6 +2284,7 @@ function hud(){
    $('goal').textContent=guide
   }
   if(riding)$('place').textContent=section(rideDistance)
+  if(walking&&fallsLocal(pos.x,pos.z))$('place').textContent=player.position.y>=summit-.01?'씨사이드파크 · 바다 전망대':'씨사이드파크 · 경관폭포'
   if(walking&&(landmark===museum||libraryEntry||publicDoor))$('goal').textContent='정문으로 걷기 · E 입장'
   else if(walking&&parkedRoad&&streetViews!==mountainViews&&streetViews!==hermitageViews){
    const target=parkedCar.position,delta=wrap(Math.atan2(target.z-pos.z,target.x-pos.x)-heading)

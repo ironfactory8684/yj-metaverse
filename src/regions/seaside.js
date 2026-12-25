@@ -1,3 +1,4 @@
+import {fallsDistance,summit,stairHeight} from './falls-layout.js'
 import {dongTwoExterior} from '../landmarks/dong-two.js'
 import {dongExterior} from '../landmarks/yeongjong-dong.js'
 import {bankHeight,grade,wallHeight} from './seawall.js'
@@ -35,7 +36,7 @@ export function seaside(site){
  at(1032,-36,cafe)
  at(1065,-73,pool)
  at(1162,-62,theatre)
- const falls=at(1225,0,waterfall)
+ const falls=at(fallsDistance,0,waterfall)
  at(2530,-48,courts)
  at(2660,-110,grove)
  const walk=promenade(site,segments)
@@ -275,13 +276,14 @@ function theatre({box,pole}){
  }
 }
 
-function waterfall({box,group,rand,pole}){
+function waterfall({box,group,rand,pole,sign}){
  const rock=new T.DodecahedronGeometry(.61,0)
  const stone=[0x76665f,0x8d7b72,0x665853,0x968274,0x544b48]
  const drops=[]
  for(const side of [-1,1]){
   box(0,.04,side*6.8,22,.23,5.6,0x427780)
-  for(let i=-5;i<=5;i++){
+  if(side<0)cliffDeck({box,group,rand,pole,sign},rock,stone)
+  else for(let i=-5;i<=5;i++){
    const top=12+Math.floor(3*rand())-Math.floor(Math.abs(i)*.45)
    for(let j=0;j<top;j++){
     const lip=Math.max(0,j-7)*.49
@@ -498,5 +500,71 @@ function memorial({box,pole,tree,sign,group,rand}){
   const x=side*(21+rand()*4),z=j*6-19
   tree(x,-.1,z,5+rand()*4)
   box(x,.42,z,4,.89,5,0x627f43,0,0,pole)
+ }
+}
+
+function cliffDeck({box,group,rand,pole,sign},rock,stone){
+ const metal=0xc2c7c5,H=summit
+ // Solid rock beneath the sea-facing gallery, with an open stairwell behind it.
+ box(0,H/2-.15,-7.65,20,H-.3,5.1,stone[2])
+ box(0,H-.15,-7.65,20,.3,5.1,stone[1])
+ box(0,H/2,-14,20,H,.95,stone[0])
+ box(-9.86,H/2,-11.85,.4,H,3.5,stone[2])
+ box(-8.5,H/2,-11.85,3,H,3.5,stone[1])
+ box(4.9,H-.24,-11.85,10.2,.48,3.5,stone[2])
+ for(let j=0;j<13;j++){
+  const y=.52+j*1.04,lip=Math.max(0,j-8)*.17
+  const slab=(x,z,w,d)=>box(x,y,z,w,1.25+rand()*.4,d,stone[Math.floor(rand()*5)],rand()*.12,rand()*.09,rock)
+  for(let i=-6;i<=6;i++){
+   const x=i*1.5+rand()*.35
+   slab(x,-14,2.1+rand(),1.45+lip)
+   slab(x,-5.55,2.2+rand(),1.38+lip)
+   slab(x,-10.05,2.3,1.03)
+  }
+  for(const side of [-1,1]){
+   for(const z of [-6.2,-7.7,-9.4,-13.9])slab(side*(9.7+lip),z,1.65,2.2)
+   if(side<0||j>=4)slab(side*(9.7+lip),-11.9,1.65,4.6)
+  }
+ }
+ box(9.7,8.35,-11.85,.6,10.3,3.5,stone[2])
+ sign('바다 전망대',10.91,3.84,-12,3.4,.87,PI/2)
+ box(9,.01,-12,2,.06,3,stone[1])
+ const lights=[]
+ for(let i=0;i<75;i++){
+  const x=7.9-i*.2,y=stairHeight(x-.1)
+  box(x,y-.14,-12,.202,.28,3.1,stone[2])
+  box(x+.077,y+.005,-12,.045,.012,2.85,0xffbe38)
+  if(i%5===0)box(x,y+.47,-13.24,.06,.98,.06,metal,0,0,pole)
+  if(i%10===0&&i<40){
+   box(x,y+3,-12,.13,.09,2.94,steel)
+   lights.push([x,y+2.94,-12,2.65,0xffe2aa])
+   for(let k=0;k<24;k++)lights.push([x+rand()*.7,y+3.05,-13.3+rand()*2.6,.04,[0x5affdb,0x869cff,0xff927d][k%3]])
+  }
+ }
+ box(.5,7.73,-13.24,18.75,.075,.075,metal,0,-Math.atan(.9))
+ const glow=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),lights.length)
+ lights.forEach(([x,y,z,w,color],i)=>{
+  glow.setMatrixAt(i,new T.Matrix4().makeScale(.06,.04,w).setPosition(x,y,z))
+  glow.setColorAt(i,new T.Color(color))
+ })
+ group.add(glow)
+ sign('← 바다 전망대',-9.64,H+.85,-11.9,1.32,.34,PI/2)
+ box(-9.77,H+.59,-12,.2,1.18,3,stone[0])
+ const glass=new T.Mesh(new T.BoxGeometry(19.6,1.22,.035),new T.MeshBasicMaterial({color:0xabe4fa,transparent:true,opacity:.16,depthWrite:false}))
+ glass.position.set(0,H+.64,-5.45);group.add(glass)
+ for(let i=-6;i<=6;i++){
+  const x=i*1.6
+  box(x,H+.61,-5.45,.095,1.28,.095,steel)
+  box(x,H+.15,-5.37,1.85,.67+rand()*.5,.95,stone[Math.abs(i)%5],rand()*.2,.08,rock)
+  if(i>=-4)box(x,H+.52,-9.97,.09,1.06,.09,steel)
+ }
+ box(1.6,H+1,-9.97,16.15,.08,.08,metal)
+ for(const x of [-9.7,9.7])box(x,H+.44,-7.68,.38,.88,4.7,stone[0])
+ box(4,H+.22,-9.31,3,.44,.65,wood)
+ for(const x of [-4,6]){
+  box(x,H+.72,-6.58,.14,1.44,.14,metal,0,0,pole)
+  box(x,H+.09,-6.58,.56,.18,.56,steel,0,0,pole)
+  box(x,H+1.51,-6.58,.61,.32,.73,white)
+  for(const dx of [-.14,.14])box(x+dx,H+1.52,-6.98,.19,.16,.19,0x232733,0,0,pole,PI/2)
  }
 }
