@@ -1,3 +1,4 @@
+import {streetLights} from '../environment/city-lights.js'
 import {phaseAt,streets} from './park-signals.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 import {park,local} from './football.js'
@@ -14,6 +15,7 @@ export function parkStreet(e){
 
 export function parkStreets({box,tree,pole,group}){
  const white=0xf5f2df,yellow=0xeeb631,steel=0x535962,black=0x22272b
+ const fixtures=[]
  const lamps=[[],[]],walkers=[[],[]],lens=new T.CircleGeometry(.135,16)
  const materials=[0xff3821,0xffb512,0x15ff90,0x172324].map(color=>new T.MeshBasicMaterial({color}))
  const signs=new Map()
@@ -71,6 +73,8 @@ export function parkStreets({box,tree,pole,group}){
     part(u,verge,4.15,.15,.15,8.3,steel,pole)
     part(u,verge-side*1.5,8.2,.11,3.2,.11,steel)
     part(u,verge-side*3,8.14,.39,1.18,.17,0x424956)
+    const [x,z]=pos(u,verge-side*3)
+    fixtures.push([x,7.99,z])
     part(u,verge-side*3,8.04,.31,1,.06,white)
    }
   }
@@ -141,6 +145,7 @@ export function parkStreets({box,tree,pole,group}){
  street(streets[0],-161,105,[-158,-39,-23,102],[-76,30],[-96,-31,47])
  street(streets[1],-176,146,[19,141],[-14,-2],[-102,-82,-56,-5])
  street(streets[2],-110,142,[138],[],[88,106,116,128])
+ streetLights(group,fixtures)
  let phase=-1
  group.userData.signals=time=>{
   const next=phaseAt(time)

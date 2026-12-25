@@ -1,3 +1,4 @@
+import {cityNight,streetLights} from '../environment/city-lights.js'
 import {officeExterior} from '../landmarks/office.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 
@@ -29,9 +30,30 @@ function surface(x,y,w,h){
  return new T.MeshStandardMaterial({map,roughness:.37,metalness:.06})
 }
 const panels=[surface(0,0,.5,.5),surface(.5,0,.5,.5),surface(0,.5,.5,.25),surface(0,.75,.5,.25),surface(.5,.5,.5,.25),surface(.5,.75,.5,.25)]
+// Upper-storey glass uses a repeating four-floor texture.
+for(const panel of panels.slice(0,2))panel.onBeforeCompile=shader=>{
+ shader.uniforms.cityNight=cityNight
+ shader.fragmentShader='uniform float cityNight;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  if(cityNight>.0){
+   vec2 room=vMapUv*vec2(6.,4.);
+   float id=fract(sin(dot(floor(room),vec2(73.43,18.77)))*724.1);
+   vec2 pane=1.-smoothstep(vec2(.31,.24),vec2(.43,.38),abs(fract(room)-.5));
+   float glass=smoothstep(.005,.06,diffuseColor.b-diffuseColor.r);
+   vec3 bulb=mix(vec3(1.,.59,.23),vec3(.55,.74,1.),step(.83,id));
+   outgoingLight+=bulb*cityNight*pane.x*pane.y*glass*step(.57,id)*.52;
+  }
+  #include <opaque_fragment>
+ `)
+}
 const PI=Math.PI,slate=0x383b45,steel=0x636976,pale=0xdcdcd8,cream=0xded3bf,ink=0x161d2a
 const dark='#212534',gold='#ffdc69',white='#fffaf2',wine='#9a2336',navy='#183377'
-export function district(scene,car){
+export function district(scene,car,data){
+ data.cityTrees=[]
+ function tree(x,z,h,y=0){
+  const p=cityPoint(x,y,z)
+  const n=Math.sin(x*.71+z*.25)*17341.71
+  data.cityTrees.push({x:p.x,y,z:p.z,h,kind:'street',seed:n-Math.floor(n)})
+ }
  const root=new T.Group();root.position.copy(base);root.rotation.y=-direction;scene.add(root)
  const boxes=[],tmp=new T.Object3D()
  function block(x,y,z,w,h,d,c,ry=0,rz=0){
@@ -44,6 +66,7 @@ export function district(scene,car){
   const m=new T.Mesh(g,material);m.position.set(x,y,z);m.rotation.y=rot;m.receiveShadow=true;root.add(m)
   return m
  }
+ const fixtures=[]
  const signs=new Map()
  function board(text,x,y,z,w,h,rot,bg=dark,fg=white,sub=''){
   const key=[text,bg,fg,sub].join('/')
@@ -93,6 +116,19 @@ export function district(scene,car){
    face(x,1.82,z-s*.17,step-.27,3.7,r,panels[tex??2])
    board(text,x,4.02,z-s*.53,step*.89,1.04,r,bg,fg,sub)
    block(x,3.45,z-s*.42,step-.29,.11,.93,ink)
+   // Deep door reveals, brushed frames and illuminated soffits under the arcade.
+   const door=x+(i%2?-1:1)*step*.18
+   for(const dx of [-.9,0,.9])block(door+dx,1.32,z-s*.26,.074,2.64,.18,steel)
+   for(const dx of [-.09,.09])block(door+dx,1.19,z-s*.4,.035,.56,.08,pale)
+   block(door,2.64,z-s*.26,1.92,.12,.15,ink)
+   block(x,.12,z-s*.29,step-.3,.23,.27,slate)
+   block(x,3.31,z-s*.75,step*.71,.07,.12,0xffedc5)
+   block(x,3.12,z-s*.26,step-.38,.1,.24,steel)
+   if(i%2===0){
+    block(x,3.4,z-s*1.22,step-.49,.15,1.35,0x283f50)
+    block(x,3.19,z-s*1.88,step-.48,.32,.12,0x344e63)
+    block(x,3.05,z-s*1.96,step-.48,.045,.04,0xc4b58f)
+   }
   }
   for(let i=0;i<=arr.length;i++)block(a+i*step,height/2,z-s*.78,.51,height,1.54,tone)
   block((a+b)/2,8.96,z-s*.78,w+.54,1.84,1.56,tone)
@@ -101,7 +137,9 @@ export function district(scene,car){
  tower(56,95,24,50,39,1,cream,slate)
  shops(56,95,24,[['식사연구소',white,dark,3],['Goobne',dark,'#ff5439',3],['미소야',navy,white,3],['flower',dark,gold,2],['공개토 부동산',gold,dark,5],['김덕후 Pizza',dark,white,3]])
  board('통통 돈까스',67,7.68,22.31,9,1.18,PI,dark,gold)
- board('비젼프라자 Ⅱ',86,10,22.29,12,1.18,PI)
+ board('비젼프라자 II',85,9.74,22.26,14,1.9,PI,dark,white,'자연대로 40')
+ board('영종스카이가든',34,9.4,-22.23,14,1.68,0,navy,white)
+ board('일성트루엘에디션',32,9.4,22.22,15,1.66,PI,navy,white)
  board('수학전문학원',75,17,23.39,13,1.55,PI,white,navy)
  board('강한영어수학  교육전문',69,22.3,23.36,23,2.25,PI,'#43394a',gold)
  board('다이어트  명품  실내골프장',83,30,23.36,21,1.56,PI,navy,gold)
@@ -164,18 +202,14 @@ export function district(scene,car){
    if(s>0&&Math.abs(x-74)<5||s<0&&Math.abs(x-36)<5)continue
    if(Math.abs(x-(s>0?57:23))<10)continue
    block(x,.21,15.02*s,7.5,.2,1.14,0x817671)
-   for(let j=0;j<18;j++)block(x-3.45+j*.4,.47,15.02*s,.43,.39+.15*Math.sin(j*6.4),.69,0x624734)
-   block(x,2.2,15.02*s,.14,4.4,.14,0x503d31)
-   for(let j=0;j<10;j++){
-    const a=j*2.4
-    block(x+.54*Math.cos(a),4.2+j*.14,15.02*s+.54*Math.sin(a),.048,2.5,.048,0x483a2e,-a,-.49)
-    block(x+.91*Math.cos(a),5.49+j*.14,15.02*s+.91*Math.sin(a),.025,1.12,.025,0x483a2e,-a,.32)
-   }
+   for(let j=0;j<18;j++)block(x-3.45+j*.4,.47,15.02*s,.43,.39+.15*Math.sin(j*6.4),.69,0x54692f)
+   tree(x,15.02*s,6.9+.55*Math.sin(x),.28)
   }
   for(let x=-52;x<176;x+=32){
    if(s>0&&x===-20)continue
    block(x,5,14.65*s,.19,10,.19,steel)
    block(x,10,12.7*s,.22,.17,4.1,steel)
+   fixtures.push([x,9.74,11.24*s])
    block(x,9.9,11.24*s,.44,.21,1.65,slate)
   }
   block(55,.022,14*s,241,.008,.14,0xeeb627)
@@ -302,14 +336,6 @@ export function district(scene,car){
  for(let j=0;j<6;j++)block(43+j*9,2.37,72,.17,4.9,.17,slate)
  for(let j=0;j<6;j++)block(43+j*9,4.8,73,8.98,.15,3.4,0x1a3468)
  // Planted edges of the central square and guard rail at Haneuljungang-ro.
- const leaves=new T.TextureLoader().load('assets/textures/tree.png')
- leaves.colorSpace=T.SRGBColorSpace
- const treeMat=new T.MeshBasicMaterial({map:leaves,alphaTest:.35,side:T.DoubleSide,color:0x93a184})
- function tree(x,z,h){
-  for(const a of [0,PI/2]){
-   const m=face(x,h*.5,z,h,h,a+x,treeMat);m.castShadow=true
-  }
- }
  officeExterior(block,board,tree)
  for(let x=-44;x<27;x+=9){tree(x,112,5.5+Math.cos(x));tree(x,83,6.7+Math.sin(x))}
  for(let z=28;z<141;z+=16)tree(202,z,7)
@@ -338,5 +364,6 @@ export function district(scene,car){
  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.71}),boxes.length)
  boxes.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
  mesh.castShadow=mesh.receiveShadow=true;root.add(mesh)
+ streetLights(root,fixtures)
  return root
 }

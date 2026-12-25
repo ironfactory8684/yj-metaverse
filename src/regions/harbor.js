@@ -1,3 +1,5 @@
+import {streetLights} from '../environment/city-lights.js'
+import {floatingParts} from '../ocean/floating.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 
 // Street frame: +x toward the seafront, +z toward the south shopfronts.
@@ -54,6 +56,12 @@ export function harbor(scene,car){
    sign(text,u,3.77,at(.36),sw-.26,1.28,bg,fg,rot,sub)
    box(u,3.04,at(.58),sw-.09,.14,1.24,black)
    box(u-sw/2+.12,2,at(.13),.27,4.3,.35,steel)
+   const door=u+sw*.21
+   for(const dx of [-.82,0,.82])box(door+dx,1.32,at(.16),.065,2.64,.11,black)
+   box(door,2.58,at(.16),1.72,.09,.12,steel)
+   for(const dx of [-.11,.11])box(door+dx,1.23,at(.25),.044,.54,.09,ivory)
+   box(u,.14,at(.14),sw-.2,.28,.28,steel)
+   box(u,2.82,at(.82),sw*.83,.055,.1,0xffe3aa)
   }
   for(const side of [-1,1]){
    const edge=x+side*(w/2+.07),facing=side*Math.PI/2
@@ -68,6 +76,10 @@ export function harbor(scene,car){
    for(const s of [-1,1])windowRow(x+s*(w/2+.04),y,z+dir*depth/2,depth-.4,3.28,s*Math.PI/2,k,Math.ceil(depth/17))
    if(k===2)box(x,y-1.67,at(.15),w,.26,.37,tone)
   }
+  box(x,height+.47,z+dir*.28,w,.56,.34,tone)
+  box(x,height+.78,z+dir*.28,w+.12,.1,.51,steel)
+  box(x-w*.17,height+1.18,z+dir*depth*.56,w*.23,2.44,depth*.34,tone)
+  for(let bay=1;bay<w/4;bay++)box(start+bay*4,2.3+height/2,at(.14),.13,height-4.6,.28,steel)
   for(const s of [-1,1])box(x+s*(w/2-.2),height/2,at(.09),.47,height,.36,tone)
  }
  const red='#aa2633',cream='#f4ecdb',navy='#18283c',gold='#fad050'
@@ -94,11 +106,37 @@ export function harbor(scene,car){
  sign('INTERNATIONAL HOTEL',53,7.65,11.6,12,1.65,red,cream,Math.PI,'Yeong-Jong')
  sign('콘서트  ♫  노래연습장',63.4,7.68,11.6,8.4,1.58,'#e8dfd7','#7d3464')
  sign('♪    ♫    ♩',63,5.58,11.8,8,1.7,'#394355','#bbc6cc')
- building(82,124,10,25,2,[['뽑기왕','#d53383'],['라면공방',cream,red,'무인라면전문점'],['점핑트리',gold,navy],['조개구이',navy,cream],['구읍뱃터 어시장','#134c73',cream]],0xc7bdac)
+ building(82,124,10,25,3,[['뽑기왕','#d53383'],['라면공방',cream,red,'무인라면전문점'],['점핑트리',gold,navy],['활어 · 해산물',navy,cream],['회센터  1F','#134c73',cream]],0xc7bdac)
  sign('조개구이  무한리필',89,7.67,9.62,14,1.8,'#dd833d','#142e60')
  sign('바지락  칼국수',104,7.67,9.62,15,1.75,cream,red)
- sign('구 읍 뱃 터  어 시 장',113,9.38,10,21,1.76,'#253041',cream)
- for(const x of [103,113,123])box(x,8.8,10,.1,2,.1,steel)
+ sign('구읍뱃터어시장',111,12.89,9.75,24,2.1,'#123247',cream,Math.PI,'GUEUP FISH MARKET')
+ sign('식당가   2F · 3F',118,7.64,9.62,11,1.63,'#134c73',cream)
+ // Glazed upper dining floor, projecting blue sunshades and market tanks.
+ for(let j=0;j<14;j++){
+  const x=83.5+j*3
+  box(x,9.86,9.7,2.9,2.66,.22,j%3===1?0x476271:0x344c5c)
+  box(x,9.84,9.52,.07,2.62,.08,0xa3b3b6)
+  box(x,10.7,9.5,2.96,.08,.14,0xbecbcb)
+  box(x,9.24,9.54,2.91,.11,.14,0x273845)
+  box(x,11.3,9.37,3,.19,1.38,0x435463)
+ }
+ for(let j=0;j<4;j++){
+  const x=109.1+j*3.9
+  box(x,2.96,9.08,3.84,.15,1.77,0x163959)
+  for(let k=0;k<8;k++)box(x-1.68+k*.48,2.82,8.23,.48,.36,.1,k%2?0x205b7a:0xe8e3ce)
+  if(j===2)continue
+  box(x,.36,9.13,3.44,.72,1.17,0x183a52)
+  for(let k=-1;k<=1;k++){
+   const u=x+k*1.13
+   box(u,1.02,9.13,1.09,.6,1.08,0x286574)
+   box(u,1.21,8.58,1.05,.14,.04,0x62adac)
+   box(u,1.38,9.13,1.14,.12,1.15,0xb5c4c5)
+   box(u,.89,8.55,.68,.055,.04,0x558b97)
+   box(u,.47,8.53,.58,.22,.04,0xf2d898)
+  }
+ }
+ for(const x of [108,115,122])box(x,11.99,10,.14,2,.15,steel)
+
  sign('라면공방',81.65,3.87,15,9.2,1.22,cream,red,-Math.PI/2,'무인라면전문점')
  sign('조개구이 무한리필',81.65,7.57,16,11.5,1.57,'#dd833d',navy,-Math.PI/2)
  for(let j=0;j<3;j++){
@@ -163,15 +201,18 @@ export function harbor(scene,car){
   o.material.transparent=true;o.material.depthWrite=false
   o.rotation.order='YXZ';o.rotation.y=z>0?-Math.PI/2:Math.PI/2;o.rotation.x=-Math.PI/2
  }
+ const fixtures=[]
  for(const x of [-31,12,44,83,115,149]){
   for(const s of [-1,1]){
    const z=s*(x<70?8.6:6.6)
    box(x,4.1,z,.155,8.2,.155,steel)
    box(x,8,z-1.55*s,.16,.14,3.3,steel)
    box(x,7.91,z-2.98*s,.42,.2,1.17,black)
+   fixtures.push([x,7.75,z-2.98*s])
    box(x,7.8,z-2.98*s,.36,.04,1.09,ivory)
   }
  }
+ streetLights(group,fixtures)
  for(const x of [62,142]){
   box(x,3.05,-6.5,.18,6.1,.18,steel)
   box(x,6,-2,.12,.12,9,steel)
@@ -240,15 +281,17 @@ function waterfront(group,box,sign){
  box(73,4,-74,1.2,8,1.2,0x257fa4)
  box(73,8,-75,2,1.1,10,0x276588)
  for(let i=0;i<8;i++)box(70,-.07,-70-i*5,2,.55,.57,0xf4bb26)
- box(93,-.62,-102,18,2.72,41,0x253448)
- box(93,.98,-102,18.2,.52,41.1,0xc04739)
- box(93,2.6,-102,17,3,38,white)
- box(93,4.6,-103,15,1.42,35,0x204364)
- box(93,5.54,-103,16,.49,36,white)
- box(93,7,-94,12,2.56,10,white)
- box(93,7.45,-94,12.16,.91,10.12,0x27394a)
- box(93,10,-94,.19,4,.19,metal)
- for(let i=0;i<12;i++)box(101.57,2.91,-118+i*2.83,.16,1.1,1.62,0x1a2e39)
+ const ferry=floatingParts(group)
+ ferry.put(93,-.62,-102,18,2.72,41,0x253448)
+ ferry.put(93,.98,-102,18.2,.52,41.1,0xc04739)
+ ferry.put(93,2.6,-102,17,3,38,white)
+ ferry.put(93,4.6,-103,15,1.42,35,0x204364)
+ ferry.put(93,5.54,-103,16,.49,36,white)
+ ferry.put(93,7,-94,12,2.56,10,white)
+ ferry.put(93,7.45,-94,12.16,.91,10.12,0x27394a)
+ ferry.put(93,10,-94,.19,4,.19,metal)
+ for(let i=0;i<12;i++)ferry.put(101.57,2.91,-118+i*2.83,.16,1.1,1.62,0x1a2e39)
+ ferry.finish(true)
  // Atmospheric distant waterfront silhouettes.
  for(let i=0;i<128;i++){
   const a=-2.22+i*.023,r=1010+90*Math.sin(i*23)
@@ -277,7 +320,8 @@ export function makeSea(sun){
  const light=new T.Vector3(.63,.42,1).normalize()
  const mat=new T.ShaderMaterial({
   fog:true,
-  uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),time:{value:0},lightDir:{value:light}},
+  uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),time:{value:0},lightDir:{value:light},
+   night:{value:0},overcast:{value:0}},
   vertexShader:`varying vec3 wp;
   #include <fog_pars_vertex>
   void main(){
@@ -287,7 +331,7 @@ export function makeSea(sun){
    #include <fog_vertex>
   }`,
   fragmentShader:`varying vec3 wp;
-  uniform float time;
+  uniform float time,night,overcast;
   uniform vec3 lightDir;
   #include <fog_pars_fragment>
   float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -304,13 +348,13 @@ export function makeSea(sun){
    float t=time*.44;
    // Fade subpixel ripples before they shimmer at grazing angles.
    float footprint=length(fwidth(p));
-   float fine=1.-smoothstep(.045,.32,footprint);
-   float mid=1.-smoothstep(.22,1.4,footprint);
+   float fine=1.-smoothstep(.08,.49,footprint);
+   float mid=1.-smoothstep(.35,2.1,footprint);
    float broad=1.-smoothstep(1.4,12.,footprint);
    vec3 swell=ripple(p*vec2(.23,.12)+vec2(-t*.43,t*.17));
    vec3 chop=ripple(p*vec2(.93,.56)+vec2(-t,t*.63));
    vec3 detail=ripple(p.yx*vec2(2.6,4.3)-t*1.7);
-   vec2 slope=swell.yz*vec2(.095,.05)*broad+chop.yz*vec2(.16,.1)*mid+detail.zy*vec2(.145,.09)*fine;
+   vec2 slope=swell.yz*vec2(.095,.05)*broad+chop.yz*vec2(.16,.1)*mid+detail.zy*vec2(.19,.12)*fine;
    vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
    vec3 r=reflect(-view,n);
    float f=pow(1.-clamp(dot(n,view),0.,1.),4.);
@@ -321,6 +365,24 @@ export function makeSea(sun){
    vec3 col=mix(water,sky,.11+.7*f);
    float spec=clamp(dot(r,lightDir),0.,1.);
    col+=vec3(1.,.93,.78)*(.19*pow(spec,32.)+.95*pow(spec,320.));
+   float low=1.-smoothstep(.15,.35,lightDir.y);
+   float swellLight=clamp(.45+2.*slope.y+.26*(chop.x-.5),0.,1.);
+   vec3 warm=mix(vec3(.018,.032,.057),vec3(.29,.122,.105),f*swellLight);
+   warm+=vec3(.23,.092,.05)*pow(spec,8.)*f;
+   warm+=vec3(1.,.43,.12)*(.24*pow(spec,52.)+2.4*pow(spec,980.));
+   col=mix(col,warm,low);
+   // The low moon uses the same wave normals and light direction as the sky.
+   if(night>0.){
+    vec3 dark=mix(vec3(.018,.047,.09),vec3(.12,.20,.29),f*swellLight);
+    dark+=vec3(.025,.046,.055)*(silt-.25);
+    dark+=vec3(.57,.78,1.)*(.07*pow(spec,7.)+.24*pow(spec,42.)+1.15*pow(spec,440.));
+    col=mix(col,dark,night);
+   }
+   if(overcast>0.){
+    vec3 gray=mix(vec3(.165,.239,.26),vec3(.5,.57,.61),.14*silt+f*.78);
+    gray*=.82+.36*swellLight;
+    col=mix(col,gray*mix(vec3(1.),vec3(.17,.23,.31),night),overcast);
+   }
    gl_FragColor=vec4(col,1.);
    #include <fog_fragment>
   }`
