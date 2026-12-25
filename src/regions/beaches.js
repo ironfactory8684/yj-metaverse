@@ -1,3 +1,6 @@
+import {masianHabitat} from '../ocean/habitat.js'
+import {registerFlats} from '../ocean/flats.js'
+import {shoreMaterial} from '../ocean/shore-material.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 
 // Cross sections run from the mapped waterline to the back of the sand.
@@ -19,6 +22,17 @@ export function foreshore(group,flat,random,coast=flat?masian:wangsan,reach=0){
   [.29,-.14,0xd0b893],[1,-.1,0xd9c19d]
  ]:[[-1,-1.8,0x908570],[-.8,-1.54,0xfaf4e9],[-.76,-1.48,0xb7a28b],
   [0,-.18,0xc6a987],[.24,-.14,0xe4ceac],[1,-.1,0xe9d1ac]]
+ // Keep the three landward bands intact for the retreat interpolation.
+ if(flat){
+  for(let i=bands.length-4;i>=0;i--){
+   const [f,y,c]=bands[i],[end,h,d]=bands[i+1]
+   const steps=Math.ceil((end-f)*(reach||150)/4)
+   for(let k=1;k<steps;k++){
+    const t=k/steps
+    bands.splice(i+k,0,[f+(end-f)*t,y+(h-y)*t,new T.Color(c).lerp(new T.Color(d),t)])
+   }
+  }
+ }
  const n=bands.length
  for(let j=1;j<coast.length;j++){
   const prev=coast[j-1],next=coast[j]
@@ -31,12 +45,22 @@ export function foreshore(group,flat,random,coast=flat?masian:wangsan,reach=0){
    for(const [f,y,c] of bands){
     const t=f<0?f*tide/width:f
     const X=x+(u-x)*t,Z=z+(v-z)*t,i=pos.length/3
-    pos.push(X,y+(reach&&f>=0?.07:0),Z);uv.push(X/9,Z/9)
-    colors.push(...new T.Color(c).multiplyScalar(.94+.09*random()).toArray())
+    // Match the broad channel direction in shore-material.js.
+    let bed=y+(reach&&f>=0?.07:0)
+    if(flat&&f<0){
+     const a=.893*X+.45*Z,b=-.45*X+.893*Z
+     const cut=b+4.6*Math.sin(a*.095+b*.042)
+     const groove=Math.cos(cut*2*Math.PI/29)
+     bed+=Math.min(1,-f*9,(1+f)*14)*(.036*Math.sin(a*.49+b*.31)-.125*Math.max(0,-groove)**3)
+    }
+    pos.push(X,bed,Z);uv.push(X/9,Z/9)
+    // Subdivision must not advance the seeded beach decoration stream.
+    colors.push(...new T.Color(c).multiplyScalar(typeof c==='number'?.94+.09*random():.985).toArray())
     if(i>=n&&i%n)idx.push(i-n-1,i-1,i,i-n-1,i,i-n)
    }
   }
  }
+ if(flat)registerFlats(pos,idx,n,reach?'hana':'masian')
  const g=new T.BufferGeometry()
  g.setIndex(idx)
  for(const [key,values,size] of [['position',pos,3],['color',colors,3],['uv',uv,2]])
@@ -49,31 +73,14 @@ export function foreshore(group,flat,random,coast=flat?masian:wangsan,reach=0){
  const tex=new T.DataTexture(pixels,256,256)
  tex.wrapS=tex.wrapT=T.RepeatWrapping
  tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.needsUpdate=true
- const mat=new T.MeshLambertMaterial({map:tex,vertexColors:true,side:T.DoubleSide})
- if(flat)mat.onBeforeCompile=shader=>{
-  shader.vertexShader='varying float elevation;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n elevation=position.y;')
-  shader.fragmentShader='varying float elevation;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-   #include <color_fragment>
-   vec2 p=(vMapUv-vec2(-811.,733.))*9.;
-   float u=dot(p,vec2(.45,.893)),v=dot(p,vec2(-.893,.45));
-   float bend=v+2.2*sin(u*.13)+.6*sin(u*.39+v*.18);
-   float r=sin(bend*1.7)+.52*sin(bend*3.1+u*.34);
-   float basin=sin(bend*.45+sin(u*.083)+.75*sin(v*.17+u*.073))
-    +.46*cos(u*.24+v*.35)+.24*r+.29*sin(u*.19+v*.39)+.2*cos(v*.89-u*.35);
-   float wet=smoothstep(${reach?'.17,.62':'.24,.67'},-elevation);
-   float pool=smoothstep(.93,1.19,basin)*wet;
-   float ripple=sin(bend*23.+2.*sin(u*1.62)+sin(v*3.2));
-   diffuseColor.rgb*=1.+wet*(${reach?'.13*r+.085*ripple':'.15*r'});
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.31,.46,.52)+.04*r,pool);
-  `)
- }
+ const mat=shoreMaterial({flat,map:tex})
  const sand=new T.Mesh(g,mat)
  sand.receiveShadow=true
  group.add(sand)
 }
 
 export const wangsanViews=[null,[-11458,1.8,3780,2.76,0,'해변 진입로'],[-11565,2.2,3838,1.23,0,'해송 산책길'],[-11736,74,3970,-.69,-.31,'왕산해수욕장']]
-export const masianViews=[null,[-7292,2,6474,1.25,0,'마시란로'],[-7330,8,6584,2.6,-.13,'갯벌'],[-7520,80,6730,-.57,-.3,'마시안해변']]
+export const masianViews=[null,[-7292,2,6474,1.25,0,'마시란로'],[-7330,8,6584,2.6,-.13,'갯벌'],[-7520,80,6730,-.57,-.3,'마시안해변'],masianHabitat]
 export function facilities({put,pine,sign,shops,round,random},flat){
  const dark=0x38404a,cream=0xe9e4d6,steel=0x747879
  // Local +x faces the shop windows. Keep the same oriented footprint for walking.
@@ -86,6 +93,13 @@ export function facilities({put,pine,sign,shops,round,random},flat){
   for(let j=0;j<floors;j++){
    const y=j*3.7+1.62
    box(-7.04,y,0,.13,3,19.4,0x324d63)
+   if(label==='OCEAN   STAY'){
+    for(const k of [-8,-4,0,4,8]){
+     box(-7.12,y,k,.08,2.68,3.65,(k/4+j)%3?0xffcf84:0x475469)
+     if(j!==1)box(-7.32,y-1.18,k,.8,.14,3.8,dark)
+     if(j!==1)box(-7.66,y-.72,k,.08,.84,3.7,0x6b8086)
+    }
+   }
    for(let k=-9;k<=9;k+=2)box(-7.16,y,k,.15,3,.1,cream)
    box(-7.25,y+1.62,0,.63,.2,20,cream)
    for(let k=-5;k<6;k+=3)box(k,y,-10.06,2.6,1.85,.1,0x364b60)
@@ -93,7 +107,26 @@ export function facilities({put,pine,sign,shops,round,random},flat){
   box(0,h,0,14.7,.38,20.6,cream)
   box(-7.8,3.07,0,1.7,.19,18,dark)
   box(-7.18,3.9,0,.5,1.36,10,dark)
-  sign(x-7.46*c,3.9,z+7.46*s,8,1.25,b-Math.PI/2,label,'#263442')
+  const front=label==='OCEAN   STAY'?7.94:7.46
+  const noodles=label.includes('해물칼국수'),bakery=label.includes('제빵소')
+  sign(x-front*c,3.9,z+front*s,noodles?11:bakery?10:8,noodles?1.72:1.25,b-Math.PI/2,label,noodles?'#ffe365':bakery?'#fffef4':'#263442',noodles?'#be2516':bakery?'#153b65':'white')
+  if(noodles||bakery){
+   const board=(u,v,y,w,h,name,bg,fg)=>sign(x-u*c+v*s,y,z+u*s+v*c,w,h,b-Math.PI/2,name,bg,fg)
+   board(9.14,0,2.58,12,.52,bakery?'C O F F E E     •     B A K E R Y     •     O C E A N   V I E W':'왕새우  ·  바지락  ·  홍합      |      손칼국수     보리밥     해물파전',bakery?'#154574':'#163453','white')
+   for(const v of [-5.8,5.8]){
+    box(-9.25,1.03,v,.26,1.98,2.3,0x2c3237)
+    const rows=bakery?['오늘 구운 빵','크루아상','바다 라테']:['인기 메뉴','해물칼국수','해물파전']
+    rows.forEach((name,j)=>board(9.41,v,1.65-j*.55,2.1,.42,name,j===0?'#bb3224':'#282c2c','white'))
+    if(noodles)for(const k of [-1,1]){
+     box(-10.6,.39,v+k,.56,.12,.56,0x196abe)
+     for(const l of [-.21,.21])box(-10.6,.18,v+k+l,.47,.38,.07,0x1959a0)
+    }
+   }
+   if(bakery)for(let j=-2;j<=2;j++){
+    box(-7.86,6.64,3.56*j,1.54,.28,3.38,0x176bb4)
+    box(-7.67,5.42,3.56*j-1.7,1,2.45,.19,cream)
+   }
+  }
  }
  function poles(x,z,a,count){
   const c=Math.cos(a),s=Math.sin(a)
@@ -163,7 +196,7 @@ export function facilities({put,pine,sign,shops,round,random},flat){
   if(i<11||i>14)pine(x+random()*3,z,4+random()*3)
  }
  poles(-7291,6500,1.245,10)
- cafe(-7314,6487,-2.83,2,'BAKERY   CAFE',dark)
- cafe(-7299,6534,-2.83,1,'해물 칼국수',0xa67960)
- cafe(-7252,6518,.31,2,'COFFEE',cream)
+ cafe(-7314,6487,-2.83,2,'마시안  바다제빵소',0xf4f2ed)
+ cafe(-7299,6534,-2.83,1,'바지락  해물칼국수',0xf5dec0)
+ cafe(-7252,6518,.31,3,'OCEAN   STAY',cream)
 }
