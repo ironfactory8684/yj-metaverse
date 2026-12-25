@@ -1,10 +1,15 @@
-import {streetLights} from '../environment/city-lights.js'
-import {floatingParts} from '../ocean/floating.js'
+import {marketStreet} from './market-street.js'
+import {entrance} from './port-entrance.js'
+import {shops,approach,pier,quayStart,quaySlope,rampLength,portAngle,portOrigin,portWorld} from './port-layout.js'
+import {gangway} from '../ocean/floating.js'
+import {glazing,portSurface,pavement,visitors,storefrontDetails} from './port-detail.js'
+import {cityNight,streetLights} from '../environment/city-lights.js'
+import {carFerry} from './port-ferry.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 
 // Street frame: +x toward the seafront, +z toward the south shopfronts.
-const origin=new T.Vector3(7111.3,0,-212.9),angle=.136
-export const street=(x,y,z)=>new T.Vector3(x,y,z).applyAxisAngle(new T.Vector3(0,1,0),-angle).add(origin)
+const origin=new T.Vector3(portOrigin[0],0,portOrigin[1]),angle=portAngle
+export function street(x,y,z){const [a,b]=portWorld(x,z);return new T.Vector3(a,y,b)}
 export const harborRoad=e=>e.name==='은하수로'&&Math.max(e.a.x,e.b.x)>7110
 const sheet=await new T.TextureLoader().loadAsync('assets/textures/waterfront.png')
 sheet.colorSpace=T.SRGBColorSpace;sheet.anisotropy=8
@@ -17,7 +22,7 @@ export function harbor(scene,car){
   obj.position.set(x,y,z);obj.rotation.set(0,ry,rz);obj.scale.set(w,h,d);obj.updateMatrix()
   parts.push([obj.matrix.clone(),new T.Color(c)])
  }
- const glass=new T.MeshStandardMaterial({map:sheet,roughness:.29,metalness:.12})
+ const glass=glazing(sheet)
  function plane(x,y,z,w,h,rot,mat){
   const o=new T.Mesh(new T.PlaneGeometry(w,h),mat)
   o.position.set(x,y,z);o.rotation.y=rot;o.receiveShadow=true;group.add(o);return o
@@ -36,11 +41,19 @@ export function harbor(scene,car){
   ctx.fillStyle=bg;ctx.fillRect(0,0,1024,192)
   ctx.fillStyle=fg;ctx.textAlign='center';ctx.shadowColor='#0005';ctx.shadowBlur=5;ctx.shadowOffsetY=4
   ctx.font='900 '+(sub?107:131)+'px sans-serif'
-  if(text==='30'){ctx.scale(5.3,1);ctx.fillText(text,96.6,144,179)}
+  if(text.length===1||text==='30'){ctx.scale(5.3,1);ctx.fillText(text,96.6,144,179)}
   else ctx.fillText(text,512,sub?111:144,962)
   if(sub){ctx.font='bold 43px sans-serif';ctx.fillText(sub,512,172,944)}
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
-  const o=plane(x,y,z,w,h,rot,new T.MeshBasicMaterial({map}))
+  const panel=new T.MeshBasicMaterial({map})
+  if(bg!=='transparent')panel.onBeforeCompile=shader=>{
+   shader.uniforms.night=cityNight
+   shader.fragmentShader='uniform float night;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    #include <map_fragment>
+    diffuseColor.rgb*=.84+night*1.2;
+   `)
+  }
+  const o=plane(x,y,z,w,h,rot,panel)
   if(bg!=='transparent')box(x-.08*Math.sin(rot),y,z-.08*Math.cos(rot),w+.1,h+.1,.14,steel,rot)
   return o
  }
@@ -56,6 +69,10 @@ export function harbor(scene,car){
    sign(text,u,3.77,at(.36),sw-.26,1.28,bg,fg,rot,sub)
    box(u,3.04,at(.58),sw-.09,.14,1.24,black)
    box(u-sw/2+.12,2,at(.13),.27,4.3,.35,steel)
+   // Recessed display bays under the canopy.
+   for(const d of [-.43,-.28,-.13])box(u+sw*d,1.53,at(.18),.054,2.95,.21,black)
+   box(u-sw*.28,.39,at(.2),sw*.32,.16,.36,steel)
+   box(u-sw*.28,2.29,at(.19),sw*.32,.065,.26,steel)
    const door=u+sw*.21
    for(const dx of [-.82,0,.82])box(door+dx,1.32,at(.16),.065,2.64,.11,black)
    box(door,2.58,at(.16),1.72,.09,.12,steel)
@@ -83,16 +100,7 @@ export function harbor(scene,car){
   for(const s of [-1,1])box(x+s*(w/2-.2),height/2,at(.09),.47,height,.36,tone)
  }
  const red='#aa2633',cream='#f4ecdb',navy='#18283c',gold='#fad050'
- building(-43,-6,-13,24,7,[['Del Mar',cream,navy],['푸드스퀘어',cream,red],['영종하늘시티',navy,gold],['구읍뱃터 미역국집','#7f492f',cream]],0x514848)
- sign('모로모로   초밥 참치 생선회',-29,14,-12.4,19,1.6,navy,cream,0)
- sign('칼국수',-29,7.4,-12.4,9,1.52,navy,'#ff6354',0)
- building(9,35,-13,19,5,[['MEGA MGC COFFEE',gold,'#352a24'],['메가커피',gold,'#392310']],0xcfc5af,'glass')
- for(const x of [14,20,26]){
-  box(x,1.25,-10.7,.075,2.5,.075,black)
-  const o=new T.Mesh(new T.ConeGeometry(1.67,.55,8),new T.MeshStandardMaterial({color:0xffc625}))
-  o.position.set(x,2.45,-10.7);group.add(o)
-  box(x,.65,-10.7,1.5,.09,1.5,0x59433c)
- }
+ entrance(box,sign,windowRow)
  building(6,35,13,24,12,[['7-ELEVEN',navy],['낚시용품 · 매점',red],['두바이',navy,gold]],0x9e9b94)
  sign('7-ELEVEN',5.65,5.4,18,9,1.6,navy,cream,-Math.PI/2)
  for(let i=0;i<11;i++){
@@ -102,66 +110,86 @@ export function harbor(scene,car){
   for(let j=-1.35;j<1.5;j+=.26)box(33.6+j,y+.6,11.52,.025,1,.045,0x9da0a3)
  }
  box(35.1,21,12.26,.22,40,1.8,0x888780)
- building(47,68,12,22,2,[['PANDORA.DOG',cream,navy],['9coco','#221e1b','#e7cf98'],['왕새우튀김',cream,navy]],0xd9d0c2)
- sign('INTERNATIONAL HOTEL',53,7.65,11.6,12,1.65,red,cream,Math.PI,'Yeong-Jong')
- sign('콘서트  ♫  노래연습장',63.4,7.68,11.6,8.4,1.58,'#e8dfd7','#7d3464')
- sign('♪    ♫    ♩',63,5.58,11.8,8,1.7,'#394355','#bbc6cc')
- building(82,124,10,25,3,[['뽑기왕','#d53383'],['라면공방',cream,red,'무인라면전문점'],['점핑트리',gold,navy],['활어 · 해산물',navy,cream],['회센터  1F','#134c73',cream]],0xc7bdac)
- sign('조개구이  무한리필',89,7.67,9.62,14,1.8,'#dd833d','#142e60')
- sign('바지락  칼국수',104,7.67,9.62,15,1.75,cream,red)
- sign('구읍뱃터어시장',111,12.89,9.75,24,2.1,'#123247',cream,Math.PI,'GUEUP FISH MARKET')
- sign('식당가   2F · 3F',118,7.64,9.62,11,1.63,'#134c73',cream)
- // Glazed upper dining floor, projecting blue sunshades and market tanks.
- for(let j=0;j<14;j++){
-  const x=83.5+j*3
-  box(x,9.86,9.7,2.9,2.66,.22,j%3===1?0x476271:0x344c5c)
-  box(x,9.84,9.52,.07,2.62,.08,0xa3b3b6)
-  box(x,10.7,9.5,2.96,.08,.14,0xbecbcb)
-  box(x,9.24,9.54,2.91,.11,.14,0x273845)
-  box(x,11.3,9.37,3,.19,1.38,0x435463)
+ // The shopfronts face across the street, so the sign order reverses
+ // between the CU corner and the market side.
+ function row([a,b,l,r,h],tenants,tone,style){
+  building(a,b,l<0?r:l,r-l,1+Math.round((h-4.6)/3.55),tenants,tone,style)
  }
- for(let j=0;j<4;j++){
-  const x=109.1+j*3.9
-  box(x,2.96,9.08,3.84,.15,1.77,0x163959)
-  for(let k=0;k<8;k++)box(x-1.68+k*.48,2.82,8.23,.48,.36,.1,k%2?0x205b7a:0xe8e3ce)
-  if(j===2)continue
-  box(x,.36,9.13,3.44,.72,1.17,0x183a52)
-  for(let k=-1;k<=1;k++){
-   const u=x+k*1.13
-   box(u,1.02,9.13,1.09,.6,1.08,0x286574)
-   box(u,1.21,8.58,1.05,.14,.04,0x62adac)
-   box(u,1.38,9.13,1.14,.12,1.15,0xb5c4c5)
-   box(u,.89,8.55,.68,.055,.04,0x558b97)
-   box(u,.47,8.53,.58,.22,.04,0xf2d898)
-  }
+ row(shops.coffee,[['메가MGC커피',gold,'#392310'],['CU','#543486','#b9ec69'],['자연도소금빵','#ecdfc1','#522c17','然島   SALT BREAD'],['달임빵',cream,navy]],0xd7d3c7,'glass')
+ sign('바다앞테라스',75,12.1,-11.44,10,.86,'#d8d4cb','#4b5052',0)
+ for(let i=0;i<4;i++){
+  const y=6.28+i*3.55
+  box(73.5,y-1.36,-11.8,27.3,.76,.46,ivory)
+  for(let j=0;j<=18;j++)box(60+j*1.5,y,-11.78,.075,2.88,.14,steel)
  }
- for(const x of [108,115,122])box(x,11.99,10,.14,2,.15,steel)
+ for(const x of [62,66]){
+  box(x,1.15,-10,.07,2.3,.07,black)
+  box(x,.76,-10,1.45,.12,1.05,steel)
+  const shade=new T.Mesh(new T.ConeGeometry(1.63,.53,10),new T.MeshStandardMaterial({color:0xe6bc37}))
+  shade.position.set(x,2.44,-10);group.add(shade)
+ }
+ row(shops.hotel,[['왕새우튀김',cream,red],['9coco','#221e1b','#e7cf98'],['PANDORA.DOG',cream,navy],['대한치킨',cream,red]],0xd9d0c2,'glass')
+ sign('INTERNATIONAL HOTEL',98,7.64,11.5,15.7,1.36,'#863437',cream,Math.PI,'Yeong-Jong')
+ sign('콘서트  ♫  노래연습장',85,7.64,11.5,9.8,1.36,'#ded4cd','#763563')
+ sign('♪    ♫    ♩',85,5.77,11.75,9.6,1.85,'#394355','#bbc6cc')
+ sign('슈바인학센',98,5.87,11.75,9,1.23,cream,red)
+ sign('Lucky Plaza',101,9.03,11.54,9,.93,'#c4b7aa','#303146')
+ sign('INTERNATIONAL HOTEL',79.69,7.4,22,18,1.8,red,cream,-Math.PI/2)
+ for(let i=0;i<13;i++)box(80.32+i*2.11,5.92,11.8,.065,3.35,.13,steel)
 
- sign('라면공방',81.65,3.87,15,9.2,1.22,cream,red,-Math.PI/2,'무인라면전문점')
- sign('조개구이 무한리필',81.65,7.57,16,11.5,1.57,'#dd833d',navy,-Math.PI/2)
+ row(shops.market,[['뽑기왕','#d53383'],['라면공방',cream,red,'무인라면전문점'],['점핑트리',gold,navy],['영종관광어시장','#153d60',cream,'1F   활어회센터'],['조개92',navy,gold]],0x49464b,'glass')
+ for(let j=0;j<=24;j++){
+  const x=116+j*1.5
+  box(x,6.35,9.79,.068,3.22,.16,0x252936)
+  box(x,8.67,9.88,.065,1.82,.13,steel)
+ }
+ for(const y of [5.02,7.69,9.48])box(134,y,9.79,36,.105,.19,steel)
+ for(const [x,w,text,bg,fg] of [
+  [120,7.9,'조개구이 무한리필','#e18a3b','#192953'],
+  [128,7.9,'바지락 칼국수',cream,red],
+  [137,9.9,'회  8가지 해산물',cream,'#882c28'],
+  [147,9.9,'영종도 조개92','#222f4b',cream]
+ ])sign(text,x,8.63,9.5,w,1.67,bg,fg)
+ // Individual rooftop letters on an open steel truss.
+ for(const y of [9.6,11.35])box(134,y,10,21,.085,.13,steel)
+ for(const [i,ch] of [...'영종관광어시장'].entries()){
+  const x=142.7-i*2.91
+  box(x,9.98,10.06,.11,3.04,.11,steel)
+  const o=sign(ch,x,10.52,9.72,2.2,2.26,'transparent',i<4?'#9b2738':'#124383')
+  o.material.transparent=true;o.material.depthWrite=false
+ }
+ sign('라면공방',115.63,3.87,15,9.2,1.22,cream,red,-Math.PI/2,'무인라면전문점')
+ sign('조개구이 무한리필',115.63,7.57,16,11.5,1.57,'#dd833d',navy,-Math.PI/2)
+ sign('영종관광어시장',152.32,7.2,22,18,1.63,cream,navy,Math.PI/2)
  for(let j=0;j<3;j++){
-  const x=83.3+j*1.2
+  const x=117.1+j*1.2
   box(x,1.02,9.3,1.05,2.1,.97,0xdb4289)
   box(x,1.25,8.79,.89,.88,.06,0x4f3858)
   sign('뽑기왕',x,1.89,8.73,1,.37,'#e54996')
   box(x,.56,8.78,.5,.21,.08,0x282430)
  }
- building(166,194,10,20,11,[['88 조개구이',cream,red],['타워 횟집',navy,gold],['바다뷰',navy,'#76cef6']],0x81868c,'glass')
- for(let j=0;j<10;j++)windowRow(165.91,6.25+j*3.55,20,19.8,3.48,-Math.PI/2,2,2)
- box(165.5,20,25,1.3,40,7,0xb6b0a5)
- for(let j=0;j<9;j++)box(164.8,6+j*3.62,25,.22,1.85,2.9,0x263043)
- for(const [name,y,bg,fg] of [['88 조개구이',3.65,cream,red],['타워 횟집',7,navy,gold],['뷰카페',13.3,cream,red],['cafe ULT',17,navy,cream],['RENDEJAVOUS',26,navy,cream],['bread&co.',34,navy,cream]]){
-  sign(name,164.63,y,18,13,1.85,bg,fg,-Math.PI/2)
+ // Split glazed and stone elevations on the west face of the plaza tower.
+ row(shops.plaza,[['88 조개구이',cream,red],['타워 횟집',navy,gold],['바다뷰',navy,'#76cef6']],0x556071,'glass')
+ box(170.54,20.1,24.44,1.12,40.2,9.22,0xbcb4a8)
+ for(let j=0;j<10;j++){
+  const y=6.25+j*3.55
+  box(170.68,y-1.5,14.9,.71,.46,9.98,j%3?0x383949:0x989ba4)
+  for(let k=0;k<3;k++)box(169.93,y,22.3+k*2.15,.16,1.94,1.03,0x222938)
+  for(let k=0;k<3;k++)box(169.93,y-1.37+k*1.18,24.44,.14,.028,9.18,0x746f68)
  }
- // Promenade and parking entrance.
- box(92,1.98,-19,15,4.18,7,0x39383e)
- box(92,1.6,-15.44,12.7,2.5,.18,0x26384b)
- sign('프 리 마 켓',84.36,3.38,-19,6.96,1.15,'#c74492',gold,-Math.PI/2)
- sign('프 리 마 켓',92,3.43,-15.2,10,1.12,'#c74492',gold,0)
- for(let j=0;j<13;j++){
-  const x=55+j*5
-  box(x,-.015,-31,.12,.018,6,ivory)
- }
+ for(let i=0;i<=8;i++)box(170.81,20,10+i*1.21,.29,40,.066,steel)
+ for(let i=0;i<19;i++)box(171+i*1.5,20,9.87,.057,40,.18,steel)
+ for(const [name,y,z,w,bg,fg] of [
+  ['88 조개구이',3.7,15,9.6,cream,red],['바다뷰',9.67,14.95,9.5,'#192746','#82ddec'],
+  ['조개구이',13.3,14.95,9.5,gold,red],['cafe ULT',16.5,24.4,8.8,cream,red],
+  ['RENDEZVOUS',26,14.9,9.6,'#202632',cream],['bread&co.',34,24.5,8.67,'#a8a097',cream]
+ ])sign(name,z>20?169.74:170.22,y,z,w,1.47,bg,fg,-Math.PI/2)
+ sign('은하수로',173.9,10.6,9.22,5.6,1.11,'#17568d',cream,Math.PI,'Eunhasu-ro')
+ const [ka,kb,kl,kr,kh]=shops.kiosk
+ box((ka+kb)/2,kh/2,(kl+kr)/2,kb-ka,kh,kr-kl,0xc1c1b7)
+ box(122.5,kh,-24,7.5,.21,16.5,0x707c84)
+ windowRow(118.92,1.73,-24,15,3,-Math.PI/2,1,2)
+ for(let j=0;j<8;j++)box(94+j*3,-.015,-31,.12,.018,6,ivory)
  for(let j=0;j<15;j++){
   const x=-46+j*3.32
   box(x,.85,10.9,.068,1.8,.068,0x35654b)
@@ -202,7 +230,7 @@ export function harbor(scene,car){
   o.rotation.order='YXZ';o.rotation.y=z>0?-Math.PI/2:Math.PI/2;o.rotation.x=-Math.PI/2
  }
  const fixtures=[]
- for(const x of [-31,12,44,83,115,149]){
+ for(const x of [-31,12,44,83,104,128,149]){
   for(const s of [-1,1]){
    const z=s*(x<70?8.6:6.6)
    box(x,4.1,z,.155,8.2,.155,steel)
@@ -213,7 +241,7 @@ export function harbor(scene,car){
   }
  }
  streetLights(group,fixtures)
- for(const x of [62,142]){
+ for(const x of [62,150]){
   box(x,3.05,-6.5,.18,6.1,.18,steel)
   box(x,6,-2,.12,.12,9,steel)
   for(const z of [-4,1]){
@@ -221,34 +249,21 @@ export function harbor(scene,car){
    box(x-.18,5.7,z,.06,.29,.29,0xffb300)
   }
  }
- sign('은하수로',141.75,4.65,-5,4,1.15,'#205298',cream,-Math.PI/2,'Eunhasu-ro')
- // Small leafless street trees, matching the March panorama.
- for(const [x,z] of [[-15,9],[-23,-9],[7,-10],[32,9.1],[56,-10],[66,9],[87,-8.3],[105,7.8],[125,-8.6],[137,7.8]]){
-  box(x,1.45,z,.15,3,.14,0x60504a)
-  for(let j=0;j<8;j++){
-   const a=j*2.4,b=2.2+.12*j
-   const length=1.1+.5*Math.sin(j*34+x)
-   const start=new T.Vector3(x,b,z),end=new T.Vector3(x+length*Math.cos(a),b+1.7,z+length*Math.sin(a))
-   const twig=(p,q,r)=>{
-    obj.position.copy(p).lerp(q,.5);obj.scale.set(r,p.distanceTo(q),r)
-    obj.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),q.clone().sub(p).normalize());obj.updateMatrix()
-    parts.push([obj.matrix.clone(),new T.Color(0x493933)])
-   }
-   twig(start,end,.056)
-   for(let k=0;k<5;k++){
-    const root=start.clone().lerp(end,.52+k*.12)
-    const tip=root.clone().add(new T.Vector3(.45*Math.sin(k*7+a),.62+.28*Math.cos(k),.57*Math.cos(k*5+a)))
-    twig(root,tip,.024);twig(tip,tip.clone().add(new T.Vector3(.34*Math.sin(k),.46,.25*Math.cos(j))),.015)
-   }
-  }
- }
- const parked=[[-33,-6.2],[-16,-6.25],[-27,6],[-19,6],[17,6.4],[31,6.4],[50,6.35],[87,4.68],[94,4.68],[107,4.68],[113,4.68],[105,-4.7],[112,-4.7],[119,-4.7],[133,-4.65],[20,-6.35],[-23,-6.24]]
+ sign('은하수로',149.75,4.65,-5,4,1.15,'#205298',cream,-Math.PI/2,'Eunhasu-ro')
+ pavement(group,box,[[-15,9],[-23,-9],[18,-10],[32,9.1],[46,-10],[66,9],[87,-8.3],[105,7.8],[125,-8.6],[112,7.8]])
+ const parked=[[-33,-6.2],[-16,-6.25],[-27,6],[-19,6],[17,6.4],[31,6.4],[50,6.35],[87,4.68],[95,4.68],[104,4.68],[127,4.68],[105,-4.7],[112,-4.7],[119,-4.7],[133,-4.65],[20,-6.35],[-23,-6.24]]
  for(const [i,[x,z]] of parked.entries()){
   const o=car([0xededeb,0x222832,0xb6bbc0,0xf6f5f1][i%4]);group.add(o)
   o.rotation.y=z>0?-Math.PI/2:Math.PI/2;o.position.set(x,0,z)
  }
+ for(const x of [139.68,142.72])box(x,1.51,9.45,.16,3,.68,steel)
+ sign('입구   ENTER',141.2,2.69,9.09,2.91,.46,'#ffca36',navy)
+ const fair=marketStreet(group)
+ storefrontDetails(box,sign)
+ const visit=visitors(group)
+ group.userData.visit=(t,dt,range)=>{visit(t,dt,range);fair(t,dt,range)}
  waterfront(group,box,sign)
- const batch=new T.InstancedMesh(unit,new T.MeshStandardMaterial({roughness:.72}),parts.length)
+ const batch=new T.InstancedMesh(unit,portSurface(),parts.length)
  parts.forEach(([m,c],i)=>{batch.setMatrixAt(i,m);batch.setColorAt(i,c)})
  batch.castShadow=batch.receiveShadow=true;group.add(batch)
  return group
@@ -256,49 +271,66 @@ export function harbor(scene,car){
 
 function waterfront(group,box,sign){
  const metal=0x3f5058,white=0xe8eef1
- const rim=[[211,6],[141,-43],[32,-84],[9,-34]]
+ const rim=[[211,6],[141,-43],quayStart]
  for(let i=1;i<rim.length;i++){
   const [x,z]=rim[i-1],[a,b]=rim[i],len=Math.hypot(a-x,b-z),r=-Math.atan2(b-z,a-x)
   const beam=(y,h,d,c)=>box((x+a)/2,y,(z+b)/2,len,h,d,c,r)
   beam(-1.26,2.63,.56,0x777673)
-  for(let j=0;j<len;j+=2.4)box(x+j*Math.cos(r),.59,z-j*Math.sin(r),.095,1.18,.095,metal)
+  for(let j=0;j<len;j+=2.4){
+   const u=x+j*Math.cos(r)
+   box(u,.59,z-j*Math.sin(r),.095,1.18,.095,metal)
+  }
   for(const y of [.24,.42,.6,.78,1.09])beam(y,y>1?.083:.028,.068,metal)
  }
- for(let x=157;x<173;x+=.98)for(let z=-18;z<9;z+=.98){
-  const r=Math.hypot(x-162,z+5)
-  box(x,-.032,z,.957,.035,.957,Math.floor(r/2)%2?0xd3cfc6:0x999b9b)
+ // Concentric granite bands and staggered pavers.
+ for(let x=156;x<193;x+=.72)for(let z=-15;z<9;z+=.72){
+  if(z< -42+(x-141)*.7)continue
+  const r=Math.hypot(x-164,z+4)
+  box(x,.013,z,.708,.05,.708,Math.sin(x*37+z*71)>.2?0x928d89:0x807f80)
  }
- // The wave sculpture on Eunhasu Plaza faces the approach.
+ for(const radius of [6.6,10.8]){
+  const band=new T.Mesh(new T.RingGeometry(radius-.52,radius+.52,112),new T.MeshStandardMaterial({color:0xe0d9ca}))
+  band.rotation.x=-Math.PI/2;band.position.set(164,.044,-4);band.receiveShadow=true;group.add(band)
+ }
+ for(const [x,z] of [[160,-14],[178,-10],[190,-4],[178,6]]){
+  box(x,3,z,.12,6,.12,metal)
+  box(x,6,z+.56,.19,.13,1.26,metal)
+  box(x,5.92,z+.85,.18,.04,.65,white)
+ }
+ for(const x of [170,174]){
+  box(x,.49,-11,3.2,.14,.65,0x765342)
+  for(const d of [-1,1])box(x+d*1.28,.25,-11,.15,.5,.51,metal)
+ }
+ // Layered wave, crescent and perforations on the freestanding sign.
+ const curve=new T.CatmullRomCurve3([[6,.23],[4,.58],[2,1.46],[0,1.68],[-2,1.28],[-4,.47],[-6,.35],[-7,1.28],[-6.75,2.54],[-5.7,3.12],[-4.95,2.72]].map(([z,y])=>new T.Vector3(164.6,y,z-5)))
  for(let j=0;j<3;j++){
-  const points=[[6,.26],[4,.55],[2,1.65],[0,2.31],[-2,1.93],[-4,.66],[-6,.58],[-7,1.6],[-6.75,3.1],[-5.7,3.56],[-4.95,3.13]].map(([z,y])=>new T.Vector3(164.6,y+j*.31,z-5))
-  const wave=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),72,.23,8,false),new T.MeshStandardMaterial({color:[0x173f8d,0x1baabd,white][j]}))
-  wave.castShadow=true;group.add(wave)
+  const wave=new T.Mesh(new T.TubeGeometry(curve,96,.18,10,false),new T.MeshStandardMaterial({color:[0x13276d,0x23aec1,white][j]}))
+  wave.position.y=j*.23;wave.castShadow=true;group.add(wave)
  }
- sign('은하수광장',164.26,3.27,-5,5.7,.88,'#176596','#fff',-Math.PI/2)
+ for(let i=0;i<88;i++){
+  const {y,z}=curve.getPoint(i/145)
+  box(164.6,y/2,z,.37,y,.2,0x16245c)
+  if(i%3===0)for(let k=.28;k<y-.13;k+=.28)box(164.4,k,z,.05,.052,.052,white)
+ }
+ const moon=new T.Mesh(new T.TorusGeometry(1.54,.14,10,60,3.46),new T.MeshStandardMaterial({color:0xffbb38}))
+ moon.rotation.order='YXZ';moon.rotation.y=-Math.PI/2;moon.rotation.z=1.13
+ moon.position.set(164.78,2.39,-10.78);group.add(moon)
+ for(const [i,ch] of [...'은하수광장'].entries()){
+  const z=-6.68+i*.84,y=2.66-.081*(i-2)**2
+  const shadow=sign(ch,164.4,y-.038,z+.017,1.04,1.04,'transparent','#153555',-Math.PI/2)
+  shadow.material.transparent=true;shadow.material.depthWrite=false
+  const o=sign(ch,164.31,y,z,1,1,'transparent','#fff5da',-Math.PI/2)
+  o.renderOrder=2
+  o.material.transparent=true;o.material.depthWrite=false
+  box(164.58,y-.32,z,.06,.42,.055,metal)
+ }
  for(let i=0;i<7;i++)box(158,.48,-16+i*2,.16,.96,.16,metal)
- // Pontoon, ferry and harbour crane north of the street.
- box(74,-.75,-90,13,1.58,62,0x73767a)
- box(73,4,-74,1.2,8,1.2,0x257fa4)
- box(73,8,-75,2,1.1,10,0x276588)
- for(let i=0;i<8;i++)box(70,-.07,-70-i*5,2,.55,.57,0xf4bb26)
- const ferry=floatingParts(group)
- ferry.put(93,-.62,-102,18,2.72,41,0x253448)
- ferry.put(93,.98,-102,18.2,.52,41.1,0xc04739)
- ferry.put(93,2.6,-102,17,3,38,white)
- ferry.put(93,4.6,-103,15,1.42,35,0x204364)
- ferry.put(93,5.54,-103,16,.49,36,white)
- ferry.put(93,7,-94,12,2.56,10,white)
- ferry.put(93,7.45,-94,12.16,.91,10.12,0x27394a)
- ferry.put(93,10,-94,.19,4,.19,metal)
- for(let i=0;i<12;i++)ferry.put(101.57,2.91,-118+i*2.83,.16,1.1,1.62,0x1a2e39)
- ferry.finish(true)
- // Atmospheric distant waterfront silhouettes.
- for(let i=0;i<128;i++){
-  const a=-2.22+i*.023,r=1010+90*Math.sin(i*23)
-  if(a<-.72&&a> -1.22)continue
-  const h=15+45*(.5+.5*Math.sin(i*57))**2
-  box(160+Math.cos(a)*r,h/2-4,Math.sin(a)*r,17+i%13,h,26,0x667481)
- }
+ terminal(box,sign)
+ const ramp=group.userData.ramp=new T.Group()
+ group.add(ramp)
+ const [x,z]=pier.at(pier.length),[u,v]=pier.at(pier.length+rampLength)
+ gangway(ramp,x,-.035,z,u,.48,v,6,0x456d87)
+ group.userData.ship=carFerry(group)
  // Railings and two pylons visible in the northern haze.
  box(-245,13,-800,670,3,14,0x8394a6)
  for(let x=-560;x<75;x+=40)box(x,6,-800,3,16,6,0x9a9fa3)
@@ -315,12 +347,45 @@ function waterfront(group,box,sign){
   o.position.set(160+Math.cos(a)*565,-5,Math.sin(a)*565);o.scale.set(46,14+Math.sin(i*.111)*29+Math.sin(i*7)*4,45);group.add(o)
  }
 }
+function terminal(box,sign){
+ const metal=0x557381,cream=0xece8dc,gold=0xefba42
+ function beam(frame,d,r,y,length,h,width,color){
+  const [x,z]=frame.at(d,r)
+  box(x,y,z,length,h,width,color,frame.yaw)
+ }
+ for(const frame of [approach,pier]){
+  const start=frame===pier?0:10,end=frame.length
+  const line=(r,y,h,w,color)=>beam(frame,(start+end)/2,r,y,end-start,h,w,color)
+  line(0,-1.23,2.54,13,0x797c7e)
+  line(0,.063,.013,.12,gold)
+  line(4.95,.052,.018,2.23,0xb2aaa2)
+  line(3.84,.073,.012,.13,cream)
+  for(const side of [-1,1]){
+   if(frame===approach&&side<0){
+    for(let d=39;d<end;d+=2){
+     beam(frame,d,-6.2,.55,.09,1.1,.09,metal)
+     for(const y of [.28,.52,.76,1.04])beam(frame,d,-6.2,y,2,.06,.07,0x427799)
+    }
+    continue
+   }
+   if(frame===approach)continue
+   for(const y of [.29,.58,1.05])line(side*6.2,y,.065,.08,0x427799)
+   for(let d=start;d<end;d+=2.5)beam(frame,d,side*6.2,.55,.09,1.1,.09,metal)
+  }
+  for(let d=start+8;d<end-8;d+=28){
+   beam(frame,d,5.96,3.2,.14,6.4,.14,metal)
+   beam(frame,d,5.25,6.35,.24,.13,1.6,metal)
+   beam(frame,d,4.6,6.26,.37,.09,.72,cream)
+  }
+ }
+}
 export function makeSea(sun){
  // The memorial hall has its own sky and fixed sun direction.
  const light=new T.Vector3(.63,.42,1).normalize()
  const mat=new T.ShaderMaterial({
   fog:true,
   uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),time:{value:0},lightDir:{value:light},
+   wake:{value:new T.Vector4()},thrust:{value:0},mirrorOn:{value:0},mirrorMap:{value:null},mirrorVP:{value:new T.Matrix4()},
    night:{value:0},overcast:{value:0}},
   vertexShader:`varying vec3 wp;
   #include <fog_pars_vertex>
@@ -333,6 +398,10 @@ export function makeSea(sun){
   fragmentShader:`varying vec3 wp;
   uniform float time,night,overcast;
   uniform vec3 lightDir;
+  uniform vec4 wake;
+  uniform float thrust,mirrorOn;
+  uniform sampler2D mirrorMap;
+  uniform mat4 mirrorVP;
   #include <fog_pars_fragment>
   float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
   // Value and analytic slope of one ripple layer.
@@ -355,6 +424,13 @@ export function makeSea(sun){
    vec3 chop=ripple(p*vec2(.93,.56)+vec2(-t,t*.63));
    vec3 detail=ripple(p.yx*vec2(2.6,4.3)-t*1.7);
    vec2 slope=swell.yz*vec2(.095,.05)*broad+chop.yz*vec2(.16,.1)*mid+detail.zy*vec2(.19,.12)*fine;
+   // Short wind ripples crossing the longer swell off Yeongjongjin.
+   vec2 localSea=p-vec2(7075.,94.);
+   float shoreWind=1.-smoothstep(115.,235.,length(localSea));
+   if(shoreWind>.001){
+    vec3 wind=ripple(mat2(.94,.34,-.34,.94)*localSea*vec2(1.8,7.6)+vec2(.63*t,2.2*t));
+    slope+=shoreWind*wind.yz*vec2(.065,.13)*(1.-smoothstep(.07,.32,footprint));
+   }
    vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
    vec3 r=reflect(-view,n);
    float f=pow(1.-clamp(dot(n,view),0.,1.),4.);
@@ -363,6 +439,7 @@ export function makeSea(sun){
    water+=.075*((swell.x-.5)*broad+(chop.x-.5)*mid);
    vec3 sky=mix(vec3(.62,.72,.77),vec3(.22,.46,.67),smoothstep(.0,.68,r.y));
    vec3 col=mix(water,sky,.11+.7*f);
+   col+=shoreWind*vec3(.075,.084,.093)*(slope.y+.43*slope.x)*mid;
    float spec=clamp(dot(r,lightDir),0.,1.);
    col+=vec3(1.,.93,.78)*(.19*pow(spec,32.)+.95*pow(spec,320.));
    float low=1.-smoothstep(.15,.35,lightDir.y);
@@ -382,6 +459,39 @@ export function makeSea(sun){
     vec3 gray=mix(vec3(.165,.239,.26),vec3(.5,.57,.61),.14*silt+f*.78);
     gray*=.82+.36*swellLight;
     col=mix(col,gray*mix(vec3(1.),vec3(.17,.23,.31),night),overcast);
+   }
+   if(mirrorOn>.5){
+    vec4 proj=mirrorVP*vec4(wp,1.);
+    vec2 uv=proj.xy/max(proj.w,.001)*.5+.5;
+    float edgeFade=smoothstep(0.,.028,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
+    vec2 bend=vec2(slope.x*.036,slope.y*.16+.021*(swell.x-.5));
+    vec4 mirrored=texture2D(mirrorMap,uv+bend);
+    vec3 tint=pow(max(mirrored.rgb,vec3(0.)),vec3(.4545))*vec3(.8,.91,.94);
+    col=mix(col,tint,edgeFade*mirrored.a*(.43+.49*f)*(1.-smoothstep(95.,310.,proj.w)));
+   }
+   // Transform to the quay's street frame and follow the breakwater segments.
+   vec2 q=mat2(.99077,-.13558,.13558,.99077)*(p-vec2(7111.3,-212.9));
+   if(q.x>${quayStart[0]} && q.x<211.){
+    float edge=q.x<141.?${quayStart[1]}+(q.x-${quayStart[0]})*${quaySlope}:-43.+(q.x-141.)*.7;
+    float dist=edge-q.y;
+    float foam=(1.-smoothstep(.1,1.45,abs(dist)+.55*swell.x))*
+      smoothstep(.29,.79,chop.x+.19*sin(t*4.+q.x));
+    col*=1.-.25*exp(-abs(dist)*.54);
+    col=mix(col,vec3(.83,.91,.87),foam*(.72-.61*night));
+   }
+   if(thrust>.001){
+    vec2 delta=p-wake.xy;
+    float aft=dot(delta,wake.zw);
+    float side=abs(dot(delta,vec2(wake.w,-wake.z)));
+    float turbulence=.44*swell.x+.56*chop.x;
+    float trail=smoothstep(19.,28.,aft)*(1.-smoothstep(26.,135.,aft));
+    float churn=trail*(1.-smoothstep(4.,9.+aft*.06,side));
+    float bow=smoothstep(-24.,-14.,aft)*(1.-smoothstep(0.,89.,aft));
+    float ridge=abs(side-7.2-(aft+18.)*.18+1.5*(swell.x-.5));
+    float wash=bow*(1.-smoothstep(.25,2.+.028*(aft+24.),ridge));
+    float foam=clamp(churn+wash,0.,1.)*thrust;
+    col=mix(col,vec3(.42,.69,.69),foam*.44*(1.-night*.85));
+    col=mix(col,vec3(.91,.98,1.)*(1.-night*.8),foam*smoothstep(.19,.8,turbulence));
    }
    gl_FragColor=vec4(col,1.);
    #include <fog_fragment>
