@@ -1,6 +1,7 @@
+import {deckOutline,portWorld,pierPath} from '../regions/port-layout.js'
 import {seaWalk} from '../regions/south.js'
 import {trailLine} from '../regions/coast-trail.js'
-import {jinPaths,jinPoints} from '../landmarks/jin-layout.js'
+import {jinCoast,jinPaths,jinPoints} from '../landmarks/jin-layout.js'
 import {leg,track,stops} from '../transport/rail.js'
 import {point,project} from './graph.js'
 const $=id=>document.getElementById(id)
@@ -18,6 +19,8 @@ export function atlas(data,net,driver,places,jump,navigate,buses=[]){
  for(const [,p] of data.buildings)add('blocks',p,true)
  for(const [,type,w,,,p] of data.roads)add(type==='service'?'minor':w<11?'local':'main',p)
  for(const p of data.runways)add('air',p)
+ add('land',deckOutline.map(p=>portWorld(...p)),true)
+ add('walk',pierPath.map(p=>portWorld(...p)))
  add('walk',seaWalk)
  add('coastTrail',trailLine)
  add('rail',Array.from({length:281},(_,i)=>{const {x,z}=track(i*leg/280);return [x,z]}))
@@ -26,7 +29,7 @@ export function atlas(data,net,driver,places,jump,navigate,buses=[]){
  for(const p of data.baegunTrails??[])add('hiking',p)
  for(const p of data.trails)add('trails',p)
  for(const p of data.beaches)add('sand',p,true)
- for(const path of jinPaths)add('jin',path.map(([x,z])=>[x+7102,z+23]))
+ for(const path of jinPaths)add(path===jinCoast?'jinCoast':'jin',path.map(([x,z])=>[x+7102,z+23]))
  const base=document.createElement('canvas')
  function drawBase(){
   const d=Math.min(devicePixelRatio,2)
@@ -53,6 +56,7 @@ export function atlas(data,net,driver,places,jump,navigate,buses=[]){
   stroke('local','#adbbb6',Math.max(5,.62/k))
   stroke('main','#f3e3be',Math.max(10,1.25/k))
   if(k>.19){
+   stroke('jinCoast','#ff9770',Math.max(4,2/k))
    stroke('jin','#ebce97',Math.max(3,1.3/k))
    for(const [name,u,v] of jinPoints){
     const x=7102+u,z=23+v

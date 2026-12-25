@@ -1,10 +1,13 @@
 import {fallsFloor} from '../regions/falls-layout.js'
+import {platformShift} from '../landmarks/rail-layout.js'
+import {lowWater,tideUniform} from '../ocean/tide.js'
+import {pierSurface,rampDistance,rampLength} from '../regions/port-layout.js'
 import {tidalGround} from '../ocean/access.js'
 import {bankHeight} from '../regions/seawall.js'
 import {inHermitage,elevation,mountainBlocked,templeFloor} from '../regions/baegun-layout.js'
 import {stationFloor} from '../transport/yeongjong-station.js'
 import {shorePoint} from '../transport/rail.js'
-import {jinHill,jinFloor,jinBlocked} from '../landmarks/jin-layout.js'
+import {beachHeight,jinHill,jinFloor,jinBlocked} from '../landmarks/jin-layout.js'
 import {relief,village,huts,walkDistance,mudHeight} from '../regions/south.js'
 import {deckHeight} from '../regions/coast-sites.js'
 import {terrainHeight} from '../terrain/elevation.js'
@@ -20,6 +23,11 @@ export const hill=jinHill
 export function floorAt(x,z,previous){
  const falls=fallsFloor(x,z)
  if(falls!=null)return falls
+ if(pierSurface(x,z)===true){
+  const d=rampDistance(x,z)
+  if(d>0)return .04+(.515+tideUniform.value-lowWater)*d/rampLength
+  return .04
+ }
  const bank=shorePoint(x,z)
  if(bank&&bank.b>11.16&&bank.b<=16.35)return bankHeight(bank.b)
  const mountain=templeFloor(x,z)||elevation(x,z)
@@ -29,12 +37,12 @@ export function floorAt(x,z,previous){
  if(abs(x-2932)<55&&abs(z-1640)<40)return deckHeight(x,z)
  const u=x-7102,v=z-23
  if(abs(u)<325&&abs(v)<140){
-  const h=jinFloor(u,v,previous)
+  const h=beachHeight(u,v)??jinFloor(u,v,previous)
   if(h!==undefined)return h
  }
- if(u>=-302&&u<=-7&&abs(v)<2.5)return Math.max(0,hill(u,0))+.08
  const [a,b]=railCoords(x,z)
- if(abs(a-1)<16&&abs(b)<1)return .42
+ if(abs(a+6-platformShift)<22&&abs(b)<1)return .42
+ if(abs(a+6.5-platformShift)<22.5&&abs(b+4.8)<1.72)return .203
  return Math.max(terrainHeight(x,z),hill(u,v))
 }
 function inside(x,z,ring){
@@ -57,9 +65,11 @@ export function walkable(data){
    }
  }
  return (x,z,y)=>{
+  const u=x-7102,v=z-23,[a,b]=railCoords(x,z)
   const falls=fallsFloor(x,z)
   if(falls!==undefined)return falls!==null&&abs(falls-y)<.82
-  const u=x-7102,v=z-23,[a,b]=railCoords(x,z)
+  const pier=pierSurface(x,z)
+  if(pier!==undefined)return pier
   const tidal=tidalGround(x,z)
   if(tidal)return tidal.allowed
   if(mudHeight(x,z)!==undefined)return true
@@ -73,9 +83,10 @@ export function walkable(data){
   if(abs(x+10877)<3&&abs(z-5473)<3.6)return false
   if(z>12900&&village.some(([u,v])=>abs(x-u)<4.85&&abs(z-v)<3.85))return false
   if(abs(floorAt(x,z,y)-y)>.82)return false
+  const sand=beachHeight(u,v)
+  if(sand!==undefined)return sand>=tideUniform.value-.08||sand>y+.00001
   if(inHermitage(x,z)||elevation(x,z)>0)return !mountainBlocked(x,z)
-  if(abs(u)<33&&v>22.5&&v<28)return false
-  if(abs(u)<320&&abs(v)<135&&jinBlocked(u,v,y))return false
+  if(abs(u)<355&&abs(v)<170&&jinBlocked(u,v,y))return false
   const shore=shorePoint(x,z)
   if(shore&&shore.b>11.16){
    if(shore.b<12.04||shore.b>16.25)return false

@@ -1,4 +1,5 @@
 import {fallsLocal,fallsYaw,stairHeight,summit} from './regions/falls-layout.js'
+import {oceanStay} from './regions/ocean-stay.js'
 import {seasideTable as createTable} from './regions/seaside-table.js'
 import {environment} from './environment/environment.js'
 import {habitats} from './ocean/habitat.js'
@@ -46,6 +47,10 @@ import {gradeAirport,bridges,heightAt} from './airport/airport-roads.js'
 import {initTerrain,terrainHeight} from './terrain/elevation.js'
 import * as T from '../node_modules/three/build/three.module.js'
 const $=id=>document.getElementById(id), scene=new T.Scene(), cam=new T.PerspectiveCamera(62,1,.08,2400), renderer=new T.WebGLRenderer({antialias:true})
+import {reflections} from './environment/reflections.js'
+reflections(scene,renderer)
+renderer.toneMapping=T.AgXToneMapping
+renderer.toneMappingExposure=1.32
 document.body.append(renderer.domElement)
 onresize=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 onresize()
@@ -81,7 +86,7 @@ for(let s of [-1,1]){
  part(plane,-12,.3,s*2,3,.2,5,0xffffff)
 }
 part(plane,-12,2,0,3,5,.4,0x2674ae).rotation.z=.4
-function coachwork(parent,color,access){
+function coachwork(parent,color,access,wagon){
  // Longitudinal sections of the body and greenhouse.
  function shell(rows,material,cut=false){
   if(access&&cut){
@@ -109,22 +114,33 @@ function coachwork(parent,color,access){
  }
  const paint=new T.MeshPhysicalMaterial({color,roughness:.24,metalness:.28,clearcoat:1})
  shell([[-2.29,.28,.71,.91,.76],[-2.06,.22,.88,1.02,.77],[-1.4,.21,.99,1.06,.74],[-.7,.22,.97,1,.79],[.6,.22,.96,1,.81],[1.39,.22,1.02,1.09,.79],[2.09,.26,.98,1.05,.84],[2.3,.33,.91,.96,.79]],paint,true)
+ if(wagon){
+  shell([[-1.38,.84,1,.9,.76],[-.55,.83,1.68,.96,.79],[1.74,.83,1.7,.95,.8],[2.18,.83,1.16,.9,.79]],new T.MeshPhysicalMaterial({color:0x1f303b,roughness:.18,metalness:.31}))
+  shell([[-.62,1.54,1.69,.81,.72],[.14,1.62,1.78,.84,.74],[1.83,1.58,1.74,.84,.78]],paint)
+  for(const d of [-1,1]){
+   part(parent,d*.65,1.79,.65,.07,.065,2.19,0x454545)
+   for(const z of [.31,1.47])part(parent,d*.886,1.31,z,.085,.67,.1,color)
+  }
+ }else{
  shell([[-1.27,.79,1.01,.89,.78],[-.47,.83,1.43,.9,.69],[.44,.83,1.46,.92,.72],[.86,.83,1.38,.92,.72],[1.66,.82,1.01,.88,.75]],new T.MeshPhysicalMaterial({color:0x152333,roughness:.13,metalness:.42}),true)
  shell([[-.53,1.34,1.45,.72,.58],[.38,1.36,1.49,.76,.63],[.8,1.3,1.42,.73,.65]],paint)
+ }
  parent.userData.paint=paint
  if(access)cabin(parent,paint)
 }
+let carIndex=0
 function car(color,access=false){
+ const serial=carIndex++
  let o=new T.Group();scene.add(o)
  const p=(...args)=>part(o,...args)
- coachwork(o,color,access)
+ coachwork(o,color,access,!access&&serial%3===1)
  p(0,.69,2.304,1.86,.205,.04,0x111217)
  p(0,.32,2.291,1.86,.14,.09,0x181921)
  p(0,.925,2.21,1.92,.047,.225,0x181921)
  p(0,.71,2.331,1.72,.026,.024,0xff2331).material.emissive.set(0xff1222)
  const plate=document.createElement('canvas');plate.width=256;plate.height=64
  const c=plate.getContext('2d');c.fillStyle='white';c.fillRect(0,0,256,64)
- c.fillStyle='#172334';c.font='bold 45px sans-serif';c.fillText('126가 0931',16,49)
+ c.fillStyle='#172334';c.font='bold 45px sans-serif';c.fillText(access?'126가 0931':(101+serial%120)+'가 '+(1000+serial*73%9000),16,49)
  const number=p(0,.49,2.32,.58,.145,.019,0xf3f4ed)
  number.material.map=new T.CanvasTexture(plate)
  for(let s of [-1,1]){
@@ -161,7 +177,10 @@ async function loadingStage(message){
  if(!document.hidden)await new Promise(resolve=>setTimeout(resolve,18))
 }
 await loadingStage('영종도 지도를 읽고 있어요')
+import {terraceShops,shopFacing} from './regions/shop-layout.js'
+import {marketDoors,marketHeading,approach,boarding,terminalRoad,pierHeading,registerEntrance} from './regions/port-layout.js'
 const data=await (await fetch('assets/data/island.json')).json()
+registerEntrance(data)
 import {refineRoads} from './map/district-roads.js'
 import {district,cityPoint,cityViews,direction,avenue} from './regions/district.js'
 import {extendSouth,southern,onCrossing,southAt} from './regions/south.js'
@@ -185,6 +204,7 @@ function lotCar(color){
 const sanctuary=church(scene,lotCar)
 const city=district(scene,lotCar,data)
 const net=network(data.roads),places=locations(net)
+const terminalEdges=new Set(net.edges.filter(terminalRoad).flatMap(e=>[e,e.reverse]))
 gradeAirport(net.edges)
 const platforms=bridges(scene,net.edges,lotCar)
 seaBridges(scene,net)
@@ -209,7 +229,9 @@ function westViews(x,z){
 import {section,track,shorePoint} from './transport/rail.js'
 const coast=parks(scene,lotCar)
 const updateHabitat=habitats(scene)
+import {harborReflection} from './ocean/harbor-reflection.js'
 const sea=makeSea(sun),port=harbor(scene,lotCar)
+const reflectPort=harborReflection(renderer,scene,port,sea,coast)
 scene.add(sea)
 for(const t of lotCars){
  t.position=t.o.getWorldPosition(new V())
@@ -222,7 +244,7 @@ const visitors=winterMode?winterVisitors(scene):null
 const animatePerson=avatar(scene,winterMode?0:null),parkedCar=car(0xe12217,true)
 let portrait=false
 let parkedRoad=null,accessMotion=null,walkVelocity=0,cameraReturn=null
-function beginTransfer(entering){
+function beginTransfer(entering,destination){
  portrait=false;noticeTime=0
  speed=walkVelocity=0
  taxiOverview=null
@@ -240,7 +262,14 @@ function beginTransfer(entering){
      driver.pose={x:player.position.x,z:player.position.z,yaw:heading,level:0,wheel:0}
     }
    }
-   announce('자동차 탑승 · C 하차')
+   if(destination?.breakfast){
+    player.position.copy(parkedCar.position);player.rotation.copy(parkedCar.rotation)
+    parkedCar.visible=false
+    leavePierBay(destination)
+    return
+   }
+   if(destination&&navigate(destination))announce(destination.label+' · 가속 버튼 또는 W로 출발')
+   else announce('자동차 탑승 · C 하차')
   }
   cameraReturn={position:cam.position.clone(),rotation:cam.quaternion.clone(),time:0}
  })
@@ -285,7 +314,9 @@ function setFoot({x,z},yaw){
  driver.pose={x,z,yaw}
  player.position.set(x,floorAt(x,z),z)
 }
+let pierStage='',pierIndex=0
 function jump(p,carMode=false){
+ pierStage=''
  zip.reset()
  pad.reset()
  portrait=false
@@ -295,10 +326,11 @@ function jump(p,carMode=false){
  clearBooking();chair=null;sitting=false;fastWalk=false;mode='car';pitch=0
  Object.assign(driver,{e:p.e,s:p.s,path:[],target:null})
  driver.pose=null;panorama=0;speed=0;heading=driver.e.angle;noticeTime=0
- for(const t of traffic){t.e=null;t.retry=0}
+ for(const t of traffic){t.e=null;t.retry=0;t.o.visible=false}
  const {x,z}=point(driver);terrain(x,z);place(player,driver);paused=false
  if(!carMode&&!p.e.crossing&&!p.arrival&&!p.site?.key.startsWith("t")){
   if(p.shore){const [x,,z,a,elevation]=p.shore.spawn;setFoot({x,z},a);pitch=elevation??0}
+  else if(p.label==='구읍뱃터')setFoot({x,z},pierHeading)
   else if(p.label==='왕산해수욕장')setFoot({x:-11534,z:3925},-1.68)
   else if(p.label==='마시안해변')setFoot({x:-7334,z:6595},-2.35)
   else if(p.label==='삼목항'){setFoot({x:-4168,z:-1028},2.96);pitch=.1}
@@ -334,6 +366,7 @@ function navigate(p){
  const origin=mode==='car'?driver:player.position.z>8400&&parkedRoad?parkedRoad:net.nearest(player.position.x,player.position.z)
  const path=net.route(origin,p)
  if(!path)return false
+ pierStage=''
  if(mode!=='car')jump(origin,true)
  panorama=0;paused=false
  driver.path=path;driver.target=p;driver.pose=null
@@ -456,7 +489,7 @@ function switchMode(){
     t.o.getWorldQuaternion(parkedCar.quaternion)
    }else{parkCar(t);t.e=null}
   }
-  beginTransfer(true)
+  beginTransfer(true,pierStage==='board'?breakfastRoad():undefined)
  }
  else if(driver.e.platform&&player.position.y===9){
   const platform=platforms.find(p=>driver.e.name.includes(p.site.key[1]+'터미널'))
@@ -474,9 +507,12 @@ function switchMode(){
  else if(heightAt(driver.e,driver.s)>.5)announce('지상에서 하차하세요')
  else{
   parkCar(driver)
+  if(pierStage==='parked'){parkedRoad.lot=true;pierStage='walk'}
+  else if(pierStage==='breakfastParked'){parkedRoad.lot=true;pierStage='enter'}
+  else if(pierStage==='arrived'||pierStage==='breakfastArrived')pierStage=''
   parkedCar.position.copy(player.position);parkedCar.rotation.copy(player.rotation)
   driver.path=[];driver.target=null
-  const preferred=parkedCar.userData.entrySide??-1
+  const preferred=pierStage==='enter'?1:parkedCar.userData.entrySide??-1
   const yaw=-parkedCar.rotation.y-PI/2
   const offsets=[preferred*PI/2,-preferred*PI/2,0,PI]
   const exits=offsets.map(a=>({x:x+3.3*cos(yaw+a),z:z+3.3*sin(yaw+a),a}))
@@ -492,15 +528,79 @@ player.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})
 const mapPlaces=places.filter(p=>!p.arrival).map(p=>p.site?.key.startsWith('t')?{...p,label:p.label.split(' 출발')[0]}:p)
 const buses=busFleet(scene)
 const map=atlas(data,net,driver,mapPlaces,jump,navigate,buses.positions)
-const diningSpots=[
+const hotelSpot={key:'hotel',title:'오션 스테이 호텔',place:'마시안해변',x:-7276,z:6526,a:-.24}
+let stay,stayStep=-1,stayTime=0,stayPan=0,morning=false
+const stayDurations=[3,3,4,4,3,3]
+function leaveHotel(){
+ const road=net.nearest(hotelSpot.x,hotelSpot.z,e=>!e.bridge&&!e.crossing&&e.type!=='motorway')
+ const pier=places.find(p=>p.label==='거잠포선착장')
+ if(!road.e.one&&sin(road.e.angle)<0){
+  road.s=road.e.length-road.s
+  road.e=road.e.reverse
+ }
+ changeStay(-1)
+ advanceSun.night()
+ climate.select('night','clear')
+ jump(road,true)
+ for(const t of traffic)t.o.visible=false
+ parkCar(road)
+ setFoot(parkedCar.localToWorld(new T.Vector3(-2.5,0,1.6)),road.e.angle)
+ cam.position.copy(parkedCar.localToWorld(new T.Vector3(-5,2,4)))
+ cam.lookAt(parkedCar.position.clone().add(new T.Vector3(0,1,0)))
+ beginTransfer(true,pier)
+}
+$('hotelSleep').onclick=()=>changeStay(3)
+function changeStay(step){
+ stayStep=step;stayTime=0;stayPan=0;morning=false
+ $('hotelView').value='0'
+ $('hotelBar').hidden=step<0
+ $('hud').hidden=step>=0
+ if(step<0)return
+ stay??=oceanStay()
+ pad.reset();speed=walkVelocity=0;fastWalk=false
+ for(const k in keys)keys[k]=false
+ $('hotelNext').disabled=true
+ $('hotelNext').textContent=['체크인 중','603호 입장 중','창가로 이동 중','잠드는 중','기상 중','체크아웃 중'][step]
+ $('hotelSleep').hidden=$('hotelView').hidden=true
+}
+function nextStay(){
+ if($('hotelNext').disabled)return
+ if(stayStep===2){morning=!morning;return}
+ if(stayStep===5)return leaveHotel()
+ changeStay(stayStep+1)
+}
+function drawStay(dt){
+ const length=stayDurations[stayStep]
+ stayTime=Math.min(stayTime+dt,length)
+ if(stayTime===length){
+  $('hotelNext').disabled=false
+  $('hotelNext').textContent=['603호 입장','창가에서 바다 보기',morning?'밤바다 보기':'아침 바다 보기','05:10 새벽에 일어나기','로비에서 체크아웃','차 타고 거잠포로'][stayStep]
+  $('hotelSleep').hidden=$('hotelView').hidden=stayStep!==2
+ }
+ stay.draw(stayStep,stayTime/length,dt,cam.aspect,stayPan,morning)
+ renderer.render(stay.scene,stay.camera)
+}
+$('hotelNext').onclick=nextStay
+$('hotelExit').onclick=()=>changeStay(-1)
+$('hotelView').oninput=e=>stayPan=Number(e.target.value)
+import {noodleEntrance} from './regions/noodle-entrance.js'
+const updateEntrance=noodleEntrance(scene)
+const diningSpots=[hotelSpot,
+ {id:13,key:'harbor',title:'구읍뱃터 전망 카페',place:'구읍뱃터',...street(169,0,8),a:1.7,table:street(181,14.95,8.8)},
  {id:10,key:'cafe',title:'마시안 오션뷰 카페',place:'마시안해변',x:-7293,z:6480,a:2.83,table:new V(-7348,0,6575)},
  {id:11,key:'grill',title:'을왕리 조개구이',place:'을왕리해수욕장',x:-11247,z:4686,a:.07,table:new V(-11274,0,4740)},
  {id:12,key:'noodles',title:'마시안 해물칼국수',place:'마시안해변',x:-7278,z:6527,a:2.83,table:new V(-7348,0,6575)}
 ]
+const isCafe=spot=>spot?.id===10||spot?.id===13
 let meal=null,tableView,mealTime=0,cafeAction=null,previousTide
 function nearDining(){
  if(indoor||passenger||busTrip||pad.air||!onFoot())return
- return diningSpots.find(s=>Math.hypot(player.position.x-s.x,player.position.z-s.z)<18)
+ let nearest,range=18
+ for(const s of diningSpots){
+  const d=Math.hypot(player.position.x-s.x,player.position.z-s.z)
+  if(d<range){range=d;nearest=s}
+ }
+ return nearest
 }
 function visitDining(spot){
  jump(places.find(p=>p.label===spot.place))
@@ -509,13 +609,14 @@ function visitDining(spot){
 function startDining(){
  const spot=nearDining()
  if(!spot)return
+ if(spot===hotelSpot){changeStay(0);return}
  tableView??=createTable(scene)
- meal=spot;mealTime=0;cafeAction=null
+ meal=spot;mealTime=spot.id===12?-2.5:0;cafeAction=null
  if(spot.id===10){
   previousTide=tideUniform.value
   tideUniform.value=sea.position.y=-.195
  }
- $('coffee').hidden=$('bread').hidden=spot.id!==10
+ $('coffee').hidden=$('bread').hidden=!isCafe(spot)
  pad.reset();speed=walkVelocity=0;fastWalk=false
  for(const k in keys)keys[k]=false
  $('hud').hidden=true
@@ -532,7 +633,7 @@ function endDining(){
  $('hud').hidden=false
 }
 function drawDining(dt){
- const cafe=meal.id===10
+ const cafe=isCafe(meal)
  const duration=cafe?3.6:4.5
  mealTime=Math.min(duration,mealTime+dt)
  $('moreFood').hidden=cafe||mealTime<duration
@@ -545,7 +646,7 @@ function drawDining(dt){
  sky.position.copy(cam.position)
 }
 function taste(action){
- if(meal?.id!==10||cafeAction)return
+ if(!isCafe(meal)||cafeAction)return
  cafeAction=action;mealTime=0
 }
 $('coffee').onclick=()=>taste('coffee')
@@ -559,8 +660,30 @@ for(const s of diningSpots){
  b.onclick=()=>{map.toggle();visitDining(s)}
  $('locations').insertBefore(b,$('sunTour').nextSibling)
 }
+import {harborTour} from './regions/harbor-tour.js'
+function visitHarbor(pos,a,fromMap){
+ if(fromMap)map.toggle()
+ jump(places.find(p=>p.label==='구읍뱃터'))
+ setFoot(pos,a)
+}
+const excursion=harborTour({port,sea,cam,keys,visit:visitHarbor,
+ reset(){
+  pad.reset();dragX=null;panorama=0;speed=walkVelocity=0
+  for(const k in keys)keys[k]=false
+  animatePerson(player.position,heading,0,'walk',0,false)
+  player.visible=false
+ },
+ leave(pos,facing=pierHeading){setFoot(pos,facing+Math.PI)}
+})
+const requestedShop=terraceShops.find(s=>query.has(s.key))
+if(query.has('ferry'))visitHarbor(street(boarding[0],0,boarding[1]),-.985)
+else if(query.has('tourist-market'))visitHarbor(street(141.2,0,7.6),1.71)
+else if(requestedShop)visitHarbor(street(requestedShop.x,0,-8.6),shopFacing)
+else if(query.has('flea'))visitHarbor(street(102,0,-10),-1.435)
+else if(query.has('market'))visitHarbor(street(marketDoors[0][0],0,marketDoors[0][1]),marketHeading)
 const dinnerLink=diningSpots.find(s=>s.key===query.get('meal'))
-if(dinnerLink)visitDining(dinnerLink)
+if(query.has('hotel'))visitDining(hotelSpot)
+else if(dinnerLink)visitDining(dinnerLink)
 
 const climate=environment({scene,ambient,sky,sea,sun})
 const advanceSun=sunTour({sky,sun,fog:scene.fog,apply(time,weather){
@@ -575,11 +698,22 @@ const advanceSun=sunTour({sky,sun,fog:scene.fog,apply(time,weather){
  pitch=.15
  map.toggle()
 }})
+function arriveAtPier(){
+ jump(places.find(p=>p.label==='거잠포선착장'),true)
+ advanceSun.night()
+ climate.select('night','clear')
+ pierStage='arrived'
+}
+if(query.has('pier'))arriveAtPier()
 const unseoViews=[null,
  [-638,2.6,-266,.544,.095,'운서역 광장'],
  [-665,2.6,-350,-2.81,.115,'메가스타 영종'],
  [-635,78,-285,-2.533,-.275,'운서역 상권 전경']]
-const portViews=[null,[-19,2.42,2.4,-.08,0,'상가 입구'],[98,3.2,-7,1.084,.17,'구읍뱃터어시장'],[151,2.65,-2,-.55,0,'은하수광장'],[147,2.65,-33,-1.66,0,'바다']]
+function approachView(t,r,y,angle,pitch,label){
+ const [x,z]=approach.at(t,r)
+ return [x,y,z,angle-approach.yaw,pitch,label]
+}
+const portViews=[null,[59,2.42,2.4,-.08,0,'상가 입구'],approachView(50,-4,3.2,.68,.22,'구읍뱃터어시장'),[148,2.65,-2,.18,.04,'은하수광장'],[34,2.65,-79,-1.12,0,'바다'],[92,3.35,-199,-1.12,.055,'카페리'],approachView(66.5,-4,2,1.57,.15,'어시장 입구'),[141,5.1,-111,1.76,.105,'해상에서 본 구읍뱃터'],[117,3.2,-12,1.01,.1,'영종관광어시장'],[73,2.7,6,-1.56,.2,'바다앞테라스']]
 if(!query.has('drive')&&!query.has('taxi')&&(requestedSite||query.has('church')))panorama=query.has('runway')?4:query.has('arrival')?2:1
 if(stationBus){
  const line=routes.find(r=>r.number==='203')
@@ -599,7 +733,7 @@ if(query.has('seawall')){
 }
 if(start==='씨사이드파크'&&query.has('railview'))panorama=Math.max(0,railViews.findIndex(v=>v?.[5]===query.get('railview')?.replace('하늘구름광장 전망대','하늘구름광장 전경')))
 if(start==='영종진'){
- const stop=['','pavilion','monument','stage','museum','pottery','wall','sea','overview'].indexOf(query.get('jin'))
+ const stop=['','pavilion','monument','stage','museum','pottery','wall','sea','beach','forest','coast','toilet','parking','ticket','bike','approach','portico','steps','rail-plaza','rail-entry','stage-walk','parking-map','rail-map','roof','garden','overview','stage-map','plaza-map','garden-map','paths-map','monument-entry','taepyeong-front','coast-deck','sea-west','plaza-deck','stage-west','stage-east','stage-bank','beach-east','beach-rail','sky-forest','sky-pavilion'].indexOf(query.get('jin'))
  if(stop>0)panorama=stop
 }
 let streetViews=cityViews
@@ -617,6 +751,7 @@ import {createMuseum,stairPath,museumWalk,floors} from './landmarks/memorial-hal
 const downButton=document.createElement('button'),readButton=document.createElement('button')
 downButton.id='descend';readButton.id='readExhibit'
 $('actions').append(downButton,readButton)
+import {approachingDoor} from './landmarks/history-approach.js'
 import {historyHall,historySite,historyTitles} from './landmarks/history-hall.js'
 function nearHistory(){
  if(panorama)return streetViews===jinViews&&jinViews[panorama]?.[5]==='영종역사관'
@@ -1293,7 +1428,7 @@ const jinWalk=document.createElement('button')
 jinWalk.id='jinWalk';jinWalk.hidden=true;jinWalk.textContent='여기서 걷기 E'
 $('pan').after(jinWalk)
 function walkFromView(){
- if(streetViews!==jinViews||!panorama||panorama===jinViews.length-1)return
+ if(streetViews!==jinViews||!panorama||(panorama>=21&&panorama<30||panorama>=40))return
  const [x,,z,a]=jinViews[panorama]
  if(mode==='car')parkCar(driver)
  driver.path=[];driver.target=null
@@ -1323,7 +1458,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
  if(s){salon.sit(s);pad.reset();pitch=0}
 })
 renderer.domElement.onpointerdown=e=>{
- if(meal)return
+ if(meal||stayStep>=0)return
  seatTap=(busTrip||indoor?.aboard)&&{x:e.clientX,y:e.clientY}
  if(inCarView()||panorama||mode!=='car'){dragX=e.clientX;dragY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}}
 renderer.domElement.onpointermove=e=>{
@@ -1653,15 +1788,22 @@ function updateCockpit(dt){
  dashboard.view(cam,player.position,player.quaternion,passenger?.seat??0,seats,speed,driver.pose?.wheel??0,passenger?'영종도':driver.e.name,carYaw,carPitch,dt)
 }
 function key(k,b){
+ if(excursion.input(k,b))return
+ if(stayStep>=0){
+  if(b&&k==='escape')changeStay(-1)
+  else if(b&&k==='e')nextStay()
+  return
+ }
  if(meal){
   if(b&&k==='escape')endDining()
-  if(b&&meal?.id===10){
+  if(b&&isCafe(meal)){
    if(k==='1')taste('coffee')
    if(k==='2')taste('bread')
   }else if(b&&k==='e'&&mealTime>=4.5)mealTime=0
   return
  }
- if(b&&k==='e'&&nearDining()){startDining();return}
+ if(b&&k==='e'&&pierStage==='enter'){pierAction();return}
+ if(b&&k==='e'&&nearDining()&&pierStage!=='entering'){startDining();return}
  if(b&&zip.active){
   if(k==='e')zip.start()
   if(k==='escape')leaveZip(false)
@@ -1734,8 +1876,8 @@ for(const k of 'wasdr'){
  $(k).onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);key(k,true)}
  $(k).onlostpointercapture=()=>key(k,false)
 }
-function branch(e){
- const options=e.b.links.filter(q=>q!==e.reverse&&!q.wrong)
+function branch(e,ambient=false){
+ const options=e.b.links.filter(q=>q!==e.reverse&&!q.wrong&&(!ambient||!terminalEdges.has(q)))
  if(!options.length)return e.reverse
  const delta=q=>wrap(q.angle-e.angle)
  const score=q=>Math.abs(delta(q))+(q.name!==e.name?.36:0)+(q.type==='service'?.55:0)
@@ -1750,11 +1892,13 @@ function move(obj,meters){
  }
  while(true){
   if(obj.target&&!obj.path.length&&obj.s>=obj.target.s){
+   if(obj===driver&&obj.target.label==='거잠포선착장')pierStage='arrived'
+   if(obj===driver&&obj.target.breakfast)pierStage='breakfastArrived'
    obj.s=obj.target.s;announce(obj.target.label+' 도착');obj.target=null;speed=0;break
   }
   if(obj.s<obj.e.length)break
   obj.s-=obj.e.length
-  obj.e=obj.path?.shift()??branch(obj.e)
+  obj.e=obj.path?.shift()??branch(obj.e,obj!==driver)
  }
 }
 function place(o,obj,dx=0,dz=0){
@@ -1818,13 +1962,14 @@ function advanceTraffic(dt,view,seconds){
   if(fresh){
    if(t.retry>clock)continue
    const a=rand()*tau,r=i<10?24+rand()*85:80+rand()*360
-   Object.assign(t,net.nearest(player.position.x+cos(a)*r,player.position.z+sin(a)*r,e=>e.width>=7))
+   Object.assign(t,net.nearest(player.position.x+cos(a)*r,player.position.z+sin(a)*r,e=>e.width>=7&&!terminalEdges.has(e)))
    place(t.o,t)
    t.velocity=0;t.dx=t.dz=0
   }
   const others=fixed.concat(bodies.filter((b,j)=>b&&j!==i))
   let before=carBody(t.o)
-  if(fresh&&(distance(t.o.position,player.position)<(i<10?18:50)||others.some(b=>contact(before,b)))){
+  const reserved=driver.target?.breakfast&&(driver.e.name===t.e.name||driver.path.some(e=>e.name===t.e.name))
+  if(fresh&&(reserved||distance(t.o.position,player.position)<(i<10?18:50)||others.some(b=>contact(before,b)))){
    t.o.visible=false;t.e=null;t.retry=clock+.65;bodies[i]=null;continue
   }
   // Return toward the lane gradually after a side impact.
@@ -1840,7 +1985,8 @@ function advanceTraffic(dt,view,seconds){
   const yieldToWalker=mode==='walk'&&!view&&t.o.position.distanceTo(player.position)<6
   const remaining=stopDistance(before,t.e.angle,seconds)
   if(fresh)t.parked=i<4&&distance(t.o.position,stadium)>370
-  const desired=t.parked||yieldToWalker?0:safeSpeed(before,others,Math.min(t.v,Math.sqrt(8*remaining)))
+  const limit=Math.hypot(before.x-7200,before.z+200)<175?30/3.6:t.v
+  const desired=t.parked||yieldToWalker?0:safeSpeed(before,others,Math.min(limit,t.v,Math.sqrt(8*remaining)))
   t.velocity=T.MathUtils.clamp(desired,t.velocity-6*dt,t.velocity+3.4*dt)
   const meters=Math.min(remaining,t.velocity*dt)
   if(meters===remaining)t.velocity=0
@@ -1883,6 +2029,87 @@ function steerPlayer(dt){
  }
  for(const wheel of frontWheels)wheel.rotation.y=-(pose?.wheel||0)
 }
+// The route ends on the road. Pull into a marked bay, then use the normal door animation.
+function parkAtPier(){
+ vehiclePath([
+  [-6653,7471],[-6647,7468.8],[-6644,7473],[-6647,7479],[-6653,7485],[-6655,7489],[-6655,7492.6]
+ ],6,'parked')
+}
+function breakfastRoad(){
+ const road=net.nearest(-7281,6537,e=>e.name==='마시란로')
+ return {...road,label:'마시안 해물칼국수',breakfast:true}
+}
+function leavePierBay(destination){
+ vehiclePath([[-6655,7488],[-6656,7484],[-6660,7482]],3,'pullout',true,()=>{
+  vehiclePath([[-6656,7483],[-6646,7476],[-6645,7469],[-6650,7466],[-6649.14,7464.51]],4,'road',false,()=>{
+   const road=net.nearest(-6644,7470,e=>e.name==='잠진도길')
+   if(cos(road.e.angle)<0&&!road.e.one){road.s=road.e.length-road.s;road.e=road.e.reverse}
+   jump(road,true)
+   if(navigate(destination))announce('마시안 해물칼국수 · W 또는 가속 버튼으로 출발')
+  })
+ })
+}
+function parkAtBreakfast(){
+ vehiclePath([[-7269,6531],[-7271,6531],[-7275,6534],[-7281,6537]],5,'breakfastParked')
+}
+function vehiclePath(points,duration,next,reverse=false,finish){
+ const path=new T.CatmullRomCurve3([player.position.clone(),...points.map(([x,z])=>new T.Vector3(x,0,z))])
+ let elapsed=0
+ pierStage='parking'
+ speed=0;firstPerson=false;player.visible=true
+ accessMotion={reset(){},step(dt){
+  elapsed=Math.min(duration,elapsed+dt)
+  const u=T.MathUtils.smoothstep(elapsed,0,duration),v=path.getTangentAt(u)
+  player.position.copy(path.getPointAt(u))
+  heading=Math.atan2(v.z,v.x)+(reverse?PI:0)
+  alignVehicle(player,heading,driver.e)
+  const {x,z}=player.position
+  cam.position.set(x+(next==='breakfastParked'?5:-6.5),10.6,z-4.5)
+  cam.lookAt(x,.45,z)
+  if(elapsed===duration){
+   accessMotion=null;pierStage=next
+   if(finish){finish();return}
+   driver.pose={x,z,yaw:heading,level:0,wheel:0}
+   cameraReturn={position:cam.position.clone(),rotation:cam.quaternion.clone(),time:0}
+  }
+ }}
+}
+const pierWalk=[[-6643,7501],[-6640,7515],[-6606,7588]]
+const returnWalk=[[-6640,7515],[-6643,7501],[-6650.5,7497],[-6650.5,7494],[-6651.8,7492.8]]
+const diningWalk=[[-7285,6529.5],[-7290.95,6531.4]]
+function returnStart(){
+ arriveAtPier()
+ parkAtPier()
+ accessMotion.step(6)
+ switchMode()
+ accessMotion.step(5,animatePerson)
+ setFoot({x:-6606,z:7588},.41)
+ beginSunrise()
+ advanceSun(36)
+}
+if(query.has('breakfast'))returnStart()
+function beginSunrise(){
+ pierStage='watching'
+ climate.select('day','clear')
+ advanceSun.sunrise()
+ heading=.41;pitch=.04;walkVelocity=speed=0
+ announce('매도랑 너머 새해 첫 해')
+}
+function pierAction(){
+ if(accessMotion||paused||panorama||!$('atlas').hidden)return
+ if(pierStage==='arrived')parkAtPier()
+ else if(pierStage==='parked')switchMode()
+ else if(pierStage==='walk'){pierIndex=0;pierStage='walking';pad.reset()}
+ else if(pierStage==='walking')pierStage=''
+ else if(pierStage==='view')beginSunrise()
+ else if(pierStage==='watching'){pierIndex=0;pierStage='returning';pad.reset()}
+ else if(pierStage==='returning'||pierStage==='entering')pierStage=''
+ else if(pierStage==='board')beginTransfer(true,breakfastRoad())
+ else if(pierStage==='breakfastArrived')parkAtBreakfast()
+ else if(pierStage==='breakfastParked')switchMode()
+ else if(pierStage==='enter'){pierIndex=0;pierStage='entering';pad.reset()}
+}
+$('pierAction').onclick=pierAction
 function explore(dt,gas){
  if(panorama||accessMotion)return
  const turn=Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft))
@@ -1898,6 +2125,22 @@ function explore(dt,gas){
   announce('자동 운행 시작 · A/D 또는 드래그로 둘러보기')
  }
  if(mode==='walk'){
+  const route=pierStage==='walking'?pierWalk:pierStage==='returning'?returnWalk:pierStage==='entering'?diningWalk:null
+  if(route){
+   if(turn||gas||pad.angle) pierStage=''
+   else{
+    const [tx,tz]=route[pierIndex]
+    const delta=wrap(Math.atan2(tz-p.z,tx-p.x)-heading)
+    heading+=T.MathUtils.clamp(delta,-dt*3,dt*3)
+    gas=Math.abs(delta)<.7?1:0
+    if(Math.hypot(tx-p.x,tz-p.z)<.42&&++pierIndex===route.length){
+     gas=0;walkVelocity=0
+     if(route===returnWalk){pierStage='board';heading=PI}
+     else if(route===diningWalk){pierStage='';heading=2.83;startDining();return}
+     else{pierStage='view';heading=.41}
+    }
+   }
+  }
   heading+=turn*dt*1.85
   walkVelocity=T.MathUtils.damp(walkVelocity,gas*((keys.shift||fastWalk||pad.power>.78)?5.45:1.82),gas?10:18,dt)
   if(Math.abs(walkVelocity)<.012)walkVelocity=0
@@ -1930,7 +2173,7 @@ function explore(dt,gas){
    const station=walkInStation(before,p)
    if(station>=0){enterRail(station);return}
   }
-  if(step&&Math.abs(p.x-historySite.x)<1.85&&p.z>131&&p.z<133.4&&p.z<before.z){
+  if(step&&approachingDoor(p,before)){
    enterHistory();return
   }
   if(step&&nearLibrary()){
@@ -1997,7 +2240,12 @@ function tick(dt){
  else if(passenger)followDriver(dt)
  else if(busTrip)moveBus(dt,busTime,gas)
  else if(mode!=='car')explore(dt,gas)
- else{
+ else if(['arrived','parked','breakfastArrived','breakfastParked'].includes(pierStage)){
+  speed=0
+  if(keys.s||keys.arrowdown||pad.throttle<0){
+   jump(pierStage.startsWith('breakfast')?breakfastRoad():places.find(p=>p.label==='거잠포선착장'),true)
+  }
+ }else{
  const braking=keys[' ']||pad.braking
  if(!braking)speed+=gas*(gas*speed<0?24:11)*dt
  speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-(braking?30:gas?.4:3.6)*dt)
@@ -2010,7 +2258,10 @@ function tick(dt){
  if(fieldHud?.dribble&&walkVelocity>.35&&onFoot()&&!pad.air&&clock-lastTouch>.34){
   live.kick(fieldHud.i,'touch');lastTouch=clock
  }
- port.visible=Math.hypot(x-7200,z+200)<1150
+ const portDistance=Math.hypot(x-7200,z+200)
+ port.visible=portDistance<1150
+ port.userData.visit(clock,dt,portDistance)
+ if(portDistance<330)excursion.effects(clock)
  const range=Math.hypot(x-5355,z-191)
  city.visible=range<1150
  coast.yongyu.visible=Math.hypot(x-yongyu.x,z-yongyu.z)<790
@@ -2018,7 +2269,7 @@ function tick(dt){
  const churchDistance=Math.hypot(x-5017,z-241)
  sanctuary.visible=churchDistance<1150
  fly(clock)
- updateOutdoorShow(x,z,clock,dt)
+ updateOutdoorShow(x,z,clock,dt,climate.isNight||$('showMusic').getAttribute('aria-pressed')==='true')
  const gateway=gateways(scene,x,z)
  const western=westViews(x,z)
  const atDong=Math.hypot(x-yeongjongDong.x,z-yeongjongDong.z)<27&&Math.hypot(x-health.x,z-health.z)>15
@@ -2028,20 +2279,29 @@ function tick(dt){
  baegun.visible=Math.hypot(x-1650,z+700)<3200
  const mountain=mode==='walk'&&(inHermitage(x,z)||elevation(x,z)>0)
  scene.fog.density=climate.density(mountain?.00035:crossing?.00051:.00165)
- const park=crossing?.views||shore?.views||(Math.hypot(x+675,z+320)<350?unseoViews:null)||(mountain?(inHermitage(x,z)?hermitageViews:mountainViews):null)||western|| (gateway?gateway:churchDistance<95?churchViews:x>6789&&x<7240&&z> -73&&z<158?jinViews:
+ const park=crossing?.views||shore?.views||(Math.hypot(x+675,z+320)<350?unseoViews:null)||(mountain?(inHermitage(x,z)?hermitageViews:mountainViews):null)||western|| (gateway?gateway:churchDistance<95?churchViews:(x>6789||x>6745&&z<170)&&x<7240&&z> -73&&z<194?jinViews:
   x>6150&&x<6800&&z>=148&&Math.abs(z-220+.73*(x-6686))<110?railViews:null)
  streetViews=park||(range<350?cityViews:portViews)
  $('pan').hidden=mode==='ride'||!park&&range>=350&&Math.hypot(x-7200,z+200)>280
  // Along the channel in portrait so both ends stay on screen.
  const view=cam.aspect<1&&shore?.key==='silmi'&&panorama===2
   ?[-9180,144,9650,.42,-.78,streetViews[panorama][5]]:streetViews[panorama]
- const fov=view&&streetViews===jinViews?Math.min(102,Math.max(62,2*Math.atan(.59/cam.aspect)*180/PI)):view&&(gateway||streetViews===churchViews)?Math.min(105,Math.max(70,2*Math.atan(.72/cam.aspect)*180/PI)):62
+ const fov=view&&streetViews===jinViews&&panorama>=40?Math.min(94,Math.max(44,2*Math.atan(.76/cam.aspect)*180/PI)):view&&streetViews===portViews&&panorama>=5?Math.min(106,Math.max(62,2*Math.atan(.77/cam.aspect)*180/PI)):view&&streetViews===jinViews?Math.min(102,Math.max(62,2*Math.atan(.59/cam.aspect)*180/PI)):view&&(gateway||streetViews===churchViews)?Math.min(105,Math.max(70,2*Math.atan(.72/cam.aspect)*180/PI)):62
  if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
  $('pan').textContent=view?view[5]+' · 다음 V':'거리 보기 V'
  const center=view&&park?new V(...view):view?(streetViews===cityViews?cityPoint:street)(...view):player.position
  document.body.classList.toggle("viewing",!!view)
  if(coast.visible){coast.update(center.x,center.z,clock,busTime/1000);coast.updateFleet(live.now(),center.x,center.z,{...live.fleet(),...(ticket&&!waiting?{[ticket.depart]:1}:{})},live.motions())}
- sun.target.position.set(center.x,center.y,center.z);sun.position.copy(sun.target.position).add(sunOffset)
+ climate.museumLight(Math.hypot(center.x-6844,center.z-121))
+ const aerial=view&&streetViews===jinViews&&panorama>=40
+ const extent=aerial?156:100
+ if(sun.shadow.camera.right!==extent){
+  Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent})
+  sun.shadow.camera.updateProjectionMatrix()
+ }
+ if(aerial)sun.target.position.set(7010,9,23)
+ else sun.target.position.set(center.x,center.y,center.z)
+ sun.position.copy(sun.target.position).add(sunOffset)
  cargoStation.visible=Math.hypot(center.x+1994,center.z-3439)<850
  arex.visible=Math.hypot(center.x-2144,center.z+2448)<950
  buses.update(busTime,center,busTrip?.room)
@@ -2118,6 +2378,7 @@ function tick(dt){
  parkedCar.visible=mode==='walk'&&!view&&!!parkedRoad
  if(busTrip)salon.view(cam,busTrip.current,pitch,busTrip.route.number+'번',busTrip.current.next.name,busTrip.request)
  if(zip.active)zip.camera(cam)
+ updateEntrance(player.position)
  visitors?.(player.position,clock,dt)
  animatePerson(player.position,heading+pad.angle,zip.active?0:speed,mode,dt,!zip.first&&!passenger&&!busTrip&&!insideTent&&!onFalls&&!view&&mode!=='car',walkPose())
  if(cameraReturn&&inCarView())cameraReturn=null
@@ -2213,7 +2474,7 @@ function hud(){
  shoreButton.hidden=!action
  if(action)shoreButton.textContent=action+' E'
 
- jinWalk.hidden=!!indoor||!panorama||streetViews!==jinViews||panorama===jinViews.length-1
+ jinWalk.hidden=!!indoor||!panorama||streetViews!==jinViews||(panorama>=21&&panorama<30||panorama>=40)
  downButton.hidden=readButton.hidden=true
  const historyDoor=nearHistory(),libraryEntry=nearLibrary(),publicDoor=publicEntry()
  if(historyDoor)jinWalk.hidden=true
@@ -2293,7 +2554,11 @@ function hud(){
    $('goal').textContent=bike<12?'레일바이크 · '+Math.ceil(bike)+' m · E 탑승':direction+' 자동차 · '+Math.ceil(distance(target,pos))+' m · 근처에서 C'
   }
   if(jin){
-   const close=jinPoints.find(([,u,v])=>Math.hypot(pos.x-7102-u,pos.z-23-v)<26)
+   let close,nearest=26
+   for(const point of jinPoints){
+    const d=Math.hypot(pos.x-7102-point[1],pos.z-23-point[2])
+    if(d<nearest){nearest=d;close=point}
+   }
    $('place').textContent='영종진'+(panorama?' · '+streetViews[panorama][5]:close?' · '+close[0]:'')
    $('goal').textContent='태평루 · '+Math.round(Math.hypot(pos.x-7102,pos.z-23))+' m'
   }
@@ -2384,27 +2649,72 @@ const music=showMusic($('hud'))
 let last=performance.now()
 function frame(now){
  syncRailAudio()
- const stage=!indoor&&(streetViews===jinViews&&panorama===3||Math.hypot(player.position.x-6951,player.position.z-65)<34)
+ const stage=!indoor&&(streetViews===jinViews&&panorama===3||Math.hypot(player.position.x-6945,player.position.z-75)<34)
  const event=indoor?.hall.event
  const concert=indoor?.watching!=='tour'&&indoor?.watching!=='tower'&&event?.show&&(indoor.watching||Math.hypot(indoor.x-event.x,indoor.z-event.z)<14)
  music(concert?indoor.site.key:indoor?.hall.show?indoor.site.key:stage?'jin':null,clock,paused||!$('atlas').hidden)
  const dt=T.MathUtils.clamp((now-last)/1000,0,.1);last=now
  if($('atlas').hidden){
+  if(excursion.active){
+   clock+=dt
+   tide=tideAt(live.now());tideUniform.value=tide.level
+   const hall=excursion.update(dt,clock,tide.level)
+   if(hall)renderer.render(hall,cam)
+   else{
+    advanceSun(dt);climate.light()
+    scene.fog.density=climate.density(.0008)
+    sky.position.copy(cam.position)
+    sea.position.set(cam.position.x,tide.level,cam.position.z)
+    sea.material.uniforms.time.value=shoreTime.value=clock
+    sun.target.position.set(cam.position.x,0,cam.position.z)
+    sun.position.copy(sun.target.position).add(sunOffset)
+    terrain(cam.position.x,cam.position.z,clock)
+    climate.render(cam,clock)
+    reflectPort(cam,now)
+    renderer.render(scene,cam)
+   }
+   requestAnimationFrame(frame)
+   return
+  }
+  if(stayStep>=0){
+   $('pierAction').hidden=true
+   drawStay(dt)
+   requestAnimationFrame(frame)
+   return
+  }
   if(meal){
    drawDining(dt)
+   reflectPort(cam,now)
    renderer.render(scene,cam)
    requestAnimationFrame(frame)
    return
   }
   if(!paused&&!$("journal").open)tick(dt)
+  const pierButton=$('pierAction')
+  const pierLabels={arrived:'선착장 주차하기',parked:'차에서 내리기',walk:'해맞이 장소까지 걷기',walking:'안내 걷기 중단',view:'매도랑 일출 보기',
+   watching:'주차장으로 돌아가기',returning:'안내 걷기 중단',board:'차 타고 마시안 해물칼국수로',breakfastArrived:'식당 앞 주차하기',
+   breakfastParked:'차에서 내리기',enter:'해물칼국수집 들어가기',entering:'안내 걷기 중단'}
+  if(mode==='walk'&&!accessMotion){
+   const nearView=Math.hypot(player.position.x+6606,player.position.z-7588)<6
+   if(nearView&&(!pierStage||pierStage==='walk'))pierStage='view'
+   if(!nearView&&(pierStage==='view'||pierStage==='watching'))pierStage=''
+   if(pierStage==='walk'&&Math.hypot(player.position.x+6655,player.position.z-7493)>16)pierStage=''
+  }
+  const canReturn=parkedRoad&&Math.hypot(parkedCar.position.x+6655,parkedCar.position.z-7493)<5
+  if(pierStage==='board'&&Math.hypot(player.position.x+6655,player.position.z-7493)>6)pierStage=''
+  if(pierStage==='enter'&&Math.hypot(player.position.x+7281,player.position.z-6537)>15)pierStage=''
+  pierButton.hidden=(pierStage==='watching'&&!canReturn)||!pierLabels[pierStage]||!!accessMotion||paused||!!panorama||stayStep>=0||!!meal
+  if(!pierButton.hidden)pierButton.textContent=pierLabels[pierStage]
+  excursion.nearby(player.position,onFoot()&&!indoor&&!passenger&&!busTrip&&!pad.air,streetViews===portViews?panorama:0)
   const restaurant=nearDining()
-  $('eatHere').hidden=!restaurant
-  if(restaurant)$('eatHere').textContent=restaurant.title+(restaurant.id===10?' 입장 · E':' 먹기 · E')
+  $('eatHere').hidden=!restaurant||pierStage==='enter'||pierStage==='entering'
+  if(restaurant)$('eatHere').textContent=restaurant.title+(restaurant===hotelSpot?' 체크인 · E':isCafe(restaurant)?' 입장 · E':' 먹기 · E')
   hud()
   zipHud()
   live.draw(busTrip?salon.scene:indoor?.hall.scene??scene,dt)
   if(!indoor)climate.render(cam,clock)
   if(inCarView()&&dashboard)dashboard.rearView(renderer,scene,now)
+  if(!indoor)reflectPort(cam,now)
   renderer.render(indoor?.hall.scene??scene,cam)
   const overlay=busTrip?salon:inCarView()?dashboard:null
   if(overlay){

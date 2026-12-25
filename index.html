@@ -217,6 +217,11 @@ body.in-museum #poses [data-pose="sit"]{display:block}
 #sunSpots span{color:#ffcd95;font-size:13px;margin-left:8px}
 #sunSpots a{display:block;font-size:11px;color:#bdcfdf;padding:6px}
 #tide{width:max-content;max-width:49vw;padding:7px 10px;border-radius:9px;background:#0b263ce6;font:600 12px/1.45 system-ui;color:#d4f5fa;letter-spacing:-.3px;text-shadow:none;font-variant-numeric:tabular-nums}
+#portForecast:not([hidden]){display:block;white-space:pre-line;font:500 11px/1.5 system-ui;letter-spacing:-.3px;color:white}
+.onfoot:has(#tide:not([hidden]) #portForecast:not([hidden])) footer{top:calc(5% + 159px)}
+@media(max-height:520px){
+ .onfoot:has(#tide:not([hidden]) #portForecast:not([hidden])) footer{top:5%;left:38%;display:flex}
+}
 #tide div{height:3px;border-radius:3px;background:#577283;margin:5px 0 2px;overflow:hidden}
 #tide i{display:block;background:#68e7de;height:100%}
 #tide b{color:#a5f7ce}#tide .warn{color:#ffce87}
@@ -228,6 +233,31 @@ body.in-museum #poses [data-pose="sit"]{display:block}
 #mealControls button{padding:10px;font-size:14px}
 #actions #eatHere,#moreFood{background:#ffe2a3;color:#22190b;font-weight:bold}
 @media(max-width:620px){#mealControls strong{display:none}#actions #eatHere{position:absolute;bottom:110%;right:0}}
+#hotelBar:not([hidden]){position:fixed;z-index:65;bottom:6%;left:50%;transform:translateX(-50%);width:max-content;display:grid;grid-template-columns:auto auto;gap:8px;padding:10px;background:#0e1825db;border-radius:22px}
+#hotelBar button{padding:11px;font:700 14px system-ui}
+#hotelNext{background:#ffe1a3;color:#282125}
+#hotelSleep{grid-column:span 2;background:#344463}
+#hotelView{grid-column:span 2;width:95%;accent-color:#ffe1a3;touch-action:none}
+#harborStart{position:absolute;left:50%;transform:translateX(-50%);bottom:14%;background:#075665f5;border:1px solid #94ded2;white-space:nowrap;border-radius:30px;font:bold 15px system-ui;padding:13px 21px}
+#harborTour:not([hidden]){position:fixed;inset:0;z-index:40;touch-action:none}
+#harborTour button{font:700 14px system-ui;border-radius:24px;background:#092538ed;border:1px solid #b8e3df85;padding:12px 17px}
+#harborTour #tourAction{background:#08605e;color:#fff}
+#endTour{position:absolute;right:3%;top:5%}
+.voyage{position:absolute;pointer-events:none;top:5%;left:3%;background:#0c273ee6;border-radius:16px;padding:14px 18px;font:700 18px system-ui}
+.voyage strong{font:inherit}
+.voyage small{display:block;color:#a8dbdf;font:500 12px system-ui;letter-spacing:0;margin-top:5px}
+.tripBar{margin:9px 0;width:100%;height:4px;background:#73969d;border-radius:2px}
+.tripBar i{display:block;height:100%;background:#ffcf7b}
+.tourButtons{position:absolute;bottom:max(6%,env(safe-area-inset-bottom));right:4%;display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end}
+#tourStick{position:absolute;left:5%;bottom:6%;width:108px;height:108px;border:2px solid #e2fff899;background:#0a234797;border-radius:50%;touch-action:none}
+#tourStick i{display:block;width:42px;height:42px;border-radius:50%;background:#e8f6f6;margin:33px;pointer-events:none}
+@media(max-width:750px),(pointer:coarse){
+ #harborStart{bottom:41%;font-size:13px;padding:10px 14px}
+ .voyage{padding:10px 12px;max-width:56%;font-size:14px}
+ .voyage small{font-size:10px}
+ #harborTour button{font-size:12px;padding:10px 13px}
+ .tourButtons{max-width:55%}
+}
 </style>
 <div id="splash">
  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -280,6 +310,8 @@ body.in-museum #poses [data-pose="sit"]{display:block}
 <div id="entries"></div>
 </dialog>
 <script type="module" src="./src/journal.js?v=read1"></script>
+<button id="pierAction" hidden style="position:fixed;z-index:38;top:24%;left:50%;transform:translateX(-50%);background:#ffe1a3;color:#17263a;font-weight:750;padding:12px 18px;white-space:nowrap;border-radius:24px"></button>
+<div id="hotelBar"  hidden><input id="hotelView" hidden type="range" min="-1" max="1" step=".01" value="0" aria-label="창밖 좌우 둘러보기"><button id="hotelSleep" hidden>침대에 눕기</button><button id="hotelNext">체크인</button><button id="hotelExit">산책 복귀</button></div>
 <div id="mealControls" hidden><strong id="dishName"></strong><button hidden id="coffee">커피 마시기</button><button hidden id="bread">빵 먹기</button><button id="moreFood" hidden>한 입 더 · E</button><button id="leaveMeal">산책으로 돌아가기</button></div>
 <div id="hud"><div id="mobileWalk"><button id="stick" aria-label="이동 조이스틱"><i></i></button>
 <div id="pedals"><button id="recover">도로 복귀</button><button id="brake">브레이크</button></div><div id="poses"><button data-pose="dance"><span>🎵</span>춤</button><button data-pose="sit"><span>🧘</span>바닥 앉기</button><button data-pose="wave"><span>👋</span>인사</button><button id="leap">점프</button></div></div><article id="exhibit" hidden><button id="exClose" aria-label="해설 닫기">×</button><small id="exNumber"></small><h2 id="exTitle"></h2><div id="exSub"></div><p id="exBody"></p></article><header><small><span id="online">접속 확인 중</span></small><h1 id="place"></h1><div id="tide" hidden><span></span><div><i></i></div><b hidden></b></div></header><aside><small id="lap">ISLAND DRIVE</small><div id="goal"></div><button id="journalOpen">영종도 방명록</button></aside><footer><button id="pan" hidden>거리 보기 V</button><canvas id="map" width="300" height="300"></canvas><button id="openMap">전체 지도　M</button></footer><section><strong id="speed">0</strong> KM/H<br><small id="time"></small></section><div id="actions"><button id="eatHere" hidden></button><button id="ride" hidden>레일바이크 타기 E</button><button id="tour"></button><button id="mode"></button></div><nav id="help">W/S 가속·후진　 A/D 좌우 조향　 Space 제동　 M 지도　 P 정지</nav><div id="msg">영종도 지도 불러오는 중…</div><div id="touch"><div><button id="a">◀</button> <button id="d">▶</button></div><div><button id="r">↻</button> <button id="s">후진</button> <button id="w">가속</button></div></div></div>
@@ -331,7 +363,7 @@ body.in-museum #poses [data-pose="sit"]{display:block}
 <script type="module">
 const splash=document.getElementById('splash')
 try{
- await import('./src/game.js?v=drive2-trail1-wall2-home1-sun1-dine3')
+ await import('./src/game.js?v=drive2-trail1-wall2-home1-sun1-dine3-stay1')
  splash.classList.add('done')
  setTimeout(()=>splash.remove(),340)
 }catch(error){
