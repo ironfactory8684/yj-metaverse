@@ -1,5 +1,29 @@
 import {heightAt} from '../airport/airport-roads.js'
 import {wrap} from '../map/graph.js'
+import {terrainHeight} from '../terrain/elevation.js'
+
+// The elevated decks have their own absolute profile above the surrounding ground.
+const deck=e=>e&&(e.crossing||e.a.level||e.b.level)
+export function roadHeight(e,s,x,z){
+ return deck(e)?heightAt(e,s):terrainHeight(x,z)
+}
+
+// Local -Z is the bonnet and +X the right wheel. Sample in the car's
+// heading, independently of travel direction, so reversing keeps the same tilt.
+export function alignVehicle(o,yaw,e){
+ const {x,z}=o.position,c=Math.cos(yaw),s=Math.sin(yaw)
+ let grade,bank
+ if(deck(e)){
+  const slope=((e.b.level||0)-(e.a.level||0))/e.length
+  grade=slope*Math.cos(e.angle-yaw)
+  bank=slope*Math.sin(e.angle-yaw)
+ }else{
+  grade=(terrainHeight(x+1.43*c,z+1.43*s)-terrainHeight(x-1.43*c,z-1.43*s))/2.86
+  bank=(terrainHeight(x-.96*s,z+.96*c)-terrainHeight(x+.96*s,z-.96*c))/1.92
+ }
+ const pitch=Math.atan(grade)
+ o.rotation.set(pitch,-yaw-Math.PI/2,Math.atan(bank*Math.cos(pitch)),'YXZ')
+}
 
 // Index nearby road segments once. Coordinates are metres, heading is positive clockwise.
 export function roadSurface(edges){
@@ -22,15 +46,16 @@ export function roadSurface(edges){
   for(const {e,dx,dz} of cells.get(cell(x)*4096+cell(z))||[]){
    const u=x-e.a.x,v=z-e.a.z
    const s=Math.max(0,Math.min(e.length,u*dx+v*dz))
-   const level=heightAt(e,s)
-   if(Math.abs(level-y)>1)continue
    const rx=u-s*dx,rz=v-s*dz
    const d=Math.hypot(rx,rz)
    const edge=Math.max(0,d-(e.width/2-.95))
    const cost=edge*10+d*.18+3*(1-Math.abs(Math.cos(yaw-e.angle)))
    if(cost<score){
+    const px=edge?x-rx*edge/d:x,pz=edge?z-rz*edge/d:z
+    const level=roadHeight(e,s,px,pz)
+    if(Math.abs(level-y)>1)continue
     score=cost
-    best={e,s,level,edge,x:edge?x-rx*edge/d:x,z:edge?z-rz*edge/d:z}
+    best={e,s,level,edge,x:px,z:pz}
    }
   }
   return best

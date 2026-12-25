@@ -1,3 +1,4 @@
+import {terrainHeight} from '../terrain/elevation.js'
 import {approach,busLength,clearance,cycle,green,nextGreen} from '../regions/park-signals.js'
 import lines from './bus-paths.js'
 
@@ -149,7 +150,8 @@ function positionAt(legs,i,d){
    angle=incoming+turn*(delta+4)/8
   }
  }
- return {angle,y:p.y,x:p.x-p.off*Math.sin(angle),z:p.z+p.off*Math.cos(angle)}
+ const x=p.x-p.off*Math.sin(angle),z=p.z+p.off*Math.cos(angle)
+ return {angle,y:p.y+terrainHeight(x,z),x,z}
 }
 
 // A trip is identified by its phase in the shared fleet, not the local mesh pool.

@@ -1,3 +1,4 @@
+import {alignVehicle} from '../player/steering.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 import {routes,busAt} from './bus-service.js'
 import {coach} from './buses.js'
@@ -91,7 +92,7 @@ export function homeTrip({scene,cam,renderer,car,update}){
   for(const coachModel of coaches)coachModel.visible=vehicle===coachModel&&!inside
   cab.visible=!byBus
   vehicle.position.set(p.x,p.y,p.z)
-  vehicle.rotation.y=-p.angle-Math.PI/2
+  alignVehicle(vehicle,p.angle)
   yaw+=Math.atan2(Math.sin(p.angle-yaw),Math.cos(p.angle-yaw))*(1-Math.exp(-dt*10))
   const distance=byBus?13:8
   cam.fov=62;cam.updateProjectionMatrix()

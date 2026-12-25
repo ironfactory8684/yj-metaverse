@@ -1,3 +1,5 @@
+import {terrainHeight} from '../terrain/elevation.js'
+import {alignVehicle} from '../player/steering.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 import {routes,busAt,boarding,arrivals} from './bus-service.js'
 
@@ -187,7 +189,7 @@ export function busFleet(scene){
    if(stops.has(key)){stops.get(key).userData.services.push(service);continue}
    const g=new T.Group()
    g.userData.services=[service]
-   g.position.set(x,p.y,z);g.rotation.y=-p.angle-Math.PI/2
+   g.position.set(x,p.y+terrainHeight(x,z)-terrainHeight(p.x,p.z),z);g.rotation.y=-p.angle-Math.PI/2
    stops.set(key,g);scene.add(g)
   }
  }
@@ -224,7 +226,7 @@ export function busFleet(scene){
     if(Math.hypot(p.x-center.x,p.z-center.z)>420)continue
     if(!pool[used]){pool[used]=coach(route.number);scene.add(pool[used])}
     const g=pool[used++]
-    g.visible=true;g.position.set(p.x,p.y,p.z);g.rotation.y=-p.angle-Math.PI/2
+    g.visible=true;g.position.set(p.x,p.y,p.z);alignVehicle(g,p.angle)
    }
    for(;used<pool.length;used++)pool[used].visible=false
   }

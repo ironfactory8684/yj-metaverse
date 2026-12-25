@@ -1,3 +1,4 @@
+import {alignVehicle} from '../player/steering.js'
 import {syncDeer} from '../regions/water-deer.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 import {avatar} from '../player/avatar.js'
@@ -104,7 +105,7 @@ export function connect(state,onTicket,onLost,makeCar,onCar){
     v.car=carTemplate.clone();v.group.add(v.car)
    }
    if(v.car){
-    v.car.visible=driving;v.car.position.copy(pos);v.car.rotation.y=-v.yaw-Math.PI/2
+    v.car.visible=driving;v.car.position.copy(pos);alignVehicle(v.car,v.yaw)
    }
    v.animate(pos,v.yaw,Math.abs(p.speed),riding?'ride':'walk',dt,!driving,{seatIndex,kick:kickPhase(matches,p.id,time),gesture:p.gesture,phase:p.phase,resting:p.sitting,seat:p.sitting?1:0})
    v.tag.position.copy(pos);v.tag.position.y+=riding?3.1:p.sitting?1.65:2.15
