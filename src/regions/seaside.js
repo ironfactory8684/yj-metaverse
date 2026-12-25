@@ -23,7 +23,7 @@ export function seaside(site){
  }
  for(let start=-36;start<leg;start+=180){
   const end=Math.min(leg,start+180),origin=track((start+end)/2)
-  const group=site(origin.x,origin.z,0,tools=>corridor(tools,start,end,origin))
+  const group=site(origin.x,origin.z,0,tools=>corridor(tools,Math.max(-12,start),end,origin))
   segments.push([origin,group])
  }
  at(leg,0,turntable)
