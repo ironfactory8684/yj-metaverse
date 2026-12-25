@@ -12,3 +12,9 @@
 ## 검증
 
 프로젝트 루트에서 `node --test tests/unit/{tide,silmi,flats,habitat}.test.js`로 조석과 보행 판정을 확인한다. 로컬 서버를 실행한 상태에서 `node tests/browser/tide-test.cjs`를 실행하면 시계가 다른 두 브라우저의 동기화를 검사하고 간조와 만조 화면을 `artifacts/tides/`에 저장한다.
+
+## 구읍뱃터 인근 해수면 예보
+
+구읍뱃터 반경 약 230m에서 [Open-Meteo Marine API](https://open-meteo.com/en/docs/marine-weather-api)의 시간별 sea_level_height_msl 자료를 조회한다. 요청 좌표는 북위 37.49도, 동경 126.59도로 고정하며 플레이어 위치를 전송하지 않는다. 실제 응답 격자는 인근 바다로 이동할 수 있다. 시간 사이의 값은 선형 보간하고 인접한 시간별 값의 방향이 바뀌는 지점을 한국시간으로 표기한다. 1분마다 표시를 갱신하고 정상 응답은 1시간 뒤 다시 조회한다. 데이터가 없으면 5분 후 재시도한다.
+
+평균 해수면 기준 모델 예보로 현장 조위계 관측이나 공식 물때표와 차이가 있다. 게임 수위 및 바닷길 통행에는 계속 12분 주기를 적용한다. 실제 해양 활동이나 통행 판단에 사용하지 않는다. 서비스 운영 전 [Open-Meteo 이용 조건](https://open-meteo.com/en/terms)을 확인한다.
