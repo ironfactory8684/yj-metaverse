@@ -496,7 +496,7 @@ const diningSpots=[
  {id:11,key:'grill',title:'을왕리 조개구이',place:'을왕리해수욕장',x:-11247,z:4686,a:.07,table:new V(-11274,0,4740)},
  {id:12,key:'noodles',title:'마시안 해물칼국수',place:'마시안해변',x:-7278,z:6527,a:2.83,table:new V(-7348,0,6575)}
 ]
-let meal=null,tableView,mealTime=0,cafeAction=null
+let meal=null,tableView,mealTime=0,cafeAction=null,previousTide
 function nearDining(){
  if(indoor||passenger||busTrip||pad.air||!onFoot())return
  return diningSpots.find(s=>Math.hypot(player.position.x-s.x,player.position.z-s.z)<18)
@@ -510,6 +510,10 @@ function startDining(){
  if(!spot)return
  tableView??=createTable(scene)
  meal=spot;mealTime=0;cafeAction=null
+ if(spot.id===10){
+  previousTide=tideUniform.value
+  tideUniform.value=sea.position.y=-.195
+ }
  $('coffee').hidden=$('bread').hidden=spot.id!==10
  pad.reset();speed=walkVelocity=0;fastWalk=false
  for(const k in keys)keys[k]=false
@@ -521,6 +525,7 @@ function startDining(){
 function endDining(){
  if(!meal)return
  tableView(null,0,cam,player.position,0)
+ if(meal.id===10)tideUniform.value=sea.position.y=previousTide
  meal=null
  $('mealControls').hidden=true
  $('hud').hidden=false
@@ -535,7 +540,7 @@ function drawDining(dt){
   if(mealTime===duration)cafeAction=null
  }
  animatePerson(player.position,heading,0,'walk',dt,false)
- tableView(meal.id,cafeAction||!cafe?mealTime/duration:0,cam,meal.table,dt,cafeAction)
+ tableView(meal.id,(cafeAction||!cafe)?mealTime/duration:0,cam,meal.table,dt,cafeAction)
  sky.position.copy(cam.position)
 }
 function taste(action){

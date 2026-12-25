@@ -191,8 +191,13 @@ export function seasideTable(scene){
    const sip=smooth(t,.45,.54)-smooth(t,.6,.69)
    const touch=smooth(t,.32,.46)-smooth(t,.65,.77)
    const cupRest=new V(-.125,.752,.39),breadRest=new V(.102,.792,.43)
-   const cupLip=new V(0,.111,-.066),breadEdge=new V(.082,.002,-.005)
+   const cupLip=new V(0,.111,-.066),breadEdge=new V(.082,.002,.022)
    cup.rotation.x=drinking?-.54*sip:0
+   const bite=eating?smooth(t,.53,.62):0
+   for(let i=0;i<pastry.children.length;i++){
+    const fragment=pastry.children[i]
+    if(i>=44)fragment.visible=bite<.65
+   }
    pastry.rotation.set(0,eating?.88*lift:0,eating?.46*lift:0)
    cup.position.copy(cupRest);pastry.position.copy(breadRest)
    const item=eating?pastry:cup
@@ -200,7 +205,7 @@ export function seasideTable(scene){
    const target=new V(0,1.137,.148).sub(edge)
    item.position.lerp(target,lift)
    item.position.y+=.05*Math.sin(Math.PI*lift)
-   const hold=(eating?new V(-.089,-.063,-.008):new V(-.143,.051,-.018)).applyQuaternion(item.quaternion)
+   const hold=(eating?new V(-.091,-.031,-.019):new V(-.143,.051,-.018)).applyQuaternion(item.quaternion)
    const hand=new V(-.23,.78,.24).lerp(item.position.clone().add(hold),grip)
    const chew=eating?smooth(t,.6,.68)*(1-smooth(t,.94,1))*(.5+.5*Math.cos(t*58)):0
    const open=eating?smooth(t,.34,.47)-smooth(t,.53,.61)+.23*chew:.24*touch
