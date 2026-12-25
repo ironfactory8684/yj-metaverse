@@ -1,3 +1,4 @@
+import {historyRoads} from '../landmarks/history-roads.js'
 import {yongyuMap} from '../regions/yongyu.js'
 import {parkBlockMap} from '../regions/park-block.js'
 import {seaRoads} from '../transport/sea-bridges.js'
@@ -60,6 +61,7 @@ function terminalCurves(roads){
  }
 }
 export function refineRoads(data){
+ historyRoads(data)
  // Three isolated marina pontoons are tagged as service roads in the map.
  data.roads=data.roads.filter(([name,type,,,,path])=>!(
   !name&&type==='service'&&path.length===2&&path.every(([x,z])=>x>-12510&&x< -12420&&z>3550&&z<3645)

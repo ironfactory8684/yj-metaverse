@@ -1,7 +1,9 @@
 // Yeongjong-gu's floor list and the two doorway diagrams establish the zones.
 // Dimensions, objects and illustrated graphics are interpretive models.
 import * as T from '../../node_modules/three/build/three.module.js'
-export const historySite={key:'history',x:6844,z:134}
+import {museumPoint} from './history-approach.js'
+const [doorX,doorZ]=museumPoint(0,13.5)
+export const historySite={key:'history',x:7102+doorX,z:23+doorZ}
 export const historyTitles=['','제1전시실 · 선사와 고려','제2전시실 · 영종의 변천','기획전시실 · 세계여행']
 const {PI,sin,cos,abs,hypot}=Math
 const zones=[null,

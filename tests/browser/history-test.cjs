@@ -23,7 +23,7 @@ const assert=require('node:assert/strict')
      }
      return hall.spots.filter(s=>!found.has(s)).map(s=>s.title)
     }
-    window.door=()=>{setFoot({x:6844,z:138},-PI/2);tick(0);hud()}
+    window.door=()=>{setFoot({x:6858.32,z:100.51},PI/2+.61);tick(0);hud()}
     window.advanceHall=(n,gas=0)=>{
      for(let i=0;i<n;i++){
       if(indoor)walkHall(.05,gas)
@@ -68,7 +68,7 @@ const assert=require('node:assert/strict')
   await p.click('#descend');await p.click('#inside')
   await p.waitForSelector('body:not(.in-museum)')
   await p.evaluate(()=>window.door())
-  assert.equal((await run(90,1))[0],1)
+  assert.equal((await run(155,1))[0],1)
   await inspect(0,8,1.57)
   assert.equal((await run(12,1))[0],undefined)
   await p.goto('http://127.0.0.1:8092/?jin=museum&inside&floor=3')
