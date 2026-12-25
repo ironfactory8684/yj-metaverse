@@ -1,3 +1,9 @@
+import {railSign} from '../landmarks/rail-layout.js'
+import {platformShift} from '../landmarks/rail-layout.js'
+import {entranceTruss,railPlaza,platform,lowerPromenade} from '../landmarks/rail-plaza.js'
+import {lawnMaterial} from '../landmarks/history-materials.js'
+import {historyExterior} from '../landmarks/history-building.js'
+import {museumRise,museumAngle,parkingAndTickets} from '../landmarks/history-approach.js'
 import {yongyuExterior} from '../landmarks/yongyu.js'
 import {duration,bikeMotion} from '../transport/timetable.js'
 import * as T from '../../node_modules/three/build/three.module.js'
@@ -22,13 +28,24 @@ export const railViews=[null,railView(-13,2.1,11,-.66,0,'레일바이크 승강�
  lookoutView(2755,-18,12,2796,0,0,'회차장')]
 export {jinViews} from '../landmarks/jin-park.js'
 import {jinPark} from '../landmarks/jin-park.js'
-import {nearPath} from '../landmarks/jin-layout.js'
+import {nearPath,pavilionWall,nearLine} from '../landmarks/jin-layout.js'
 export function parks(scene,lotCar){
  const root=new T.Group()
  scene.add(root)
  const leaf=new T.TextureLoader().load('assets/textures/tree.png')
  leaf.colorSpace=T.SRGBColorSpace
  const leaves=new T.MeshBasicMaterial({map:leaf,side:T.DoubleSide,alphaTest:.42})
+ // Preserve the scanned leaf detail while tinting only foliage, not bark.
+ const autumn=leaves.clone()
+ autumn.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+   #include <map_fragment>
+   float green=smoothstep(.002,.045,diffuseColor.g-diffuseColor.b);
+   float value=dot(diffuseColor.rgb,vec3(.35,.57,.08));
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(value*1.62),green);
+  `)
+ }
+ const crowns=[]
  const solid=new T.MeshStandardMaterial()
  let seed=83
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
@@ -37,13 +54,27 @@ export function parks(scene,lotCar){
   parent.add(group);group.position.set(x,0,z);group.rotation.y=rotation
   const cube=new T.BoxGeometry(),plane=new T.PlaneGeometry(),pole=new T.CylinderGeometry(.5,.5,1,16)
   function box(x,y,z,w,h,d,c,ry=0,rz=0,g=cube,rx=0){
-   o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(rx,ry,rz);o.updateMatrix()
+   o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(rx,ry,rz,g===plane&&seasonal?'YXZ':'XYZ');o.updateMatrix()
    if(!batches.has(g))batches.set(g,[])
    batches.get(g).push([o.matrix.clone(),new T.Color(c)])
   }
+  const seasonal=build===jinPark||build===terrace||build===lowerPromenade
   function tree(x,y,z,h){
    const color=new T.Color().setHSL(.21+rand()*.08,.23+rand()*.3,.58+rand()*.34)
    const a=rand()*3
+   if(seasonal){
+    const patch=Math.sin(x*.137+z*.07)+.75*Math.sin(z*.213-x*.045)+.35*Math.cos(4*a)
+    const green=z>28||h<4
+    color.set(green?(patch>.6?0xb5be61:0x778f51):patch>1.38?0xc34d28:patch>.54?0xffcf36:patch>-.23?0xccbb52:0x73904c)
+    color.multiplyScalar(1.06+.25*Math.sin(a*9))
+    crowns.push([x,z,h])
+    // Angled, overlapping leaf clusters keep the crown visible from above.
+    for(let j=0;j<3;j++){
+     const t=a+j*2.094
+     box(x+h*.095*Math.cos(t),y+h*(.67+j*.062),z+h*.095*Math.sin(t),
+      h*.77,h*.79,1,color.clone().multiplyScalar(.78+j*.16),t,0,plane,1.13+j*.17)
+    }
+   }
    for(const r of [a,a+Math.PI/2])box(x,y+h*.49,z,h,h,1,color,r,0,plane)
   }
   function sign(text,x,y,z,w,h,rotation=0){
@@ -60,21 +91,42 @@ export function parks(scene,lotCar){
    const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,alphaTest:.25}))
    m.position.set(x,y,z);m.rotation.y=rotation;group.add(m)
   }
-  function parkVehicle(x,z,angle,color){
+  function parkVehicle(x,z,angle,color,y=0){
    const o=lotCar(color)
-   o.position.set(x,0,z);o.rotation.y=angle;group.add(o)
+   o.position.set(x,y,z);o.rotation.y=angle;group.add(o)
   }
+  group.userData.jinReflection=build===jinPark||build===terrace||build===lowerPromenade
   build({box,tree,pole,sign,group,rand,parkVehicle})
   for(const [g,items] of batches){
-   const m=new T.InstancedMesh(g,g===plane?leaves:solid,items.length)
+   const m=new T.InstancedMesh(g,g===plane?(seasonal?autumn:leaves):solid,items.length)
    items.forEach(([matrix,color],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,color)})
    m.castShadow=true;m.receiveShadow=true;group.add(m)
   }
   return group
  }
- site(7102,23,0,terrace)
+ const grounds=site(7102,23,0,terrace)
  site(7102,23,0,jinPark)
- site(6780,171,angle,railway)
+ site(6844,121,museumAngle,args=>historyExterior(args,museumRise))
+ site(7102,23,0,parkingAndTickets)
+ site(7102,23,0,railPlaza)
+ site(7102+railSign.x,23+railSign.z,railSign.r,entranceTruss)
+ site(7102,23,0,lowerPromenade)
+ // Soft contact shade on the grass remains visible outside the live shadow map.
+ const lawn=grounds.children.find(o=>o.name==='jin-lawn').geometry
+ const shade=new Float32Array(lawn.attributes.position.count),tint=lawn.attributes.color
+ for(const [x,z,h] of crowns){
+  const cx=(x+369+h*.15)/1.5,cz=(z+183+h*.17)/1.5,r=h*.39
+  for(let j=Math.max(0,Math.floor(cz-r));j<=Math.min(220,cz+r);j++)
+   for(let i=Math.max(0,Math.floor(cx-r));i<=Math.min(312,cx+r);i++){
+    const k=j*313+i,d=((i-cx)**2+(j-cz)**2)/(r*r)
+    shade[k]=Math.max(shade[k],.56*Math.max(0,1-d)**2)
+   }
+ }
+ for(let i=0;i<tint.count;i++){
+  const f=1-shade[i]
+  tint.setXYZ(i,tint.getX(i)*f,tint.getY(i)*f,tint.getZ(i)*f)
+ }
+ site(6780+platformShift*Math.cos(angle),171-platformShift*Math.sin(angle),angle,railway)
  root.update=seaside(site)
  // The west-side annex is outside the eastern coast visibility bounds.
  root.yongyu=site(yongyu.x,yongyu.z,yongyu.r,yongyuExterior,scene)
@@ -113,61 +165,72 @@ export function parks(scene,lotCar){
  return root
 }
 
-function nearPathOpening(x,z){
- const junctions=z>0?[-280,-225,-171,-110,-51,-17]:[-207,-171,-51,-17]
- return junctions.some(t=>Math.abs(t-x)<3.6)
-}
 function terrace({box,tree,pole,sign,group,rand}){
  // Flatten the crest and taper the wooded bank down to the OSM shore.
- const hill=new T.PlaneGeometry(414,198,276,132).rotateX(-Math.PI/2).translate(-108,0,12)
+ const hill=new T.PlaneGeometry(468,330,312,220).rotateX(-Math.PI/2).translate(-135,0,-18)
  const pos=hill.attributes.position,colors=[]
  for(let i=0;i<pos.count;i++){
   const x=pos.getX(i),z=pos.getZ(i),y=height(x,z)
-  pos.setY(i,y)
-  colors.push(...new T.Color(y===16?0x849454:0x66783e).multiplyScalar(.68+rand()*.52).toArray())
+  pos.setY(i,y<0?y*7:y)
+  hill.attributes.uv.setXY(i,x/3.6,z/3.6)
+  colors.push(...new T.Color(0x697940).lerp(new T.Color(0xc5a961),.48+.27*Math.sin(x*.104+z*.08)+.22*Math.cos(z*.19-x*.035)).multiplyScalar(.69+rand()*.44).toArray())
  }
  hill.setAttribute('color',new T.Float32BufferAttribute(colors,3));hill.computeVertexNormals()
- const bank=new T.Mesh(hill,new T.MeshLambertMaterial({vertexColors:true}))
- bank.receiveShadow=true;group.add(bank)
+ const bank=new T.Mesh(hill,lawnMaterial())
+ bank.name='jin-lawn';bank.receiveShadow=true;group.add(bank)
  for(let i=0;i<660;i++){
   const x=rand()*380-305,z=rand()*113-57,y=height(x,z)
-  if(y<0||x>-35&&x<39&&z>-17||nearPath(x,z,5)||Math.hypot(x+51,z+40)<21||Math.hypot(x+151,z-42)<34)continue
+  if(x< -276+.68*z&&z> -42||Math.abs(x)<19&&z> -35)continue
+  if(x> -143&&x< -37&&z> -53&&z<26)continue
+  if(y<0||Math.hypot(x-17,z+45)<8||x>-35&&x<39&&z>-17||nearPath(x,z,5)||Math.hypot(x+51,z+40)<21||Math.hypot(x+157,z-52)<34)continue
   tree(x,y-1,z,6+rand()*10)
+ }
+ for(let i=0;i<96;i++){
+  const x=-153+(i*17.4)%98,z=-53+(i*7.17)%67
+  if(nearPath(x,z,4)||Math.hypot(x+51,z+40)<22||Math.sin(x*.2+z*.07)<-.1)continue
+  tree(x,height(x,z)-.4,z,6+3*Math.cos(i))
+ }
+ for(let i=0;i<280;i++){
+  const x=-136+rand()*185,z=23+rand()*26
+  if(nearPath(x,z,4)||nearLine(pavilionWall,x,z,4)||z>46-x*.14||x< -68&&z<32||x>29&&z>32)continue
+  tree(x,height(x,z)-.42,z,4+rand()*6)
  }
  for(let i=0;i<530;i++){
   const x=rand()*77-39,z=30+rand()*27
-  if(nearPath(x,z,3))continue
+  if(nearPath(x,z,3)||nearLine(pavilionWall,x,z,2)||z>46-x*.16)continue
   tree(x,height(x,z)-.46,z,1.2+rand()*2.6)
  }
- for(let x=-302;x<-14;x++){
-  const y=Math.max(0,height(x,0)),rise=Math.max(0,height(x+1,0))-y
-  box(x+.5,y+rise/2-.02,0,1.01,.2,5,0xc5ae8b,0,Math.atan(rise))
-  for(const z of [-2.46,2.46]){
-   box(x+.5,y+rise/2+.11,z,1.01,.18,.18,0x846448,0,Math.atan(rise))
-   if(nearPathOpening(x,z))continue
-   if(x%4===0)box(x,y+.52,z,.14,1,.14,0x704834)
-   box(x+.5,y+rise/2+1,z,1.02,.1,.13,0x915d34,0,Math.atan(rise))
-  }
- }
- for(const x of [-288,-196,-96]){
-  const y=height(x,0)
-  box(x,y+1.2,-2.8,.16,3,.16,0x563e29)
-  sign('태평루  ↑  '+(-x)+' m',x-.13,y+2,-2.74,3.6,.79,-1.1)
+ // Meadow copses and the wooded crest along the seaward side.
+ for(let i=0;i<145;i++){
+  const x=-145+(i*13.347)%117,z=-46+(i*7.47)%85
+  if(z<23&&Math.cos(.16*x+.12*z)<.05||nearPath(x,z,4.3)||Math.hypot(x+51,z+40)<20||Math.hypot(x+157,z-52)<35)continue
+  tree(x,height(x,z)-.24,z,5+3*Math.abs(Math.sin(i)))
  }
  box(0,16,3,34,.15,20,0xc6b89e)
- const stone=[0x918d82,0xaca89c,0x827f76,0xb6b1a5]
- for(let r=-2;r<8;r++)for(let j=-25;j<=25;j++)
-  box(j*1.3+r%2*.65,12.45+r*.47,26-r*.1,1.275,.449,4,stone[Math.floor(rand()*4)])
- for(let j=-10;j<=10;j++){
-  const x=j*3.04
-  for(let r=0;r<7;r++)for(let k=-2;k<=2;k++){
-   if(r>=2&&r<=4&&k===0)continue
-   box(x+k*.58,16.19+r*.156,24.6,.567,.146,.93,stone[(r+k+2)%4])
-  }
-  box(x,17.24,24.6,3.01,.18,1.17,0xcbc6ba)
+ // Pale stone apron north of Taepyeongnu.
+ box(0,15.99,-19,32,.17,24,0xd0cbbd)
+ for(let row=0;row<48;row++)for(let j=0;j<27;j++){
+  const x=-15.6+j*1.2+(row%2)*.6
+  box(x,16.078,-30.75+row*.5,1.188,.015,.49,[0xb3b1a6,0xbdbbb1,0xb7b8b2,0xc3bfb6][(j*17+row*23+j*row)%4])
  }
- box(0,16,16.3,56,.15,5,0xd5b393)
- const red=0x993c25,jade=0x24605a,tile=0x303843
+ for(let i=1;i<pavilionWall.length;i++){
+  const [x,z]=pavilionWall[i-1],[u,v]=pavilionWall[i]
+  const d=Math.hypot(u-x,v-z),yaw=Math.atan2(z-v,u-x),count=Math.ceil(d/3.25),w=d/count
+  for(let j=0;j<count;j++){
+   const t=(j+.5)/count,a=x+(u-x)*t,b=z+(v-z)*t,y=height(a,b)
+   box(a,y-1.39,b,w+.14,2.9,.96,0x696861,yaw)
+   for(let r=0;r<9;r++){
+    const cols=Math.max(2,Math.round(w/.34))
+    for(let k=0;k<cols;k++){
+     if(r>=3&&r<=6&&k%3===1&&w>1.4)continue
+     const q=((k+.5)/cols-.5)*w
+     box(a+q*Math.cos(yaw),y+.063+r*.118,b-q*Math.sin(yaw),w/cols-.008,.11,.64,[0x474443,0x4e4946,0x383735][(r+k+6)%3],yaw)
+    }
+   }
+   box(a,y+1.15,b,w+.035,.18,.86,0xcfc6b3,yaw)
+  }
+ }
+ const red=0x792c23,jade=0x214e40,tile=0x252830
  for(const x of [-6,-2,2,6])for(const z of [-3.4,3.4]){
   box(x,17.51,z,.83,2.96,.83,0xc2beb4)
   box(x,16.25,z,1.05,.35,1.05,0xa8a59e)
@@ -207,35 +270,50 @@ function terrace({box,tree,pole,sign,group,rand}){
    }
   }
  }
+ for(const side of [-1,1]){
+  for(let j=-30;j<=30;j++){
+   const u=j/30,lift=.86*u**6,x=u*9.2
+   upper(x,21.34+lift,side*5.9,.21,.52,.21,tile,0,0,pole,Math.PI/2)
+   upper(x,21.34+lift,side*6.17,.15,.025,.15,0x646456,0,0,pole,Math.PI/2)
+   upper(x,20.97+lift,side*5.98,.107,.033,.107,0xe5cc94,0,0,pole,Math.PI/2)
+  }
+  for(let j=-7;j<=7;j++){
+   upper(j,17.15,side*3.68,.125,1.07,.125,red)
+   upper(j,17.71,side*3.68,.16,.08,.16,0x432f24)
+  }
+  for(const y of [16.89,17.24,17.57])upper(0,y,side*3.68,14.6,.1,.125,red)
+  for(const x of [-6,-2,2,6]){
+   for(let k=-2;k<=2;k++)upper(x+.33*k,20.47+.08*Math.abs(k),side*3.95,.23,.29,1.41,k%2?0x81352c:jade)
+  }
+ }
  for(const s of [-1,1]){
   for(let i=0;i<24;i++)upper(s*6.1,21.3+i*.12,0,.22,.14,8.5-i*.35,red)
   for(let i=0;i<16;i++)upper(s*(6.1+i*.19),21.84-i*.045,0,.28,.2,8.4+i*.18,tile)
  }
  upper(0,24.5,0,11,.48,.48,tile)
  sign('太 平 樓',0,22.87,4.62,3.6,1.1)
- for(let i=0;i<320;i++){
-  const x=rand()*112-60,z=60-Math.max(0,x-20)*.5+rand()*4
-  box(x,rand()*.44-.42,z,1+rand(),1.3,1.6,stone[i%4],rand()*3,rand())
+ // Gun carriages flanking the pavilion, facing the channel.
+ for(const x of [-11,11]){
+  box(x,16.49,7,1.42,.54,2.1,0x563421)
+  for(const side of [-1,1]){
+   box(x+side*.55,16.85,7,.19,.58,1.7,0x72452b)
+   for(const z of [6.4,7.6])box(x+side*.74,16.38,z,.57,.18,.57,0x342e27,0,1.57,pole)
+  }
+  for(const [z,r,len] of [[7.4,.55,2.85],[6.1,.68,.33],[7,.62,.12],[8.78,.65,.22],[8.9,.43,.025]])
+   box(x,17.1+(z-7)*.14,z,r,len,r,z===8.9?0x08090a:0x252d30,0,0,pole,1.43)
  }
+ for(const side of [-1,1])for(let i=-17;i<=17;i++){
+  const x=i*.39
+  upper(x,19.95,side*3.45,.31,.26,.61,i%2?jade:0x973b24)
+  upper(x,19.95,side*3.78,.15,.15,.05,0xf0b551,0,.785)
+ }
+ sign('太 平 樓',0,22.87,-4.62,3.6,1.1,Math.PI)
 }
 
-function railway({box,tree,pole,sign,rand}){
- const steel=0x495153,wood=0x754833,cream=0xffe7b4
- box(21,1.68,-3,7,3.5,7,0xe1ddce)
- box(21,3.49,-3,8,.27,8,steel)
- for(const x of [19,21,23]){
-  box(x,1.67,.57,1.77,1.44,.16,0x375467)
-  box(x,.94,.77,1.86,.12,.55,wood)
- }
- sign('매 표 소',21,2.92,.68,4,.83)
- box(1,.2,-.05,32,.44,1.96,0xbaa488)
- for(let x=-14;x<=16;x+=5){
-  box(x,2,0,.19,3.7,.19,steel)
-  box(x,3.8,0,.15,.19,8,steel)
- }
- for(let i=-12;i<=12;i++)box(1,4.5-.006*i*i,i*.35,32,.12,.4,i%3?cream:0xb27945,0,0,undefined,.034*i)
- sign('영종 씨사이드 레일바이크',1,3.4,4.45,10,1.12)
- for(const x of [-12,-7,-2,3,8,13])for(const z of [-2,2]){
+function railway(tools){
+ const {box,pole}=tools
+ platform(tools)
+ for(const x of [-22,-17,-12,-7,-2,12])for(const z of [-2,2]){
   bikeModel(box,pole,x,z,z>0?0x8abe4a:0x83b44b)
  }
 }

@@ -20,12 +20,14 @@ export function environment({scene,ambient,sky,sea,sun}){
   haze.lerp(gray,cloud)
  }
  return {
+  get isNight(){return !!night},
   select(time,weather){
    night=time==='night'?1:0
    dusk=time==='sunset'
    storm=weather==='rain'
    cloud=skies[weather].cloud
    fog=skies[weather].fog
+   scene.environmentIntensity=(night?.035:dusk?.12:.24)*(1-cloud*.53)
    for(const mesh of [sky,sea]){
     mesh.material.uniforms.night.value=night
     mesh.material.uniforms.overcast.value=cloud
@@ -44,6 +46,17 @@ export function environment({scene,ambient,sky,sea,sun}){
    if(!dusk)filter()
   },
   light(){if(dusk)filter()},
+  museumLight(distance){
+   // Preserve the weather and solar cycle when entering and leaving the grove.
+   const t=Math.max(0,Math.min(1,(135-distance)/60))
+   ambient.intensity=(night?.64:dusk?1.1:1.66)*(1-.17*cloud)*(1-t*.31*(1-cloud)*(night?0:1))
+   const radius=distance<90?62:100
+   const camera=sun.shadow.camera
+   if(camera.right!==radius){
+    Object.assign(camera,{left:-radius,right:radius,top:radius,bottom:-radius})
+    camera.updateProjectionMatrix()
+   }
+  },
   density(base){return Math.hypot(base,fog)},
   render(camera,clock){
    lights(camera.position,dusk?.4:night)

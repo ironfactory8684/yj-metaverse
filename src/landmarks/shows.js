@@ -112,17 +112,21 @@ function concert(group,warm){
 }
 
 let theatre
-export function outdoorShow(parent,x,z){
+export function outdoorShow(parent,x,z,height){
  const group=new T.Group()
- group.position.set(x,8.65,z);group.rotation.y=-Math.PI/2-.68
+ group.position.set(x,height,z);group.rotation.y=-Math.PI/2-.68
  parent.add(group)
- theatre={group}
+ const canopy=new T.Group()
+ canopy.position.copy(group.position);canopy.rotation.copy(group.rotation);parent.add(canopy)
+ sailRoof(canopy)
+ theatre={group,canopy}
 }
-export function updateOutdoorShow(x,z,t,dt){
+export function updateOutdoorShow(x,z,t,dt,performing=true){
  if(!theatre)return
- const near=Math.hypot(x-6951,z-65)<320
- theatre.group.visible=near
- if(!near)return
+ const near=Math.hypot(x-6945,z-75)<320
+ theatre.group.visible=near&&performing
+ theatre.canopy.visible=!theatre.group.visible
+ if(!theatre.group.visible)return
  theatre.update??=concert(theatre.group,true)
  theatre.update(reduced?0:t,dt)
 }
@@ -277,5 +281,34 @@ export function showMusic(hud){
    for(const interval of [0,minor?3:4,7])tone(root+interval,.067,1.54)
   }
   if(!calm&&step%2===0)tone(48,.34,.23,'sine',true)
+ }
+}
+
+// Four tensioned fabric bays. Local +Z faces the grass terraces.
+function sailRoof(parent){
+ const frame=new T.MeshStandardMaterial({color:0xe3e1d6,roughness:.64})
+ const cloth=new T.MeshStandardMaterial({color:0xf7f6ec,roughness:.92,side:T.DoubleSide})
+ const tube=new T.CylinderGeometry(1,1,1,10),up=new T.Vector3(0,1,0)
+ function beam(a,b,r){
+  const d=b.clone().sub(a),m=new T.Mesh(tube,frame)
+  m.position.lerpVectors(a,b,.5);m.scale.set(r,d.length(),r)
+  m.quaternion.setFromUnitVectors(up,d.normalize());m.castShadow=true;parent.add(m)
+ }
+ for(let j=0;j<5;j++){
+  const x=(j-2)*3.3,h=7.1-.54*Math.abs(j-2)
+  const tip=new T.Vector3(x,h,-3.1)
+  beam(new T.Vector3(x,0,-3.1),tip,.1)
+  beam(new T.Vector3(x,2.7,-3.1),new T.Vector3(x,4.6,.4),.064)
+  beam(tip,new T.Vector3(x,4.95,2.7),.031)
+  beam(new T.Vector3(x,4.6,-3.1),new T.Vector3(x,4.95,2.7),.076)
+  if(j===4)break
+  const g=new T.PlaneGeometry(1,1,16,16),p=g.attributes.position
+  for(let i=0;i<p.count;i++){
+   const u=p.getX(i)+.5,v=p.getY(i)+.5
+   p.setXYZ(i,x+3.3*u,4.6+.35*v-.43*Math.sin(Math.PI*u)-.22*Math.sin(Math.PI*v),-3.1+5.8*v-.42*v*Math.sin(Math.PI*u))
+  }
+  g.computeVertexNormals()
+  const sail=new T.Mesh(g,cloth)
+  sail.castShadow=true;sail.receiveShadow=true;parent.add(sail)
  }
 }

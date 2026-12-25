@@ -5,10 +5,25 @@ const assert=require('node:assert/strict')
  try{
   const p=await browser.newPage({viewport:{width:1024,height:640}})
   const errors=[]
+  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+  p.on('response',r=>{if(r.url().includes('/textures/history/')&&!r.ok())errors.push(r.url())})
   p.on('pageerror',e=>{errors.push(e);console.error(e)})
   await p.route('**/game.js*',async route=>{
    const response=await route.fetch()
    await route.fulfill({response,body:await response.text()+`
+    window.testApproach=async()=>{
+     const {approach,ticketWalk}=await import('./landmarks/history-approach.js')
+     for(const route of [approach,ticketWalk]){
+      for(let i=1;i<route.length;i++){
+       const [x,z]=route[i-1],[u,v]=route[i],n=Math.ceil(Math.hypot(u-x,v-z)/.25)
+       for(let j=0;j<=n;j++){
+        const a=7102+x+(u-x)*j/n,b=23+z+(v-z)*j/n
+        if(blockedByCar(a,b,floorAt(a,b)))return [a,b]
+       }
+      }
+     }
+     return null
+    }
     window.advance=n=>{
      keys.shift=true
      for(let i=0;i<n;i++){
@@ -22,7 +37,8 @@ const assert=require('node:assert/strict')
   })
   await p.goto('http://127.0.0.1:8092/?jin')
   await p.waitForSelector('#pan:visible',{timeout:18000})
-  for(let i=0;i<=8;i++){
+  assert.equal(await p.evaluate(()=>window.testApproach()),null)
+  for(let i=0;i<=41;i++){
    if(i)await p.keyboard.press('v')
    await p.waitForTimeout(350)
    await p.screenshot({path:'/tmp/yjjin'+i+'.png'})
