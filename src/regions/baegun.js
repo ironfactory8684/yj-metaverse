@@ -59,18 +59,18 @@ export function buildBaegun(scene,data){
  const foliage=new T.TextureLoader().load('assets/textures/tree.png')
  foliage.colorSpace=T.SRGBColorSpace
  const tree=new T.PlaneGeometry()
+ // Keep the original trail and courtyard clearances when switching LOD.
+ data.mountainTrees=[]
  function plant(x,z,h,scale=1){
-  const y=elevation(x,z)
-  for(const a of [0,Math.PI/2])part(tree,0xffffff,x,y+h*.49,z,h*scale,h,1,a)
-  part(round,0x574435,x,y+h*.11,z,h*.025*scale,h*.26,h*.025*scale)
+  const n=Math.sin(x*.41+z*.17)*17341.71,seed=n-Math.floor(n)
+  data.mountainTrees.push({x,y:elevation(x,z),z,h,kind:seed<.48?'pine':'broadleaf',seed,mountain:true,scale})
  }
  for(let i=0;i<54000;i++){
   const x=random()*3200,z=-1500+random()*2300,h=elevation(x,z)
   if(inHermitage(x,z)||h<4||Math.hypot(x-2240,z+730)<61||Math.hypot(x-1400,z+400)<48||nearTrail(x,z))continue
   if((z> -375&&z< -270&&Math.abs(x-1400)<60)||(z> -345&&z< -230&&Math.abs(x-1280)<53))continue
   const size=(9+random()*11)*(1-.21*h/255)
-  const shade=[0xb6c58a,0x99b88e,0xe1d79d,0xc8d7a7][i%4]
-  for(const a of [0,Math.PI/2])part(tree,shade,x,h+size*.48,z,size,size,1,a)
+  plant(x,z,size)
  }
  // Saplings, exposed stone and low growth at the edge of the walking corridor.
  const rock=new T.IcosahedronGeometry(.5,0)
