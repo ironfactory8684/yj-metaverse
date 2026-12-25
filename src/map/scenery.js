@@ -1,3 +1,8 @@
+import {cityNight,streetLights} from '../environment/city-lights.js'
+import {architecture} from './architecture.js'
+import {districtAt,verifiedName,nameFaces} from './commerce.js'
+import {vegetation} from '../nature/vegetation.js'
+import {bounds,terrainHeight,fillGrid} from '../terrain/elevation.js'
 import {parkStreet} from '../regions/park-streets.js'
 import {parkFrontages} from './park-frontages.js'
 import {avenue,replaces} from '../regions/district.js'
@@ -8,10 +13,12 @@ function rgb(c){
  if(!palette.has(c))palette.set(c,new T.Color(c).toArray())
  return palette.get(c)
 }
-import {walls,front,signs,names,asphalt,highlights} from './streets.js'
+import {walls,front,storefront,signs,names,asphalt,highlights} from './streets.js'
 const matte=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
 // The facade atlas has cool glass and neutral or warm masonry.
 for(const wall of walls)wall.onBeforeCompile=shader=>{
+ shader.uniforms.cityNight=cityNight
+ shader.fragmentShader='uniform float cityNight;\n'+shader.fragmentShader
  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
   #include <map_fragment>
   float glassMask=smoothstep(.004,.05,diffuseColor.b-diffuseColor.r);
@@ -26,6 +33,19 @@ for(const wall of walls)wall.onBeforeCompile=shader=>{
   outgoingLight=mix(outgoingLight,vec3(.41,.58,.71),glassMask*skyLight*(.13+.38*grazing*grazing));
   float altitude=cameraPosition.y-inverseTransformDirection(sight,viewMatrix).y*length(vViewPosition);
   outgoingLight*=mix(.67,1.,smoothstep(0.,3.5,altitude));
+  // Four bays and four floors per atlas repeat. Keep occupancy stable
+  // across camera moves and tile reloads, and retain dark mullions.
+  if(cityNight>.001){
+   vec2 bay=vMapUv*4.;
+   vec2 edge=abs(fract(bay)-.5);
+   vec2 aperture=1.-smoothstep(vec2(.30,.26),vec2(.42,.40),edge);
+   float seed=dot(floor(bay),vec2(31.23,8.73))+dot(floor(vColor.rgb*100.+.5),vec3(.27,.63,.89));
+   float room=fract(sin(seed)*714.13);
+   float glaze=aperture.x*aperture.y*smoothstep(.007,.068,diffuseColor.g);
+   vec3 tint=mix(vec3(1.,.54,.19),vec3(.58,.78,1.),smoothstep(.77,.91,room));
+   outgoingLight*=1.-cityNight*.74*glassMask;
+   outgoingLight+=cityNight*glaze*tint*step(.52,room)*(.26+.46*fract(room*17.));
+  }
   #include <opaque_fragment>
  `)
 }
@@ -48,11 +68,39 @@ function streetSurface(){
  }
  return road
 }
+// Split convex strips on the same grid lines and diagonals used by terrainHeight.
+// This keeps even narrow lane paint on the asphalt at a change in grade.
+function drape(poly,emit,axis=0){
+ if(axis===3){
+  for(const p of poly)p[1]+=terrainHeight(p[0],p[2])
+  for(let i=2;i<poly.length;i++)emit(poly[0],poly[i-1],poly[i])
+  return
+ }
+ const value=p=>axis===0?p[0]:axis===1?p[2]:p[0]+p[2]
+ let lo=Infinity,hi=-Infinity
+ for(const p of poly){lo=Math.min(lo,value(p));hi=Math.max(hi,value(p))}
+ const cut=(Math.floor((lo+1e-6)/bounds.step)+1)*bounds.step
+ if(cut>=hi-1e-6)return drape(poly,emit,axis+1)
+ const left=[],right=[]
+ let prev=poly[poly.length-1],a=value(prev)-cut
+ for(const p of poly){
+  const b=value(p)-cut
+  if(a*b<0){
+   const point=p.map((v,i)=>prev[i]+(v-prev[i])*a/(a-b))
+   left.push(point);right.push(point.slice())
+  }
+  if(b<=0)left.push(p)
+  if(b>=0)right.push(b===0?p.slice():p)
+  prev=p;a=b
+ }
+ drape(left,emit,axis+1)
+ drape(right,emit,axis)
+}
 class Batch{
- constructor(){this.points=[];this.colors=[];this.uv=[]}
+ constructor(graded=false){this.points=[];this.colors=[];this.uv=[];this.graded=graded;this.base=0}
  tri(a,b,c,color){
   for(const p of [a,b,c]){
-   this.points.push(p[0],p[1],p[2]);this.colors.push(...rgb(color))
+   this.points.push(p[0],p[1]+this.base,p[2]);this.colors.push(...rgb(color))
    if(p.length>3)this.uv.push(p[3],p[4])
   }
  }
@@ -67,15 +115,30 @@ class Batch{
   const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)
   if(!len)return
   const x=dx/len,z=dz/len
-  const pt=(u,w)=>[a[0]+u*x-(off+w)*z,y,a[1]+u*z+(off+w)*x]
-  this.quad(pt(-extend,-width/2),pt(-extend,width/2),pt(len+extend,width/2),pt(len+extend,-width/2),color)
+  const pt=(u,w)=>{
+   const p=[a[0]+u*x-(off+w)*z,y,a[1]+u*z+(off+w)*x]
+   if(this.section)p.push(w,width/2)
+   return p
+  }
+  const steps=this.graded?Math.ceil((len+2*extend)/10):1
+  for(let i=0;i<steps;i++){
+   const l=(len+2*extend)*i/steps-extend,r=(len+2*extend)*(i+1)/steps-extend
+   const q=[pt(l,-width/2),pt(l,width/2),pt(r,width/2),pt(r,-width/2)]
+   if(this.graded)drape(q,(a,b,c)=>this.tri(a,b,c,color))
+   else this.quad(...q,color)
+  }
  }
  build(parent,material=matte){
   if(!this.points.length)return
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(this.points,3))
   geo.setAttribute('color',new T.Float32BufferAttribute(this.colors,3))
-  if(this.uv.length)geo.setAttribute('uv',new T.Float32BufferAttribute(this.uv,2))
+  if(this.section){
+   geo.setAttribute('roadSection',new T.Float32BufferAttribute(this.uv,2))
+   const uv=new Float32Array(this.points.length/3*2)
+   for(let i=0,j=0;i<this.points.length;i+=3){uv[j++]=this.points[i]/9;uv[j++]=this.points[i+2]/9}
+   geo.setAttribute('uv',new T.BufferAttribute(uv,2))
+  }else if(this.uv.length)geo.setAttribute('uv',new T.Float32BufferAttribute(this.uv,2))
   geo.computeVertexNormals()
   const mesh=new T.Mesh(geo,material)
   mesh.receiveShadow=true;mesh.castShadow=walls.includes(material)
@@ -85,8 +148,59 @@ class Batch{
 // Keep original polygons for collision, replacing only their meshes.
 const publicFootprints=new Set(['6068.7,-1014.4','2793.6,-466.4','2824.3,-445.1','2751.5,-428.9','2977.4,-387.3'])
 const size=420
+// Retain the detailed coastal polygons at sea level. Only raised grid cells
+// need an indexed relief mesh. Sample OSM land cover at shared grid nodes.
+function reliefTiles(data,cell){
+ const {minX,minZ,maxX,maxZ,step}=bounds
+ const cols=(maxX-minX)/step+1,rows=(maxZ-minZ)/step+1
+ const cover=new Uint8Array(cols*rows)
+ const palette=[0xa6a183,0x63805a,0xe2c59c,0x43839a]
+ for(const p of data.green)fillGrid(cover,p,1)
+ for(const p of data.beaches||[])fillGrid(cover,p,2)
+ for(const p of data.water)fillGrid(cover,p,3)
+ for(let z=minZ;z<=maxZ;z+=step)for(let x=minX;x<=maxX;x+=step){
+  if(terrainHeight(x,z)<=0)continue
+  cell(x,z).relief=true
+  if(x%size===0)cell(x-step,z).relief=true
+  if(z%size===0)cell(x,z-step).relief=true
+  if(x%size===0&&z%size===0)cell(x-step,z-step).relief=true
+ }
+ return (tile,material)=>{
+  const n=size/step+1,positions=[],colors=[],indices=[]
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+   const x=tile.i*size+i*step,z=tile.j*size+j*step
+   const kind=x<minX||x>maxX||z<minZ||z>maxZ?0:cover[(z-minZ)/step*cols+(x-minX)/step]
+   const height=terrainHeight(x,z)
+   positions.push(x,height-.32,z)
+   // Blend ochre roadside soil into a darker, cooler forest floor.
+   const c=rgb(palette[kind]),forest=rgb(0x53643b)
+   const coverWeight=kind>1?0:Math.min(.8,height*.024)*(1+.16*Math.sin(x*.053+z*.032))
+   for(let k=0;k<3;k++)colors.push(c[k]+(forest[k]-c[k])*coverWeight)
+   if(i&&j){
+    const k=j*n+i
+    const raised=q=>positions[q*3+1]>-.32
+    if(raised(k-n-1)||raised(k-1)||raised(k-n))indices.push(k-n-1,k-1,k-n)
+    if(raised(k)||raised(k-1)||raised(k-n))indices.push(k-n,k-1,k)
+   }
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  const m=new T.Mesh(geo,material)
+  m.receiveShadow=true;tile.group.add(m)
+ }
+}
+function pave(e,ground,paving){
+ const {a,b}=e
+ const width=harborRoad(e)?(Math.min(a.x,b.x)>7180?12.3:15.6):e.width
+ ground.strip([a.x,a.z],[b.x,b.z],width+(harborRoad(e)?11:5),-.055,0x96958f,0,1)
+ paving.strip([a.x,a.z],[b.x,b.z],width,0,0x383d46,0,Math.min(2,width/5))
+}
 export function scenery(scene,data,net){
- const cells=new Map(),ground=new Batch(),paving=new Batch(),boards=new Batch(),crossRoad=[]
+ const cells=new Map(),ground=new Batch(),paving=new Batch(),boards=new Batch()
+ paving.section=true
  highlights(scene,boards,ground);boards.build(scene,signs)
  function cell(x,z){
   const i=Math.floor(x/size),j=Math.floor(z/size),key=i+','+j
@@ -98,16 +212,14 @@ export function scenery(scene,data,net){
  for(const p of data.beaches||[])ground.polygon(p,-.18,0xe2c59c)
  for(const p of data.water)ground.polygon(p,-.21,0x43839a)
  for(const p of data.runways)for(let i=1;i<p.length;i++)ground.strip(p[i-1],p[i],60,-.12,0x545967)
+ const drawRelief=reliefTiles(data,cell)
  for(const e of net.edges){
   const {a,b}=e
   if(a.level||b.level)continue
-  const width=harborRoad(e)?(Math.min(a.x,b.x)>7180?12.3:15.6):e.width
-  ground.strip([a.x,a.z],[b.x,b.z],width+(harborRoad(e)?11:5),-.055,0x96958f,0,1)
-  const start=paving.points.length
-  paving.strip([a.x,a.z],[b.x,b.z],width,0,0x383d46,0,Math.min(2,width/5))
-  // Signed lateral distance and half-width in metres for both triangles.
-  if(paving.points.length>start)for(const side of [-1,1,1,-1,1,-1])crossRoad.push(side*width/2,width/2)
-  cell((a.x+b.x)/2,(a.z+b.z)/2).roads.push(e)
+  const tile=cell((a.x+b.x)/2,(a.z+b.z)/2)
+  tile.roads.push(e)
+  if(!tile.relief&&!cell(a.x,a.z).relief&&!cell(b.x,b.z).relief)pave(e,ground,paving)
+  else (tile.graded??=new Set()).add(e)
  }
  const base=ground.build(scene)
  base.material=matte.clone()
@@ -122,7 +234,9 @@ export function scenery(scene,data,net){
     vec2 block=p*vec2(2.,4.);
     vec2 footprint=max(fwidth(block),vec2(.001));
     if(site.y<-.25){
-     float grassTone=sin(.73*p.x+sin(p.y))*cos(p.y*.43);
+     vec2 q=p*.11;
+     q+=vec2(sin(q.y*1.71+q.x),cos(q.x*1.43-q.y));
+     float grassTone=.56*sin(q.x+q.y)*cos(q.y*1.37)+.31*sin(q.x*3.27+q.y*1.71)+.13*cos(q.y*7.3-q.x);
      if(p.y< -3310.&&p.x>700.&&p.x<2700.) diffuseColor.rgb=vec3(.21,.26,.12);
      diffuseColor.rgb*=.85+grit*.32+.18*grassTone;
      }else if(site.y<-.16&&site.y>-.19)diffuseColor.rgb*=.85+.23*grit+.034*sin(.5*p.y+sin(.3*p.x));
@@ -136,21 +250,38 @@ export function scenery(scene,data,net){
     }
    }`)
  }
- for(let i=0;i<paving.points.length;i+=3)paving.uv.push(paving.points[i]/9,paving.points[i+2]/9)
- const street=paving.build(scene,streetSurface())
- street?.geometry.setAttribute('roadSection',new T.Float32BufferAttribute(crossRoad,2))
+ const asphaltMaterial=streetSurface()
+ paving.build(scene,asphaltMaterial)
+ function elevatedSurface(y){
+  const mat=matte.clone()
+  mat.onBeforeCompile=shader=>{
+   base.material.onBeforeCompile(shader)
+   shader.vertexShader=shader.vertexShader.replace('site=position;',`site=vec3(position.x,${y},position.z);`)
+  }
+  mat.customProgramCacheKey=()=>String(y)
+  return mat
+ }
+ const landMaterial=elevatedSurface(-.32),walkMaterial=elevatedSurface(-.055)
  for(const block of data.buildings)if(block[2]!=='park-block'&&block[2]!=='yongyu'&&!publicFootprints.has(block[1][0].join(',')))cell(...block[1][0]).blocks.push(block)
- const leaf=new T.MeshLambertMaterial(),tree=new T.PlaneGeometry(1,1)
- const foliage=new T.TextureLoader().load('assets/textures/tree.png');foliage.colorSpace=T.SRGBColorSpace
- const canopy=new T.MeshBasicMaterial({map:foliage,alphaTest:.35,side:T.DoubleSide})
+ const nature=vegetation(data,net,cell,size)
+ const leaf=new T.MeshLambertMaterial()
  const pole=new T.CylinderGeometry(.075,.14,8,7),arm=new T.BoxGeometry(.23,.17,2.8)
  function populate(tile){
   const group=tile.group=new T.Group(),solid=new Batch(),faces=walls.map(()=>new Batch()),boards=new Batch(),trees=[],lights=[]
+  if(tile.relief)drawRelief(tile,landMaterial)
+  if(tile.graded){
+   const shoulder=new Batch(true),pavement=new Batch(true)
+   pavement.section=true
+   for(const e of tile.graded)pave(e,shoulder,pavement)
+   shoulder.build(group,walkMaterial);pavement.build(group,asphaltMaterial)
+  }
+  tile.facades=new Map()
   const neighborhood=parkFrontages(group,solid,Batch)
   for(let [h,p] of tile.blocks){
    if(p[0][0]===5631.7&&p[0][1]===-490.8)continue // Yeongjong Haneul Library
    if(p[0][0]===1310.6&&p[0][1]===2286.9)continue // Incheon Bridge Memorial Hall
-   const name=names[p[0].join(',')]
+   const verified=verifiedName(p)
+   const name=verified||names[p[0].join(',')]
    if(replaces.has(p[0].join(',')))continue
    if(neighborhood.draw(p,h))continue
    if(name==='운서역'||[7277.9,7168.3].includes(p[0][0])&&p[0][1]<0)continue
@@ -159,15 +290,27 @@ export function scenery(scene,data,net){
    const seed=Math.floor(Math.abs(p[0][0]+p[0][1]*7))
    const type=h>52?0:name?.includes('골든')?1:h<11?3:seed%3===0?1:2
    const color=[0xeee3cf,0xcfcdd3,0xe9e2dc,0xccb8a8,0xc9d7da][Math.abs(Math.floor(p[0][0]))%5]
+   // A level roof and a skirt down to the lowest corner avoid floating walls.
+   const heights=p.map(([x,z])=>terrainHeight(x,z))
+   const foundation=Math.max(...heights),bottom=Math.min(...heights)-foundation-.4
+   const titles=name&&nameFaces(p)
+   solid.base=boards.base=faces[type].base=foundation
    solid.polygon(p,h,0xa3abb0)
+   const [cx,cz]=p[0],district=districtAt(cx,cz)
+   // Cache by small blocks so approaching a street does not rebuild a 420 m tile.
+   const bx=Math.floor(cx/105),bz=Math.floor(cz/105),key=bx+','+bz
+   if(!tile.facades.has(key))tile.facades.set(key,{x:(bx+.5)*105,z:(bz+.5)*105,blocks:[]})
+   tile.facades.get(key).blocks.push({p,h,name,foundation,seed,district})
    for(let i=0;i<p.length;i++){
     const [x,z]=p[i],[u,v]=p[(i+1)%p.length]
     const w=Math.max(1,Math.round(Math.hypot(u-x,v-z)/3.5)),n=Math.max(1,Math.round(h/3.2))
-    faces[type].quad([x,-.4,z,0,0],[u,-.4,v,w/4,0],[u,h,v,w/4,n/4],[x,h,z,0,n/4],color)
-    front(boards,solid,name,x,z,u,v,h,seed+i)
+    faces[type].quad([x,bottom,z,0,(bottom+.4)/12.8],[u,bottom,v,w/4,(bottom+.4)/12.8],[u,h,v,w/4,n/4],[x,h,z,0,n/4],color)
+    front(boards,solid,name,x,z,u,v,h,seed+i,titles?.has(i),district,verified)
    }
+   solid.base=boards.base=faces[type].base=0
   }
   for(const e of tile.roads){
+   solid.graded=tile.graded?.has(e)
    const {a,b,width:w,one,length:l,bridge,angle}=e
    const start=[a.x,a.z],end=[b.x,b.z]
    const pt=(d,r=0)=>[a.x+Math.cos(angle)*d-Math.sin(angle)*r,a.z+Math.sin(angle)*d+Math.cos(angle)*r]
@@ -190,7 +333,9 @@ export function scenery(scene,data,net){
     if(bridge){
      if(e.name==="인천국제공항고속도로"&&a.x>5500&&a.z< -5000&&(s<0||w>10))continue
      const [x,z]=pt(0,r+s*.52),[u,v]=pt(l,r+s*.52)
-     solid.quad([x,-2,z],[u,-2,v],[u,.8,v],[x,.8,z],0xb3bac1)
+     const wall=[[x,-2,z],[u,-2,v],[u,.8,v],[x,.8,z]]
+     if(solid.graded)drape(wall,(a,b,c)=>solid.tri(a,b,c,0xb3bac1))
+     else solid.quad(...wall,0xb3bac1)
      solid.strip(start,end,.32,.81,0xf1ead6,r+s*.52)
     }else if(!customStreet&&w>=7&&e.type!=='motorway'&&!(a.x< -570&&a.x> -780&&a.z< -180&&a.z> -420)){
      for(let d=9;d<l-6;d+=22){
@@ -209,31 +354,58 @@ export function scenery(scene,data,net){
     for(let d=1;d<l;d+=9)solid.strip(pt(d),pt(Math.min(l,d+4)),.14,.014,0xeeeede,off)
    }
   }
-  if(trees.length){
-   const m=new T.InstancedMesh(tree,canopy,trees.length*2),o=new T.Object3D()
-   trees.forEach(([x,z],i)=>{
-    const h=6.7+1.3*Math.sin(x)
-    o.position.set(x,h*.5-.22,z);o.scale.setScalar(h)
-    for(let j=0;j<2;j++){
-     o.rotation.y=x+j*Math.PI/2;o.updateMatrix();m.setMatrixAt(i*2+j,o.matrix)
-    }
-   });m.castShadow=true;group.add(m)
-  }
+  nature.attach(tile,trees)
+  streetLights(group,lights.map(([[x,z],angle])=>[
+   x+Math.sin(angle)*2.48,terrainHeight(x,z)+7.79,z-Math.cos(angle)*2.48
+  ]),terrainHeight)
   if(lights.length)for(const g of [pole,arm]){
    const m=new T.InstancedMesh(g,leaf,lights.length),o=new T.Object3D()
    lights.forEach(([[x,z],angle],i)=>{
     const r=g===arm?1.33:0
-    o.position.set(x+Math.sin(angle)*r,r?7.9:3.95,z-Math.cos(angle)*r)
+    o.position.set(x+Math.sin(angle)*r,terrainHeight(x,z)+(r?7.9:3.95),z-Math.cos(angle)*r)
     o.rotation.y=-angle;o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,new T.Color(0x484c52))
    });m.castShadow=true;group.add(m)
   }
   neighborhood.finish()
   faces.forEach((f,i)=>f.build(group,walls[i]));boards.build(group,signs);solid.build(group);scene.add(group)
  }
- let last='',active=new Set()
- return (x,z)=>{
+ let last='',active=new Set(),lastX=Infinity,lastZ=Infinity
+ function updateFacades(x,z,changed){
+  if(!changed&&(x-lastX)**2+(z-lastZ)**2<24**2)return
+  lastX=x;lastZ=z
+  for(const tile of active)for(const block of tile.facades.values()){
+   const d=(block.x-x)**2+(block.z-z)**2
+   if(block.loaded){
+    if(d>355**2){
+     if(block.mesh){
+      tile.group.remove(block.mesh)
+      block.mesh.geometry.dispose()
+      block.mesh=null
+     }
+     block.loaded=false
+    }
+   }else if(d<285**2){
+    const detail=new Batch()
+    for(const {p,h,name,foundation,seed,district} of block.blocks){
+     detail.base=foundation
+     architecture(detail,p,h,name,seed)
+     for(let i=0;i<p.length;i++){
+      const [a,b]=p[i],[u,v]=p[(i+1)%p.length]
+      storefront(detail,name,a,b,u,v,h,seed+i,district)
+     }
+    }
+    block.mesh=detail.build(tile.group)
+    if(block.mesh)block.mesh.name='facade-detail'
+    block.loaded=true
+   }
+  }
+ }
+ return (x,z,time=0)=>{
   const i=Math.floor(x/size),j=Math.floor(z/size),key=i+','+j
-  if(last===key)return
+  if(last===key){
+   updateFacades(x,z,false)
+   return nature.update(active,x,z,false,time)
+  }
   last=key
   const next=new Set()
   for(let a=i-3;a<=i+3;a++)for(let b=j-3;b<=j+3;b++){
@@ -242,11 +414,15 @@ export function scenery(scene,data,net){
    next.add(t)
   }
   for(const t of active)if(!next.has(t)){
+   nature.detach(t)
    scene.remove(t.group)
    for(const m of t.group.children)if(m.isInstancedMesh)m.dispose();else m.geometry.dispose()
+   t.facades=null
    t.group=null
   }
   active=next
+  updateFacades(x,z,true)
+  nature.update(active,x,z,true,time)
  }
 }
 
@@ -284,6 +460,7 @@ export function roadSigns(scene){
     signs.set(e,g);keep.add(e)
     const x=Math.cos(e.angle),z=Math.sin(e.angle),r=e.width/2-1.5
     g.position.set(e.b.x-10*x-z*r,0,e.b.z-10*z+x*r)
+    g.position.y=terrainHeight(g.position.x,g.position.z)
     g.rotation.y=-e.angle-Math.PI/2
    }
    const next=e.b.links.find(q=>q.name===e.name&&q!==e.reverse&&!q.wrong)
