@@ -1,3 +1,4 @@
+import {winterWear} from './winter.js'
 import * as T from 'three'
 import {GLTFLoader} from '../../node_modules/three/examples/jsm/loaders/GLTFLoader.js'
 import {clone} from '../../node_modules/three/examples/jsm/utils/SkeletonUtils.js'
@@ -92,7 +93,7 @@ source?.scene.traverse(o=>{
   `)
  }
 })
-export function avatar(scene){
+export function avatar(scene,winter=null){
  if(!source)return fallback(scene)
  const root=new T.Group(),skin=clone(source.scene),mixer=new T.AnimationMixer(skin)
  skin.scale.set(1.08,1.035,1.06);root.add(skin);scene.add(root)
@@ -107,6 +108,7 @@ export function avatar(scene){
   if(o.isSkinnedMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true}
   if(o.isBone)bones[o.name.replace(/^mixamorig:?/,'')]=o
  })
+ const dress=winter===null?null:winterWear(root,bones,winter)
  for(const clip of source.animations)actions[clip.name]=mixer.clipAction(clip).play()
  const v=new V(),q=new Q()
  const position=b=>b.getWorldPosition(new V())
@@ -141,6 +143,29 @@ export function avatar(scene){
   aim(knee,foot,ankle.clone().sub(position(knee)),weight)
   aim(foot,bones[side+'ToeBase'],forward.setY(-.32),weight)
  }
+ // The baked rig has no jaw bone. Only the eating avatar owns a deformable copy.
+ let face,lipVertices
+ function updateLips(amount){
+  if(!face){
+   skin.traverse(m=>{if(m.isSkinnedMesh)face=m})
+   face.geometry=face.geometry.clone()
+   const a=face.geometry.attributes.position
+   lipVertices=[]
+   for(let i=0;i<7078;i++){
+    const x=a.getX(i),y=a.getY(i),z=a.getZ(i)
+    const rest=(y-.024*1.33/.26)/(1-.024/.26)
+    const mask=(1-T.MathUtils.smoothstep(Math.abs(x),.006,.036))*T.MathUtils.smoothstep(z,.042,.073)
+    if(!mask||rest<1.345||rest>1.41)continue
+    const seam=1.39849+.003*(x/.023)**2
+    const lower=rest<seam
+    const w=mask*(lower?T.MathUtils.smoothstep(rest,1.345,1.38):1-T.MathUtils.smoothstep(rest,seam,1.41))
+    lipVertices.push([i,y,z,w*(lower?-.012:.003),w*(lower?-.003:.001)])
+   }
+  }
+  const a=face.geometry.attributes.position
+  for(const [i,y,z,dy,dz] of lipVertices){a.setY(i,y+amount*dy);a.setZ(i,z+amount*dz)}
+  a.needsUpdate=true
+ }
  let move=0,run=0,cycle=0,pedal=0
  const update=(p,yaw,speed,mode,dt,visible,pose={})=>{
   root.visible=visible
@@ -170,6 +195,7 @@ export function avatar(scene){
   const foot=Math.min(position(bones.LeftFoot).y,position(bones.RightFoot).y)
   const correction=T.MathUtils.clamp(p.y+.087-foot,-.06,.09)
   skin.position.y=correction*(1-run*.85)*(1-seat)+(p.y+(ride?1.17:ground?.14:.525)-position(bones.Hips).y)*seat
+  if(pose.bite)skin.position.y+=.225
   if(pose.keyboard!==undefined)skin.position.y+=root.getWorldPosition(new V()).y-p.y
   if(seat||pose.bend||pose.grip){
    if(pose.twist){
@@ -227,9 +253,44 @@ export function avatar(scene){
     }
    }
   }
+  if(pose.bite){
+   const dir=(x,y,z)=>new V(x,y,z).applyQuaternion(root.quaternion)
+   reach('Left',root.localToWorld(new V(.25,.64,.236)),1)
+   reach('Right',root.localToWorld(pose.bite.clone()),1)
+   const hand=bones.RightHand
+   aim(hand,bones.RightHandIndex1,dir(.84,.14,.5),1)
+   // Roll the palm about the wrist-to-knuckle axis, with the little finger below the index.
+   const axis=dir(.84,.14,.5).normalize()
+   const spread=position(bones.RightHandPinky1).sub(position(bones.RightHandIndex1)).projectOnPlane(axis).normalize()
+   const down=dir(0,-1,.3).projectOnPlane(axis).normalize()
+   const roll=Math.atan2(axis.dot(spread.clone().cross(down)),spread.dot(down))
+   hand.rotateOnAxis(axis.applyQuaternion(hand.getWorldQuaternion(new Q()).invert()),roll)
+   // Thumb and middle finger support the lower stick. The index closes the upper one.
+   for(const [i,name] of ['Index','Middle','Ring','Pinky','Thumb'].entries()){
+    const key='RightHand'+name
+    const thumb=i===4,curl=i<2?.28+i*.24:i===2?.86:1
+    const axes=thumb?[[.38,-.15,.6],[.54,-.45,.4],[.63,-.25,-.06]]:
+     [[.8,-curl*.61,.38],[.15,-.86,-.55],[-.71,-.22,-.65]]
+    for(let j=0;j<3;j++){
+     const v=axes[j]
+     if(!i)v[1]+=.38*(1-pose.pinch)
+     aim(bones[key+(j+1)],bones[key+(j+2)],dir(...v),1)
+    }
+   }
+   bones.Head.rotateX(.07+pose.nod*.17)
+   bones.Head.rotateY(-.055*pose.nod)
+   updateLips(pose.open)
+  }
+  dress?.(!!pose.bite)
   root.userData.action=pose.action|| (ride?'pedal':move<.1?'idle':run>.5?'run':'walk')
  }
  update.root=root
- update.dispose=()=>{shadow.geometry.dispose();shadow.material.dispose();mixer.stopAllAction();mixer.uncacheRoot(skin);root.removeFromParent()}
+ update.bones=bones
+ update.lips=()=>{
+  root.updateMatrixWorld(true)
+  const point=i=>face.localToWorld(face.applyBoneTransform(i,new V().fromBufferAttribute(face.geometry.attributes.position,i)))
+  return point(5744).lerp(point(3792),.5)
+ }
+ update.dispose=()=>{face?.geometry.dispose();shadow.geometry.dispose();shadow.material.dispose();mixer.stopAllAction();mixer.uncacheRoot(skin);root.removeFromParent()}
  return update
 }
