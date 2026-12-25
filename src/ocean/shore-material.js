@@ -19,9 +19,9 @@ noise.minFilter=T.LinearMipmapLinearFilter
 noise.generateMipmaps=true
 noise.needsUpdate=true
 
-export function shoreMaterial({flat=true,map=null}={}){
+export function shoreMaterial({flat=true,map=null,jin=false}={}){
  const material=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide})
- material.defines={MUD_FLAT:flat?1:0}
+ material.defines={JIN_BEACH:jin?1:0,MUD_FLAT:flat?1:0}
  material.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,{shoreLevel:tideUniform,shoreTime,shoreNoise:{value:noise},sandScan:{value:coastMap("coast_sand_02")}})
   shader.vertexShader='varying vec3 shorePoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -88,6 +88,16 @@ export function shoreMaterial({flat=true,map=null}={}){
    vec3 grit=texture2D(sandScan,shorePoint.xz*.18).rgb;
    vec3 drift=texture2D(sandScan,p*.063).rgb;
    diffuseColor.rgb*=clamp(.2+grit*.94+drift*.5,.44,1.52);
+   #if JIN_BEACH
+    float wrack=1.-smoothstep(.025,.19,abs(edge-.15+.13*fine));
+    float speck=field(p*31.);
+    float fleck=field(p*83.);
+    float flecks=smoothstep(.22,.42,speck+.24*fine);
+    diffuseColor.rgb*=vec3(1.09,1.06,1.04)*(1.+.33*speck+.22*fleck);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.107,.079,.049),wrack*(.18+.6*flecks));
+    diffuseColor.rgb+=vec3(.44,.4,.36)*smoothstep(.33,.48,fleck)*flecks;
+    diffuseColor.rgb*=1.-.24*film;
+   #endif
    float shimmer=field(p*vec2(.6,4.)+vec2(0.,shoreTime*.74));
    float grazing=1.-abs(normalize(cameraPosition-shorePoint).y);
    vec3 sky=mix(vec3(.087,.16,.19),vec3(.42,.57,.64),grazing*grazing);
@@ -98,6 +108,9 @@ export function shoreMaterial({flat=true,map=null}={}){
     diffuseColor.rgb=mix(diffuseColor.rgb,reflection*(1.+.45*shimmer+.22*fine),.93*pools);
    #else
     diffuseColor.rgb=mix(diffuseColor.rgb,sky*(1.+.18*shimmer),.15*film);
+   #endif
+   #if JIN_BEACH
+    diffuseColor.rgb=mix(diffuseColor.rgb,sky*(.86+.26*shimmer),film*.49*grazing*grazing);
    #endif
    // The water mesh occludes submerged sand. A narrow broken fringe
    // reaches up the slope, leaving the dry sand above it unchanged.
