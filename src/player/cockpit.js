@@ -97,21 +97,22 @@ export function cockpit(){
   c.fillStyle=color;c.font='bold '+size+'px sans-serif';c.textAlign='center';c.fillText(t,x,y,556)
  }
  let cache=''
+ let sport // {name, gear, rpm, top, electric} while a BMW is on a test drive
  function instruments(speed,road){
-  const km=Math.round(Math.abs(speed)*3.6),gear=speed<-.1?'R':'D'
-  if(cache===km+gear+road)return
-  cache=km+gear+road
+  const km=Math.round(Math.abs(speed)*3.6),gear=speed<-.1?'R':String(sport?.gear??'D')
+  if(cache===km+gear+road+(sport?.name??''))return
+  cache=km+gear+road+(sport?.name??'')
   dash.fillStyle='#071319';dash.fillRect(0,0,600,230)
   for(const x of [113,487]){
-   for(const [fraction,color] of [[1,'#263641'],[Math.min(1,km/180),'#54e5dc']]){
+   for(const [fraction,color] of [[1,'#263641'],[Math.min(1,km/(sport?.top??180)),'#54e5dc']]){
     dash.lineWidth=13;dash.strokeStyle=color;dash.beginPath()
     dash.arc(x,120,86,.78*PI,(.78+1.44*fraction)*PI);dash.stroke()
    }
   }
   text(dash,gear,113,150,79,'#6af4dc');text(dash,km,300,143,117)
-  text(dash,'km/h',300,195,34);text(dash,'EV',487,140,43,'#6af4dc')
+  text(dash,'km/h',300,195,34);text(dash,sport&&!sport.electric?'M':'EV',487,140,43,'#6af4dc')
   info.fillStyle='#122135';info.fillRect(0,0,600,230)
-  text(info,'YEONGJONG   /   DRIVE',300,64,36,'#94eae6')
+  text(info,sport?.name??'YEONGJONG   /   DRIVE',300,64,36,'#94eae6')
   text(info,road||'영종도',300,160,61)
   for(const map of displays)map.needsUpdate=true
  }
@@ -138,5 +139,5 @@ export function cockpit(){
   world.quaternion.copy(rotation).multiply(cam.quaternion)
   world.fov=cam.fov;world.updateProjectionMatrix()
  }
- return {scene,cam,view,rearView}
+ return {scene,cam,view,rearView,set sport(v){sport=v}}
 }
