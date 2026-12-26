@@ -1,14 +1,17 @@
 // Race rules without any drawing, so that they run in plain unit tests.
-import {advance,bend,lane,pads,raceLength,start} from '../landmarks/park981-layout.js'
+import {advance,bend,lane,pads,raceLength,roadAt,start} from '../landmarks/park981-layout.js'
 
 const {abs,sign,min,max}=Math,clamp=(x,a,b)=>max(a,min(b,x))
-export const rivals=[
- {name:'한라',number:'950',tint:0x1f6fe0,skill:1},
- {name:'오름',number:'947',tint:0xf2b90f,skill:.7},
- {name:'바당',number:'936',tint:0x18a889,skill:.4}
-]
-// The player starts from the back row, as karts[0].
-export const grid=course=>[[0,-1.2],[4,-1.2],[4,1.2],[0,1.2]].map(([distance,offset])=>({...start(course),distance,offset}))
+export const rivals=[{name:'한라',number:'950',tint:0x1f6fe0,skill:1}]
+// Side by side on the line; the player is karts[0].
+export const grid=course=>[-1.2,1.2].map(offset=>({...start(course),offset}))
+// Height, pitch and roll that rest the four tyres on the banked, falling road.
+// Seen from the driver, +x of the kart is the left, where the offset grows.
+export function attitude(course,d,offset){
+ const y=(a,b)=>roadAt(course,d+a*.8,offset+b*.55).y
+ const fl=y(1,1),fr=y(1,-1),rl=y(-1,1),rr=y(-1,-1)
+ return {y:(fl+fr+rl+rr)/4,pitch:Math.atan((rl+rr-fl-fr)/3.2),roll:Math.atan((fl+rl-fr-rr)/2.2)}
+}
 const near=(s,o)=>o.distance-s.distance
 export const drafting=(s,karts)=>karts.some(o=>o!==s&&near(s,o)>1.8&&near(s,o)<9&&abs(o.offset-s.offset)<.9&&s.speed>5)
 

@@ -1,6 +1,6 @@
 import * as T from '../../node_modules/three/build/three.module.js'
 import {advance,bend,classes,courses,landing,length,licence,raceLength,roadAt,start,world} from '../landmarks/park981-layout.js'
-import {drafting,grid,raceStep,rivals,standings} from './gravity-race.js'
+import {attitude,drafting,grid,raceStep,rivals,standings} from './gravity-race.js'
 import {gravityHud,lapText} from './gravity-hud.js'
 import {gravityKart} from './gravity-kart.js'
 import {gravitySound} from './gravity-sound.js'
@@ -65,7 +65,7 @@ export function gravityRide(scene){
  scene.add(lights,sparks.mesh);lights.visible=sparks.mesh.visible=false
  // idle → ready → lights → racing → return, then again or leave.
  let state='idle',first=false,course=2,karts=grid(course),rigs=[],sample,timer=0,delay=0,reaction=null,saved=load(),result=null
- let steer=0,slip=0,shake=0,side=0,fov=64,time=0,place=4,said=0,trail=0
+ let steer=0,slip=0,shake=0,side=0,fov=64,time=0,place=karts.length,said=0,trail=0
  const spec=()=>classes[course],expert=()=>spec().kart==='GR-X',me=()=>karts[0],locked=()=>expert()&&licence(saved)!=='마스터'
  function rig(i){
   const id=spec().kart+i
@@ -82,7 +82,7 @@ export function gravityRide(scene){
   return {...p,distance:s.distance,speed:s.speed,road:Math.atan2(q.z-p.z,q.x-p.x),yaw:Math.atan2(q.z-p.z,q.x-p.x)+lean,pose}
  }
  function select(i){
-  course=i;karts=grid(course);state='ready';result=reaction=null;steer=slip=shake=trail=0;place=4;side=karts[0].offset
+  course=i;karts=grid(course);state='ready';result=reaction=null;steer=slip=shake=trail=0;place=karts.length;side=karts[0].offset
   for(const g of built.values())g.visible=false
   rigs=karts.map((s,i)=>rig(i));rigs[0].add(...flames);for(const f of flames)f.visible=false
   sample=locate(me())
@@ -94,8 +94,8 @@ export function gravityRide(scene){
   karts.forEach((s,i)=>{
    const g=rigs[i],turn=i?max(-1,min(1,(s.offset-(g.was??s.offset))/max(dt,.001)*-.35)):steer
    g.lean=i?(g.lean??0)+((dt?turn*.16:0)-(g.lean??0))*min(1,dt*6):slip
-   const p=i?locate(s,g.lean):sample,u=g.kart
-   g.position.set(p.x,p.y,p.z);g.rotation.set(0,PI/2-p.yaw,-Math.atan(p.bank)+g.lean*.12,'YXZ');g.visible=true;g.was=s.offset
+   const p=i?locate(s,g.lean):sample,u=g.kart,tilt=attitude(course,s.distance,s.offset)
+   g.position.set(p.x,tilt.y+.01,p.z);g.rotation.set(tilt.pitch,PI/2-p.yaw,tilt.roll,'YXZ');g.visible=true;g.was=s.offset
    u.wheel.rotation.z+=((turn||bend(course,s.distance)*6)*.8-u.wheel.rotation.z)*min(1,dt*9)
    for(const f of u.front)f.rotation.y+=(-turn*.38-f.rotation.y)*min(1,dt*9)
    for(const w of u.spin)w.rotation.x+=s.speed*dt/u.radius

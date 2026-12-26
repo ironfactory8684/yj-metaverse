@@ -80,7 +80,7 @@ export function advance(state,dt,{steer=0,brake=false,boost=false,drift=false,dr
  for(let left=Math.min(dt,1);left>1e-9&&s.distance<raceLength;){
   const h=Math.min(left,1/60);left-=h;s.elapsed+=h
   const k=bend(s.course,s.distance),v=s.speed,sliding=drift&&Math.abs(steer)>.3&&v>5&&!s.kerb
-  let a=9.81*(height/length-.011)-.0034*v*v-(brake?5:0)+pace+Math.max(0,1.5-v*.17)
+  let a=9.81*(height/length-.011)-.0034*v*v-(brake?5:0)+pace+Math.max(0,5-v*.5)
   if(s.startup&&s.elapsed<2)a+=1.5
   if(draft){a+=1;gain(.12*h)}
   if(s.turbo){a+=7;s.turbo=Math.max(0,s.turbo-h)}
@@ -105,7 +105,7 @@ export function advance(state,dt,{steer=0,brake=false,boost=false,drift=false,dr
  return s
 }
 // Master licence: a clean 2코스 lap at 40 km/h. The time is tuned for this shorter track.
-export const masterTime=54
+export const masterTime=50
 export function licence({runs=0,metres=0,best=[],topSpeed=0}={}){
  if(best[1]<=masterTime&&topSpeed>=39.5)return '마스터'
  return metres>=5000?'베테랑':runs?'비기너':'테스터'
