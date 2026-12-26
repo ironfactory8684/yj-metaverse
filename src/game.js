@@ -38,6 +38,8 @@ import {jinPoints} from './landmarks/jin-layout.js'
 import {libraryHall} from './landmarks/library.js'
 import {healthHall} from './landmarks/health-hall.js'
 import {officeHall} from './landmarks/office-hall.js'
+import {bmwHall,exhibits,hallFree} from './landmarks/bmw-hall.js'
+import {trackDay as trackDrive} from './player/track-day.js'
 import {officeAnnexHall} from './landmarks/office-annex-hall.js'
 import {dongTwoHall} from './landmarks/dong-two-hall.js'
 import {dongOneHall} from './landmarks/dong-one-hall.js'
@@ -206,7 +208,7 @@ function lotCar(color){
 }
 const sanctuary=church(scene,lotCar)
 const city=district(scene,lotCar,data)
-import {bmwLabel,bmwSite,trackName,world as bmwWorld} from './landmarks/bmw-layout.js'
+import {angle as bmwAngle,bmwLabel,bmwSite,trackName,world as bmwWorld} from './landmarks/bmw-layout.js'
 import {bmwViews,drivingCenter} from './landmarks/bmw.js'
 bmwSite(data)
 const bmw=drivingCenter(scene,lotCar,data)
@@ -219,6 +221,7 @@ const platforms=bridges(scene,net.edges,lotCar)
 seaBridges(scene,net)
 initTerrain(data,net)
 const projectRoad=withParkParking(roadSurface(net.edges),net)
+const projectTrack=roadSurface(net.edges.filter(e=>e.name===trackName))
 const terrain=scenery(scene,data,net),signs=roadSigns(scene)
 
 import {buildSouth} from './regions/south-scene.js'
@@ -308,6 +311,7 @@ let platformWalk=null,taxiOverview=null
 function canDrive(){
  return mode==='car'&&!indoor&&!busTrip&&!panorama&&!accessMotion&&!paused&&$('atlas').hidden
 }
+const trackDay=trackDrive(player)
 const zipline=zipRide(scene),gravity=gravityRide(scene)
 let zip=zipline
 const pad=controls(()=>busTrip?!salon.state.seat:onFoot(),()=>canDrive()||gravity.racing)
@@ -327,6 +331,7 @@ function setFoot({x,z},yaw){
 let pierStage='',pierIndex=0
 function jump(p,carMode=false){
  pierStage=''
+ if(!p.trackDay)trackDay.stop()
  zip.reset()
  pad.reset()
  portrait=false
@@ -483,6 +488,7 @@ function blockedByCar(x,z,y){
  return false
 }
 function switchMode(){
+ if(trackDay.active)return endTestDrive()
  if(passenger)return leaveCar()
  if(mode==='car'&&Math.abs(speed)>.35&&live.riders(live.myId()).length)return announce('동승자가 있습니다 · 정차 후 내리세요')
  if(waiting||accessMotion||paused||panorama||mode==='ride'||!$('atlas').hidden)return
@@ -797,7 +803,59 @@ function enterPublicHall(site,n=1){
  if(Number.isInteger(n)&&n>=(site.minFloor??0)&&n<=site.levels)enterGallery(site,publicHalls.get(site),n)
 }
 function inGallery(){
- return publicSites.includes(indoor?.site)||indoor?.site===library||indoor?.site===museum||indoor?.site===historySite
+ return indoor?.site===showroom||publicSites.includes(indoor?.site)||indoor?.site===library||indoor?.site===museum||indoor?.site===historySite
+}
+// BMW Driving Center: showroom visit, then a lap in the car on display.
+const showroom={key:'bmw',label:bmwLabel,levels:1}
+const testButton=document.createElement('button')
+testButton.id='testDrive';testButton.hidden=true;testButton.onclick=()=>testDrive()
+testButton.style.cssText='background:#1c69d4;border-color:#a8cdf8;font-weight:700'
+$('actions').append(testButton)
+function bmwDoor(p=player.position){
+ const dx=p.x-bmwWorld(0,0)[0],dz=p.z-bmwWorld(0,0)[1]
+ return {u:dx*cos(bmwAngle)-dz*sin(bmwAngle)-28.35,v:dx*sin(bmwAngle)+dz*cos(bmwAngle)}
+}
+function nearShowroom(){
+ if(mode!=='walk'||indoor||accessMotion||panorama)return false
+ const {u,v}=bmwDoor()
+ return Math.abs(u)<7&&v>-15&&v<1
+}
+function enterShowroom(key){
+ enterGallery(showroom,()=>bmwHall(renderer),1)
+ const e=exhibits.find(e=>e.key===key)
+ // Come back beside the car that was just driven, facing it.
+ if(e){
+  const spot=Array.from({length:16},(_,i)=>{const a=-e.yaw-PI/2+i*PI/8;return {x:e.x+3.9*cos(a),z:e.z+3.9*sin(a),a}}).find(s=>hallFree(s.x,s.z))
+  if(spot){indoor.x=spot.x;indoor.z=spot.z;heading=spot.a+PI;pitch=-.08}
+ }
+}
+function testDrive(key=indoor?.site===showroom&&indoor.hall.nearest(1,indoor.x,indoor.z)?.key){
+ if(!key||paused||accessMotion)return
+ if(live?.riders(live.myId()).length)return
+ trackDay.start(key)
+ gridStart()
+ announce('')
+}
+function gridStart(){
+ const [x,z]=trackDay.grid(),[u,v]=trackDay.ahead()
+ onTrack(x,z,Math.atan2(v-z,u-x))
+ trackDay.line()
+}
+function onTrack(x,z,yaw){
+ const p=net.nearest(x,z,e=>e.name===trackName)
+ jump({...p,trackDay:true},true)
+ yaw??=driver.e.angle
+ heading=yaw
+ driver.pose={x,z,yaw,level:0,wheel:0,assist:.16}
+ player.position.set(x,0,z);alignVehicle(player,yaw,driver.e)
+}
+function endTestDrive(){
+ const {key}=trackDay.model
+ const [x,z]=bmwWorld(28.35,-8)
+ trackDay.stop();pad.reset()
+ driver.path=[];driver.target=null
+ setFoot({x,z},-PI/2-bmwAngle)
+ enterShowroom(key)
 }
 function enterHistory(floor=1){enterGallery(historySite,historyHall,floor)}
 function enterLibrary(floor=1){enterGallery(library,libraryHall,floor)}
@@ -886,6 +944,18 @@ function museumHud(){
   liftButton.hidden=n===h.site.levels
   downButton.hidden=n===(h.site.minFloor??0)
   if(n===1&&!downButton.hidden)downButton.textContent='↓ B1 G'
+ }
+ if(h.site===showroom){
+  $('place').textContent=bmwLabel
+  $('lap').textContent='SHOWROOM'
+  $('goal').textContent=near?near.title+' · '+near.stat:'전시장 · 마음에 드는 차 앞으로 걸어가세요'
+  $('help').textContent='W/S 걷기　 A/D 회전　 드래그 시선　 Q 차량 정보　 C 시승하기　 출구에서 E'
+  $('msg').textContent=paused?'일시정지 · P':''
+  liftButton.hidden=downButton.hidden=true
+  readButton.textContent=h.reading?'닫기 Q':'차량 정보 Q'
+  if(h.reading)$('exNumber').textContent='BMW   /   0'+(h.reading.i+1)+'    ·    '+h.reading.stat
+  testButton.hidden=!near||paused
+  testButton.textContent=near?near.model.name+' 시승하기 C':''
  }
  if(readingRoom){
   $('help').textContent='W/S 걷기　 A/D 회전　 Q 책 읽기　 F/G 층 이동　 출구에서 E'
@@ -1160,6 +1230,11 @@ function leaveHall(){
   indoor.outdoor.heading=PI/2-r;indoor.outdoor.pitch=0
   setFoot({x:x+d*sin(r),z:z+d*cos(r)},indoor.outdoor.heading)
  }
+ if(indoor.site===showroom){
+  const [x,z]=bmwWorld(28.35,-8)
+  indoor.outdoor.mode='walk';indoor.outdoor.heading=-PI/2-bmwAngle;indoor.outdoor.pitch=0
+  setFoot({x,z},indoor.outdoor.heading)
+ }
  if(indoor.site===library){
   indoor.outdoor.heading=PI/2-library.r;indoor.outdoor.pitch=0
   setFoot({x:library.x+26*sin(library.r),z:library.z+26*cos(library.r)},indoor.outdoor.heading)
@@ -1195,6 +1270,7 @@ function toggleHall(){
  if(sitting)return
  const publicDoor=publicEntry()
  if(publicDoor)return enterPublicHall(publicDoor)
+ if(nearShowroom())return enterShowroom()
  if(nearLibrary())return enterLibrary()
  if(nearHistory())return enterHistory()
  if(nearMuseum())return enterMuseum()
@@ -1429,6 +1505,8 @@ function hallHud(){
 
 }
 if(railStart>=0)enterRail(railStart,true)
+if(start===bmwLabel&&query.has('inside'))enterShowroom()
+if(start===bmwLabel&&exhibits.some(e=>e.key===query.get('test')))testDrive(query.get('test'))
 for(const site of publicSites){
  if(start===site.label&&query.has('inside'))enterPublicHall(site,Number(query.get('floor')||1))
 }
@@ -1813,6 +1891,7 @@ function carHud(){
 function updateCockpit(dt){
  dashboard??=cockpit()
  const seats=[0,...live.riders(passenger?.driver??live.myId()).map(p=>p.carSeat.seat)]
+ dashboard.sport=trackDay.active?{...trackDay.dash(speed)}:undefined
  dashboard.view(cam,player.position,player.quaternion,passenger?.seat??0,seats,speed,driver.pose?.wheel??0,passenger?'영종도':driver.e.name,carYaw,carPitch,dt)
 }
 function key(k,b){
@@ -1883,9 +1962,14 @@ function key(k,b){
   else if(indoor?.hall.doors&&!indoor.hall.show&&k==='g')terminalLift()
   else if(inGallery()&&k==='g')climb(-1)
   else if(indoor?.hall.rooms&&k==='g')nextRoom()
-  else if(k==='e'&&(indoor||nearbyShow()||nearbyTerminal()||nearMuseum()||nearHistory()||nearLibrary()||publicEntry()))toggleHall()
+  else if(k==='e'&&(indoor||nearbyShow()||nearbyTerminal()||nearMuseum()||nearHistory()||nearLibrary()||nearShowroom()||publicEntry()))toggleHall()
   else if(indoor&&k==='escape')toggleHall()
   else if(indoor&&k==='f')liftButton.click()
+  else if(k==='c'&&indoor?.site===showroom)testDrive()
+  else if(k==='r'&&trackDay.active){
+   const p=net.nearest(player.position.x,player.position.z,e=>e.name===trackName),q=point(p)
+   onTrack(q.x,q.z);trackDay.recover()
+  }
   else if(indoor&&['c','r','v'].includes(k))return
   else if(k==='v'&&mode!=='ride')cycle()
   else if(k==='e'&&(waiting||mode==='ride'||station()||passingBike()))interact()
@@ -2048,7 +2132,7 @@ function steerPlayer(dt){
  }
  const pose=driver.pose
  if(pose){
-  speed=drive(pose,projectRoad,speed,input,dt)
+  speed=drive(pose,trackDay.active?projectTrack:projectRoad,speed,input,dt)
   if(pose.road){
    const {e,s}=pose.road
    const reverse=!e.one&&cos(e.angle-pose.yaw)<0
@@ -2210,6 +2294,10 @@ function explore(dt,gas){
   if(step&&approachingDoor(p,before)){
    enterHistory();return
   }
+  if(step&&nearShowroom()){
+   const {u,v}=bmwDoor(),was=bmwDoor(before)
+   if(Math.abs(u)<4&&v>-3.4&&v>was.v){enterShowroom();return}
+  }
   if(step&&nearLibrary()){
    const {u,v}=libraryDoor()
    if(Math.abs(u)<2.6&&v<21.4&&v>19){enterLibrary();return}
@@ -2281,10 +2369,14 @@ function tick(dt){
   }
  }else{
  const braking=keys[' ']||pad.braking
+ if(trackDay.active)speed=trackDay.speed(speed,gas,braking,dt)
+ else{
  if(!braking)speed+=gas*(gas*speed<0?24:11)*dt
  speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-(braking?30:gas?.4:3.6)*dt)
  speed=T.MathUtils.clamp(speed,-10,49)
+ }
  driveSafely(dt)
+ if(trackDay.active)trackDay.update(dt,speed,driver.pose,gas,player.position.x,player.position.z,announce)
  }
  if(accessMotion)return
  const {x,z}=player.position
@@ -2428,6 +2520,7 @@ function tick(dt){
   cam.position.lerp(cameraReturn.position,t);cam.quaternion.slerp(cameraReturn.rotation,t)
   if(!t)cameraReturn=null
  }
+ if(trackDay.active&&!view&&!inCarView())trackDay.camera(cam,player.position,heading,speed)
  if(inCarView())updateCockpit(dt)
  sky.position.copy(cam.position)
  sea.material.uniforms.time.value=clock
@@ -2522,9 +2615,10 @@ function hud(){
 
  jinWalk.hidden=!!indoor||!panorama||streetViews!==jinViews||(panorama>=21&&panorama<30||panorama>=40)
  downButton.hidden=readButton.hidden=true
- const historyDoor=nearHistory(),libraryEntry=nearLibrary(),publicDoor=publicEntry()
+ testButton.hidden=true
+ const historyDoor=nearHistory(),showroomDoor=nearShowroom(),libraryEntry=nearLibrary(),publicDoor=publicEntry()
  if(historyDoor)jinWalk.hidden=true
- insideButton.hidden=sitting||!indoor&&!nearbyShow()&&!nearbyTerminal()&&!nearMuseum()&&!historyDoor&&!libraryEntry&&!publicDoor
+ insideButton.hidden=sitting||!indoor&&!nearbyShow()&&!nearbyTerminal()&&!nearMuseum()&&!historyDoor&&!showroomDoor&&!libraryEntry&&!publicDoor
  liftButton.hidden=!indoor
  document.body.classList.toggle('indoors',!!indoor)
  $('openMap').textContent=!indoor?'전체 지도　M':document.body.classList.contains('map-large')?'지도 닫기 M':'실내 지도 M'
@@ -2538,7 +2632,7 @@ function hud(){
  }
  if($('map').width===600)$('map').width=$('map').height=300
  document.body.classList.remove('map-large')
- insideButton.textContent=nearbyShow()?nearbyShow().key==='paradise'?'실내 입장 E':'공연·전시 입장 E':publicDoor?(publicDoor===dongTwo||publicDoor===dongOne||publicDoor===yeongjongDong||publicDoor===yongyuCenter?'센터 입장 E':publicDoor===yongyu?'용유별관 입장 E':publicDoor===officeAnnex?'구청 별관 입장 E':publicDoor===office?'구청 입장 E':publicDoor===health?'본관 입장 E':'별관 입장 E'):libraryEntry?'도서관 입장 E':historyDoor?'영종역사관 입장 E':nearMuseum()?'기념관 입장 E':'터미널 입장 E'
+ insideButton.textContent=showroomDoor?'BMW 전시장 입장 E':nearbyShow()?nearbyShow().key==='paradise'?'실내 입장 E':'공연·전시 입장 E':publicDoor?(publicDoor===dongTwo||publicDoor===dongOne||publicDoor===yeongjongDong||publicDoor===yongyuCenter?'센터 입장 E':publicDoor===yongyu?'용유별관 입장 E':publicDoor===officeAnnex?'구청 별관 입장 E':publicDoor===office?'구청 입장 E':publicDoor===health?'본관 입장 E':'별관 입장 E'):libraryEntry?'도서관 입장 E':historyDoor?'영종역사관 입장 E':nearMuseum()?'기념관 입장 E':'터미널 입장 E'
  const pos=driver.pose??point(driver)
  const nearby=places.reduce((a,b)=>distance(pos,point(a))<distance(pos,point(b))?a:b)
  $('place').textContent=panorama&&streetViews===unseoViews?'운서역':panorama&&streetViews===cityViews?['','자연대로','자연대로','자연대로','하늘중앙로195번길','하늘별빛로65번길','하늘중앙로'][panorama]:driver.e.name||nearby.label
@@ -2700,6 +2794,7 @@ function frame(now){
  const concert=indoor?.watching!=='tour'&&indoor?.watching!=='tower'&&event?.show&&(indoor.watching||Math.hypot(indoor.x-event.x,indoor.z-event.z)<14)
  music(concert?indoor.site.key:indoor?.hall.show?indoor.site.key:stage?'jin':null,clock,paused||!$('atlas').hidden)
  const dt=T.MathUtils.clamp((now-last)/1000,0,.1);last=now
+ if(!$('atlas').hidden)trackDay.hud(true,true)
  if($('atlas').hidden){
   if(excursion.active){
    clock+=dt
@@ -2757,11 +2852,13 @@ function frame(now){
   if(restaurant)$('eatHere').textContent=restaurant.title+(restaurant===hotelSpot?' 체크인 · E':isCafe(restaurant)?' 입장 · E':' 먹기 · E')
   hud()
   zipHud()
+  trackDay.hud(paused,!!panorama)
   live.draw(busTrip?salon.scene:indoor?.hall.scene??scene,dt)
   if(!indoor)climate.render(cam,clock)
   if(inCarView()&&dashboard)dashboard.rearView(renderer,scene,now)
   if(!indoor)reflectPort(cam,now)
   renderer.render(indoor?.hall.scene??scene,cam)
+  if(trackDay.active&&!panorama)trackDay.post(renderer,cam,speed)
   const overlay=busTrip?salon:inCarView()?dashboard:null
   if(overlay){
    renderer.autoClear=false

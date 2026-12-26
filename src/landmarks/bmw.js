@@ -151,6 +151,8 @@ export function drivingCenter(scene,car,data){
    const open=p.map((_,i)=>clear(side(i,s*half),half-.1))
    ribbon(p,s*(half-.3),s*(half-.12),.035,paint,0xeceae2,i=>open[i])
    ribbon(p,s*half,s*(half+1.1),.045,paint,i=>i%2?red:0xf2f0ea,i=>open[i]&&s*bend[i]>.006)
+   // Delineator posts pass close by, which is what makes speed readable from the car.
+   if(k===0)for(let i=0;i<n;i+=5)if(open[i]){const q=side(i,s*(half+1.9));if(clear(q,half+1.2)&&!inside(q,dynamic)&&!inside(q,multiple)){put(q[0],.36,q[1],.13,.72,.13,i%2?red:0xf4f4f0,0,0,false);put(q[0],.05,q[1],.4,.1,.4,0x26292c,0,0,false)}}
    // Guard rails follow the run-off, omitted where another course is close.
    for(let i=0;i<n;i+=2){
     const a=side(i,s*13),b=side(Math.min(n,i+2),s*13)

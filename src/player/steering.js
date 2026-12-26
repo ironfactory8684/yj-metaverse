@@ -80,7 +80,7 @@ export function drive(pose,project,speed,input,dt){
   let error=road.parking?0:wrap(road.e.angle-pose.yaw)
   if(Math.abs(error)>Math.PI/2)error=wrap(error+Math.PI)
   if(!input&&Math.abs(error)<.72){
-   pose.yaw+=error*(1-Math.exp(-h*Math.min(4.6,Math.abs(speed)*.34)))
+   pose.yaw+=error*(1-Math.exp(-h*Math.min(4.6,Math.abs(speed)*.34)*(pose.assist??1)))
   }
   if(road.edge>.0001){
    // Let the wheels keep turning into a side street while the tyres
