@@ -855,7 +855,7 @@ function inspectExhibit(){
   $('exBody').textContent=p.body
  }
 }
-downButton.onclick=()=>indoor?.hall.doors?terminalLift():indoor?.hall.updateRail?railKey('g'):climb(-1)
+downButton.onclick=()=>indoor?.hall.rooms?nextRoom():indoor?.hall.doors?terminalLift():indoor?.hall.updateRail?railKey('g'):climb(-1)
 readButton.onclick=$('exClose').onclick=inspectExhibit
 function museumHud(){
  const h=indoor,n=h.floor,near=h.hall.nearest(n,h.x,h.z)
@@ -899,10 +899,15 @@ import {showHall,updateOutdoorShow,showMusic} from './landmarks/shows.js'
 function nearbyShow(){
  return sites.slice(2).find(s=>Math.hypot(player.position.x-s.x,player.position.z-s.z)<320)
 }
-function enterShow(site){
+function enterRoom(room){
+ indoor.x=room.x;indoor.z=room.z;heading=room.yaw;pitch=room.pitch??.12;speed=0
+}
+function enterShow(site,room){
  enterGallery(site,()=>showHall(site),1)
  document.body.classList.remove('in-museum')
- pitch=.28;cam.fov=75;cam.updateProjectionMatrix()
+ pitch=.28
+ if(indoor.hall.rooms)enterRoom(indoor.hall.entry(room,player.position))
+ cam.fov=75;cam.updateProjectionMatrix()
 }
 function nearbyTerminal(){
  return sites.slice(0,2).find(s=>Math.hypot(player.position.x-s.x,player.position.z-s.z)<320)
@@ -1169,6 +1174,11 @@ function leaveHall(){
   indoor.outdoor.heading=PI/2-museum.r;indoor.outdoor.pitch=0
   setFoot(out,indoor.outdoor.heading)
  }
+ if(indoor.hall.rooms&&indoor.outdoor.mode==='walk'){
+  const door=indoor.hall.exitFrom(indoor.x,indoor.z)
+  indoor.outdoor.heading=door.yaw;indoor.outdoor.pitch=0
+  setFoot(door,door.yaw)
+ }
  document.body.classList.remove('in-museum')
  $('exhibit').hidden=true
  ;({mode,heading,pitch}=indoor.outdoor)
@@ -1212,6 +1222,10 @@ function rideLift(floor){
  }
 }
 liftButton.onclick=()=>{if(indoor?.hall.show){indoor.immersive=!indoor.immersive;return}if(indoor?.hall.updateRail)return railKey('f');if(inGallery())return climb(1);if(indoor&&!indoor.stair&&!seatOrigin)rideLift(atBasementLift(indoor)?0:indoor.floor===0?1:indoor.floor===2?3:4-indoor.floor)}
+function nextRoom(){
+ if(paused||seatOrigin)return
+ pad.reset();enterRoom(indoor.hall.next())
+}
 function terminalLift(){
  if(!indoor.stair&&!seatOrigin)rideLift(indoor.floor===2?1:2)
 }
@@ -1380,16 +1394,17 @@ function hallHud(){
  if(hall.updateRail)return railHud(indoor)
  if(inGallery())return museumHud()
  if(hall.show){
-  $('place').textContent=site.label+' · '+hall.title
-  $('lap').textContent='MEDIA ART'
-  $('goal').textContent=site.key==='inspire'?'중앙 샹들리에 · 안쪽 공연 무대':'빛과 움직임 · 키네틱 전시'
-  $('help').textContent='W/S 걷기　 A/D 회전　 드래그 둘러보기　 F 시점 전환　 E 나가기'
+  $('place').textContent=(hall.rooms?'':site.label+' · ')+hall.title
+  $('lap').textContent=hall.rooms?'INDOOR':'MEDIA ART'
+  $('goal').textContent=hall.hint??'중앙 샹들리에 · 안쪽 공연 무대'
+  $('help').textContent='W/S 걷기　 A/D 회전　 드래그 둘러보기　 F 시점 전환　 '+(hall.rooms?'G 다음 공간　 ':'')+'E 나가기'
   $('speed').textContent=Math.round(speed*3.6)
   $('time').textContent='전시실'
   $('msg').textContent=paused?'일시정지 · P':''
   $('w').textContent='걷기';$('s').textContent='뒤로'
   insideButton.textContent='밖으로 E'
   liftButton.textContent=indoor.immersive?'3인칭 F':'1인칭 관람 F'
+  if(hall.rooms){downButton.hidden=false;downButton.textContent=hall.next().label+' G'}
   return
  }
  $('place').textContent='제'+site.key[1]+'여객터미널 · '+(floor===3?'3F 출발':floor===2?'2F 편의시설':floor===0?'B1 교통센터':'1F 도착')
@@ -1420,7 +1435,7 @@ for(const site of publicSites){
 if(start===library.label&&query.has('inside'))enterLibrary(query.get('floor')==='2'?2:1)
 if(query.has('memorial')&&query.has('inside'))enterMuseum()
 if(query.get('jin')==='museum'&&query.has('inside'))enterHistory([2,3].includes(+query.get('floor'))?+query.get('floor'):1)
-if(requestedSite&&sites.indexOf(requestedSite)>=2&&query.has('inside'))enterShow(requestedSite)
+if(requestedSite&&sites.indexOf(requestedSite)>=2&&query.has('inside'))enterShow(requestedSite,query.get('inside'))
 if(requestedSite?.key.startsWith('t')&&query.has('inside'))enterHall(requestedSite,query.get('floor')==='b1'?0:query.get('floor')==='2'?2:query.has('arrival')?1:3)
 
 if(indoor?.site.key==='t1'&&indoor.floor&&query.has('art')){
@@ -1867,6 +1882,7 @@ function key(k,b){
   else if(inGallery()&&k==='q')inspectExhibit()
   else if(indoor?.hall.doors&&!indoor.hall.show&&k==='g')terminalLift()
   else if(inGallery()&&k==='g')climb(-1)
+  else if(indoor?.hall.rooms&&k==='g')nextRoom()
   else if(k==='e'&&(indoor||nearbyShow()||nearbyTerminal()||nearMuseum()||nearHistory()||nearLibrary()||publicEntry()))toggleHall()
   else if(indoor&&k==='escape')toggleHall()
   else if(indoor&&k==='f')liftButton.click()
@@ -2522,7 +2538,7 @@ function hud(){
  }
  if($('map').width===600)$('map').width=$('map').height=300
  document.body.classList.remove('map-large')
- insideButton.textContent=nearbyShow()?'공연·전시 입장 E':publicDoor?(publicDoor===dongTwo||publicDoor===dongOne||publicDoor===yeongjongDong||publicDoor===yongyuCenter?'센터 입장 E':publicDoor===yongyu?'용유별관 입장 E':publicDoor===officeAnnex?'구청 별관 입장 E':publicDoor===office?'구청 입장 E':publicDoor===health?'본관 입장 E':'별관 입장 E'):libraryEntry?'도서관 입장 E':historyDoor?'영종역사관 입장 E':nearMuseum()?'기념관 입장 E':'터미널 입장 E'
+ insideButton.textContent=nearbyShow()?nearbyShow().key==='paradise'?'실내 입장 E':'공연·전시 입장 E':publicDoor?(publicDoor===dongTwo||publicDoor===dongOne||publicDoor===yeongjongDong||publicDoor===yongyuCenter?'센터 입장 E':publicDoor===yongyu?'용유별관 입장 E':publicDoor===officeAnnex?'구청 별관 입장 E':publicDoor===office?'구청 입장 E':publicDoor===health?'본관 입장 E':'별관 입장 E'):libraryEntry?'도서관 입장 E':historyDoor?'영종역사관 입장 E':nearMuseum()?'기념관 입장 E':'터미널 입장 E'
  const pos=driver.pose??point(driver)
  const nearby=places.reduce((a,b)=>distance(pos,point(a))<distance(pos,point(b))?a:b)
  $('place').textContent=panorama&&streetViews===unseoViews?'운서역':panorama&&streetViews===cityViews?['','자연대로','자연대로','자연대로','하늘중앙로195번길','하늘별빛로65번길','하늘중앙로'][panorama]:driver.e.name||nearby.label
