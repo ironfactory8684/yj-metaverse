@@ -1,4 +1,5 @@
 import {bmwLabel} from '../landmarks/bmw-layout.js'
+import {park981Label,parkingAt,world} from '../landmarks/park981-layout.js'
 import {mountainSites} from '../regions/baegun-layout.js'
 import {southern} from '../regions/south.js'
 import {waterfront} from '../regions/coast-sites.js'
@@ -27,11 +28,13 @@ export const destinations=[
  ['구읍뱃터',126.58032,37.49192,-16],
  ['영종중앙교회',126.55707,37.48756,24],
  [bmwLabel,126.48445,37.46302,22],
+ [park981Label,126.46173,37.43742,8],
  ...[...waterfront,...mountainSites].map(p=>[p.label,126.5+p.x/88430,37.49-p.z/110990,p.offset])
 ]
 export function locations(net){
  return destinations.map(([label,lon,lat,offset])=>{
   if(label===bmwLabel)return {...net.nearest(-1375,2990,e=>e.type==='service'),label,offset}
+  if(label===park981Label)return {...net.nearest(...world(...parkingAt),e=>e.type==='service'),label,offset}
   if(label.includes('도착 1F'))return {...net.nearest(...project(lon,lat),e=>!e.bridge&&!e.name.includes('고가도로')),label,offset,arrival:true}
   if(label==='공항화물청사역')return {...net.nearest(-1974,3468,e=>!e.bridge&&!e.type.startsWith('motorway')),label,offset}
   if(label==='영종역')return {...net.nearest(2126,-2482,e=>!e.bridge&&!e.type.startsWith('motorway')),label,offset}

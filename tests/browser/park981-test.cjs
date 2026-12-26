@@ -1,0 +1,43 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const base=process.env.BASE||'http://127.0.0.1:8092'
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+ try{
+  const p=await browser.newPage({viewport:{width:1100,height:680}})
+  const errors=[]
+  p.on('pageerror',e=>{console.error(e);errors.push(e)})
+  await p.goto(base+'/?981')
+  await p.waitForSelector('#splash',{state:'hidden',timeout:45000})
+  const shot=name=>p.screenshot({path:'/tmp/park981-'+name+'.jpg'})
+  await p.waitForSelector('#zipBoard:visible')
+  await shot('arrival')
+  for(let i=0;i<4;i++){await p.keyboard.press('v');await p.waitForTimeout(400);await shot('view'+i)}
+  await p.keyboard.press('Escape');await p.waitForSelector('body:not(.viewing)')
+  await p.keyboard.press('e');await p.waitForSelector('body.zipping')
+  await shot('start')
+  const lap=()=>p.locator('#lap').textContent()
+  assert.match(await lap(),/3코스 GR-D 초급 · 테스터/)
+  await p.keyboard.press('4');await p.waitForTimeout(200)
+  await p.keyboard.press('e');await p.waitForTimeout(200)
+  assert.match(await p.locator('#zipBoard').textContent(),/마스터 필요/)
+  await shot('grx')
+  await p.click('#zipCourse');await p.waitForTimeout(200)
+  assert.match(await lap(),/1코스 GR-E 중급/)
+  await p.keyboard.press('e')
+  await p.waitForFunction(()=>document.body.classList.contains('driving'),null,{timeout:15000})
+  const left=async()=>parseInt((await p.locator('#goal').textContent()).match(/(\d+) m/)[1])
+  const before=await left()
+  await p.keyboard.down('a');await p.waitForTimeout(3500);await p.keyboard.up('a')
+  await shot('race')
+  const stick=await p.locator('#stick').boundingBox(),mx=stick.x+stick.width/2,my=stick.y+stick.height/2
+  await p.mouse.move(mx,my);await p.mouse.down();await p.mouse.move(mx+stick.width*.4,my)
+  assert.equal(await p.locator('#stick').getAttribute('data-gear'),'조향')
+  await p.mouse.up()
+  await p.keyboard.press('v');await p.waitForTimeout(900);await shot('first')
+  assert.ok(await left()<before)
+  await p.keyboard.press('Escape');await p.waitForSelector('body:not(.zipping)')
+  await p.waitForSelector('#zipBoard:visible')
+  assert.equal(errors.length,0)
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
