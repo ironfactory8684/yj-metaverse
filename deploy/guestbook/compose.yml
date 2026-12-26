@@ -13,6 +13,7 @@ services:
     volumes:
       - ../../server/guestbook-host.mjs:/app/guestbook-host.mjs:ro
       - ../../server/guestbook.mjs:/app/guestbook.mjs:ro
+      - ../../server/race981.mjs:/app/race981.mjs:ro
       - posts:/home/node
     read_only: true
     cap_drop: [ALL]
