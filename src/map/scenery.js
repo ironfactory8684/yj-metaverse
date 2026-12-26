@@ -263,7 +263,7 @@ export function scenery(scene,data,net){
   return mat
  }
  const landMaterial=elevatedSurface(-.32),walkMaterial=elevatedSurface(-.055)
- for(const block of data.buildings)if(block[2]!=='port-shops'&&block[2]!=='port-entry'&&block[2]!=='park-block'&&block[2]!=='yongyu'&&block[2]!=='bmw'&&!publicFootprints.has(block[1][0].join(',')))cell(...block[1][0]).blocks.push(block)
+ for(const block of data.buildings)if(block[2]!=='port-shops'&&block[2]!=='port-entry'&&block[2]!=='park-block'&&block[2]!=='yongyu'&&block[2]!=='bmw'&&block[2]!=='paradise'&&!publicFootprints.has(block[1][0].join(',')))cell(...block[1][0]).blocks.push(block)
  const nature=vegetation(data,net,cell,size)
  const leaf=new T.MeshLambertMaterial()
  const pole=new T.CylinderGeometry(.075,.14,8,7),arm=new T.BoxGeometry(.23,.17,2.8)
