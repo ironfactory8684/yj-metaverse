@@ -157,8 +157,9 @@ body.in-museum #poses [data-pose="sit"]{display:block}
 #hud.culture-view #mediaTower,#hud.culture-view #culture,#hud.culture-view #showMusic{top:auto!important;bottom:3%}
 #hud.culture-view #showMusic{right:auto!important;left:3%}
 #actions #zipBoard{background:#ffda91;color:#16283d;font-weight:800}
-.zipping #actions button:not(#zipBoard):not(#zipView):not(#zipExit),.zipping #touch,.zipping #mobileWalk,.zipping footer,.zipping section{display:none}
-.zipping #actions{bottom:10%;max-width:96%;justify-content:center;flex-wrap:wrap}
+.zipping #actions button:not(#zipBoard):not(#zipView):not(#zipExit):not(#zipCourse),.zipping #touch,.zipping:not(.driving) #mobileWalk,.zipping #recover,.zipping footer,.zipping section{display:none}
+.zipping.driving #stick:before,.zipping.driving #stick:after{display:none}
+.zipping #actions{bottom:14%;max-width:96%;justify-content:center;flex-wrap:wrap}
 #journalOpen{position:absolute;right:0;top:calc(100% + 14px);white-space:nowrap;background:#102738f5;padding:9px 15px;border-radius:22px;font-size:13px;color:#ffdd96}
 #journal{width:min(420px,86vw);max-height:80dvh;padding:0;border:1px solid #ffffff42;border-radius:20px;background:#122b40;color:white;text-shadow:none;user-select:text;touch-action:auto;overscroll-behavior:contain}
 #journal::backdrop{background:#06172499}

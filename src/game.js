@@ -12,6 +12,9 @@ import {sunTour} from './environment/sun-tour.js'
 import {daylightSky,sunOffset} from './environment/daylight.js'
 import {zipRide} from './player/zipline.js'
 import {zipAccess,span as zipLength} from './regions/zipline.js'
+import {gravityRide} from './player/gravity.js'
+import {park981} from './landmarks/park981.js'
+import {access981,park981Label,park981Site,park981Views,spawn as park981Spawn} from './landmarks/park981-layout.js'
 import {mountainCameraY} from './regions/baegun-camera.js'
 import {wallHeight} from './regions/seawall.js'
 import {buildBaegun,mountainViews,hermitageViews} from './regions/baegun.js'
@@ -203,8 +206,14 @@ function lotCar(color){
 }
 const sanctuary=church(scene,lotCar)
 const city=district(scene,lotCar,data)
+import {bmwLabel,bmwSite,trackName,world as bmwWorld} from './landmarks/bmw-layout.js'
+import {bmwViews,drivingCenter} from './landmarks/bmw.js'
+bmwSite(data)
+const bmw=drivingCenter(scene,lotCar,data)
+park981Site(data)
+const gravityPark=park981(scene,lotCar)
 const net=network(data.roads),places=locations(net)
-const terminalEdges=new Set(net.edges.filter(terminalRoad).flatMap(e=>[e,e.reverse]))
+const terminalEdges=new Set(net.edges.filter(e=>terminalRoad(e)||e.name===trackName).flatMap(e=>[e,e.reverse]))
 gradeAirport(net.edges)
 const platforms=bridges(scene,net.edges,lotCar)
 seaBridges(scene,net)
@@ -299,8 +308,9 @@ let platformWalk=null,taxiOverview=null
 function canDrive(){
  return mode==='car'&&!indoor&&!busTrip&&!panorama&&!accessMotion&&!paused&&$('atlas').hidden
 }
-const zip=zipRide(scene)
-const pad=controls(()=>busTrip?!salon.state.seat:onFoot(),canDrive)
+const zipline=zipRide(scene),gravity=gravityRide(scene)
+let zip=zipline
+const pad=controls(()=>busTrip?!salon.state.seat:onFoot(),()=>canDrive()||gravity.racing)
 $('recover').onclick=()=>{if(canDrive()){key('r',true);key('r',false)}}
 const drawBalls=balls(scene)
 const lantern=new T.PointLight(0xffcb79,5,4,1.7)
@@ -330,6 +340,8 @@ function jump(p,carMode=false){
  const {x,z}=point(driver);terrain(x,z);place(player,driver);paused=false
  if(!carMode&&!p.e.crossing&&!p.arrival&&!p.site?.key.startsWith("t")){
   if(p.shore){const [x,,z,a,elevation]=p.shore.spawn;setFoot({x,z},a);pitch=elevation??0}
+  else if(p.label===bmwLabel){const [x,z]=bmwWorld(47,-20);setFoot({x,z},.963);pitch=.11}
+  else if(p.label===park981Label){setFoot(park981Spawn,park981Spawn.yaw);pitch=.16}
   else if(p.label==='구읍뱃터')setFoot({x,z},pierHeading)
   else if(p.label==='왕산해수욕장')setFoot({x:-11534,z:3925},-1.68)
   else if(p.label==='마시안해변')setFoot({x:-7334,z:6595},-2.35)
@@ -379,8 +391,9 @@ const requestedSite=sites.find(s=>query.has(s.key))
 const railStart=['yeongjong','unseo','cargo','t1','t2'].indexOf(query.get('arex'))
 const initialPitch=query.has('soccer')?0:query.has('futsal')?1:-1
 const stationBus=query.get('bus')==='station'
-const start=stationBus?'영종역':query.has('bus')?'영종하늘도서관':initialPitch>=0?'하늘체육공원':railStart>=0?(railStart<3?railStops[railStart][0]:sites[railStart-3].label):query.has('yeongjong-station')?'영종역':query.has('unseo')?'운서역':crossings.find(c=>query.has(c.key))?.label??(query.has('walk')?'영종하늘도시':null)??southern.find(q=>query.has(q.key))?.label??mountainSites.find(q=>query.has(q.key))?.label??waterfront.find(q=>query.has(q.key))?.label??(requestedSite&&query.has("arrival")?places.find(p=>p.arrival&&p.label.includes(requestedSite.key[1]+"터미널")).label:requestedSite?.label??(query.has('sammok')?'삼목항':query.has('wangsan-beach')?'왕산해수욕장':query.has('masian')?'마시안해변':query.has('wangsan')?'왕산마리나항':query.has('eulwang')?'을왕리해수욕장':query.has('church')?'영종중앙교회':query.has('jin')?'영종진':query.has('seaside')?'씨사이드파크':query.has('port')?'구읍뱃터':query.has('drive')||query.has('city')?'영종하늘도시':'씨사이드파크'))
-jump(places.find(p=>p.label===start),query.has('drive')||query.has('city'))
+const start=query.has('981')?park981Label:query.has('bmw')?bmwLabel:stationBus?'영종역':query.has('bus')?'영종하늘도서관':initialPitch>=0?'하늘체육공원':railStart>=0?(railStart<3?railStops[railStart][0]:sites[railStart-3].label):query.has('yeongjong-station')?'영종역':query.has('unseo')?'운서역':crossings.find(c=>query.has(c.key))?.label??(query.has('walk')?'영종하늘도시':null)??southern.find(q=>query.has(q.key))?.label??mountainSites.find(q=>query.has(q.key))?.label??waterfront.find(q=>query.has(q.key))?.label??(requestedSite&&query.has("arrival")?places.find(p=>p.arrival&&p.label.includes(requestedSite.key[1]+"터미널")).label:requestedSite?.label??(query.has('sammok')?'삼목항':query.has('wangsan-beach')?'왕산해수욕장':query.has('masian')?'마시안해변':query.has('wangsan')?'왕산마리나항':query.has('eulwang')?'을왕리해수욕장':query.has('church')?'영종중앙교회':query.has('jin')?'영종진':query.has('seaside')?'씨사이드파크':query.has('port')?'구읍뱃터':query.has('drive')||query.has('city')?'영종하늘도시':'씨사이드파크'))
+const trackStart=query.has('bmw')&&query.has('drive')?net.nearest(-1092,3087,e=>e.name===trackName):null
+jump(trackStart??places.find(p=>p.label===start),query.has('drive')||query.has('city'))
 if(start==='백운산'&&mode==='walk'&&hikingStarts.has(query.get('hike'))){
  const [[x,z],[u,v]]=hikingStarts.get(query.get('hike'))
  setFoot({x,z},Math.atan2(v-z,u-x))
@@ -842,7 +855,7 @@ function inspectExhibit(){
   $('exBody').textContent=p.body
  }
 }
-downButton.onclick=()=>indoor?.hall.doors?terminalLift():indoor?.hall.updateRail?railKey('g'):climb(-1)
+downButton.onclick=()=>indoor?.hall.rooms?nextRoom():indoor?.hall.doors?terminalLift():indoor?.hall.updateRail?railKey('g'):climb(-1)
 readButton.onclick=$('exClose').onclick=inspectExhibit
 function museumHud(){
  const h=indoor,n=h.floor,near=h.hall.nearest(n,h.x,h.z)
@@ -886,10 +899,15 @@ import {showHall,updateOutdoorShow,showMusic} from './landmarks/shows.js'
 function nearbyShow(){
  return sites.slice(2).find(s=>Math.hypot(player.position.x-s.x,player.position.z-s.z)<320)
 }
-function enterShow(site){
+function enterRoom(room){
+ indoor.x=room.x;indoor.z=room.z;heading=room.yaw;pitch=room.pitch??.12;speed=0
+}
+function enterShow(site,room){
  enterGallery(site,()=>showHall(site),1)
  document.body.classList.remove('in-museum')
- pitch=.28;cam.fov=75;cam.updateProjectionMatrix()
+ pitch=.28
+ if(indoor.hall.rooms)enterRoom(indoor.hall.entry(room,player.position))
+ cam.fov=75;cam.updateProjectionMatrix()
 }
 function nearbyTerminal(){
  return sites.slice(0,2).find(s=>Math.hypot(player.position.x-s.x,player.position.z-s.z)<320)
@@ -1156,6 +1174,11 @@ function leaveHall(){
   indoor.outdoor.heading=PI/2-museum.r;indoor.outdoor.pitch=0
   setFoot(out,indoor.outdoor.heading)
  }
+ if(indoor.hall.rooms&&indoor.outdoor.mode==='walk'){
+  const door=indoor.hall.exitFrom(indoor.x,indoor.z)
+  indoor.outdoor.heading=door.yaw;indoor.outdoor.pitch=0
+  setFoot(door,door.yaw)
+ }
  document.body.classList.remove('in-museum')
  $('exhibit').hidden=true
  ;({mode,heading,pitch}=indoor.outdoor)
@@ -1199,6 +1222,10 @@ function rideLift(floor){
  }
 }
 liftButton.onclick=()=>{if(indoor?.hall.show){indoor.immersive=!indoor.immersive;return}if(indoor?.hall.updateRail)return railKey('f');if(inGallery())return climb(1);if(indoor&&!indoor.stair&&!seatOrigin)rideLift(atBasementLift(indoor)?0:indoor.floor===0?1:indoor.floor===2?3:4-indoor.floor)}
+function nextRoom(){
+ if(paused||seatOrigin)return
+ pad.reset();enterRoom(indoor.hall.next())
+}
 function terminalLift(){
  if(!indoor.stair&&!seatOrigin)rideLift(indoor.floor===2?1:2)
 }
@@ -1367,16 +1394,17 @@ function hallHud(){
  if(hall.updateRail)return railHud(indoor)
  if(inGallery())return museumHud()
  if(hall.show){
-  $('place').textContent=site.label+' · '+hall.title
-  $('lap').textContent='MEDIA ART'
-  $('goal').textContent=site.key==='inspire'?'중앙 샹들리에 · 안쪽 공연 무대':'빛과 움직임 · 키네틱 전시'
-  $('help').textContent='W/S 걷기　 A/D 회전　 드래그 둘러보기　 F 시점 전환　 E 나가기'
+  $('place').textContent=(hall.rooms?'':site.label+' · ')+hall.title
+  $('lap').textContent=hall.rooms?'INDOOR':'MEDIA ART'
+  $('goal').textContent=hall.hint??'중앙 샹들리에 · 안쪽 공연 무대'
+  $('help').textContent='W/S 걷기　 A/D 회전　 드래그 둘러보기　 F 시점 전환　 '+(hall.rooms?'G 다음 공간　 ':'')+'E 나가기'
   $('speed').textContent=Math.round(speed*3.6)
   $('time').textContent='전시실'
   $('msg').textContent=paused?'일시정지 · P':''
   $('w').textContent='걷기';$('s').textContent='뒤로'
   insideButton.textContent='밖으로 E'
   liftButton.textContent=indoor.immersive?'3인칭 F':'1인칭 관람 F'
+  if(hall.rooms){downButton.hidden=false;downButton.textContent=hall.next().label+' G'}
   return
  }
  $('place').textContent='제'+site.key[1]+'여객터미널 · '+(floor===3?'3F 출발':floor===2?'2F 편의시설':floor===0?'B1 교통센터':'1F 도착')
@@ -1407,7 +1435,7 @@ for(const site of publicSites){
 if(start===library.label&&query.has('inside'))enterLibrary(query.get('floor')==='2'?2:1)
 if(query.has('memorial')&&query.has('inside'))enterMuseum()
 if(query.get('jin')==='museum'&&query.has('inside'))enterHistory([2,3].includes(+query.get('floor'))?+query.get('floor'):1)
-if(requestedSite&&sites.indexOf(requestedSite)>=2&&query.has('inside'))enterShow(requestedSite)
+if(requestedSite&&sites.indexOf(requestedSite)>=2&&query.has('inside'))enterShow(requestedSite,query.get('inside'))
 if(requestedSite?.key.startsWith('t')&&query.has('inside'))enterHall(requestedSite,query.get('floor')==='b1'?0:query.get('floor')==='2'?2:query.has('arrival')?1:3)
 
 if(indoor?.site.key==='t1'&&indoor.floor&&query.has('art')){
@@ -1808,6 +1836,11 @@ function key(k,b){
   if(k==='e')zip.start()
   if(k==='escape')leaveZip(false)
   if(k==='v')zip.toggle()
+  if(zip.steers){
+   if(k==='c')zip.select()
+   else if(/^[1-4]$/.test(k))zip.select(k-1)
+   else keys[k]=true
+  }
   return
  }
  if(b&&k==='e'&&zipNearby()){boardZip();return}
@@ -1849,6 +1882,7 @@ function key(k,b){
   else if(inGallery()&&k==='q')inspectExhibit()
   else if(indoor?.hall.doors&&!indoor.hall.show&&k==='g')terminalLift()
   else if(inGallery()&&k==='g')climb(-1)
+  else if(indoor?.hall.rooms&&k==='g')nextRoom()
   else if(k==='e'&&(indoor||nearbyShow()||nearbyTerminal()||nearMuseum()||nearHistory()||nearLibrary()||publicEntry()))toggleHall()
   else if(indoor&&k==='escape')toggleHall()
   else if(indoor&&k==='f')liftButton.click()
@@ -2230,9 +2264,9 @@ function tick(dt){
  if(indoor){lantern.visible=false;return walkHall(dt,gas)}
  if(gas||panorama||mode!=='walk')portrait=false
  if(zip.active){
-  if(zip.step(dt,player.position))leaveZip(true)
+  if(zip.step(dt,player.position,keys,pad))leaveZip(true)
   else{
-   heading=PI/2;speed=zip.sample.speed
+   heading=zip.sample.yaw??PI/2;speed=zip.sample.speed
    Object.assign(driver.pose,{x:player.position.x,z:player.position.z,yaw:heading})
    travel+=speed*dt
   }
@@ -2266,6 +2300,10 @@ function tick(dt){
  city.visible=range<1150
  coast.yongyu.visible=Math.hypot(x-yongyu.x,z-yongyu.z)<790
  coast.visible=x>450&&x<8200&&z> -1150&&z<2650
+ const bmwDistance=Math.hypot(x+1270,z-3010)
+ bmw.visible=bmwDistance<1150
+ const parkDistance=Math.hypot(x+3384,z-5836)
+ gravityPark.visible=parkDistance<1400
  const churchDistance=Math.hypot(x-5017,z-241)
  sanctuary.visible=churchDistance<1150
  fly(clock)
@@ -2278,8 +2316,8 @@ function tick(dt){
  for(const c of crossings)c.group.visible=!!crossing||Math.hypot(x-c.x,z-c.z)<(c.key==='incheon'?9300:4500)
  baegun.visible=Math.hypot(x-1650,z+700)<3200
  const mountain=mode==='walk'&&(inHermitage(x,z)||elevation(x,z)>0)
- scene.fog.density=climate.density(mountain?.00035:crossing?.00051:.00165)
- const park=crossing?.views||shore?.views||(Math.hypot(x+675,z+320)<350?unseoViews:null)||(mountain?(inHermitage(x,z)?hermitageViews:mountainViews):null)||western|| (gateway?gateway:churchDistance<95?churchViews:(x>6789||x>6745&&z<170)&&x<7240&&z> -73&&z<194?jinViews:
+ scene.fog.density=climate.density(streetViews===bmwViews&&panorama===2?.0005:mountain?.00035:crossing?.00051:.00165)
+ const park=(parkDistance<230?park981Views:null)||(bmwDistance<460?bmwViews:null)||crossing?.views||shore?.views||(Math.hypot(x+675,z+320)<350?unseoViews:null)||(mountain?(inHermitage(x,z)?hermitageViews:mountainViews):null)||western|| (gateway?gateway:churchDistance<95?churchViews:(x>6789||x>6745&&z<170)&&x<7240&&z> -73&&z<194?jinViews:
   x>6150&&x<6800&&z>=148&&Math.abs(z-220+.73*(x-6686))<110?railViews:null)
  streetViews=park||(range<350?cityViews:portViews)
  $('pan').hidden=mode==='ride'||!park&&range>=350&&Math.hypot(x-7200,z+200)>280
@@ -2287,7 +2325,9 @@ function tick(dt){
  const view=cam.aspect<1&&shore?.key==='silmi'&&panorama===2
   ?[-9180,144,9650,.42,-.78,streetViews[panorama][5]]:streetViews[panorama]
  const fov=view&&streetViews===jinViews&&panorama>=40?Math.min(94,Math.max(44,2*Math.atan(.76/cam.aspect)*180/PI)):view&&streetViews===portViews&&panorama>=5?Math.min(106,Math.max(62,2*Math.atan(.77/cam.aspect)*180/PI)):view&&streetViews===jinViews?Math.min(102,Math.max(62,2*Math.atan(.59/cam.aspect)*180/PI)):view&&(gateway||streetViews===churchViews)?Math.min(105,Math.max(70,2*Math.atan(.72/cam.aspect)*180/PI)):62
- if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
+ // A distant near plane keeps road layers apart in the driving centre's aerial view.
+ const near=view&&streetViews===bmwViews&&view[1]>100?3:.08
+ if(cam.fov!==fov||cam.near!==near){cam.fov=fov;cam.near=near;cam.updateProjectionMatrix()}
  $('pan').textContent=view?view[5]+' · 다음 V':'거리 보기 V'
  const center=view&&park?new V(...view):view?(streetViews===cityViews?cityPoint:street)(...view):player.position
  document.body.classList.toggle("viewing",!!view)
@@ -2397,45 +2437,51 @@ function tick(dt){
  plane.rotation.y=.9
 }
 function walkPose(){
+ if(zip.steers&&zip.active)return {seat:1,bend:0,hands:.8}
  if(zip.active)return {zipline:true,seat:1,bend:-.22}
  const rest=sitting||pad.gesture==='sit'
  return {kick:live?kickPhase(live.matches(),live.myId(),live.now()):0,air:pad.air,gesture:sitting&&!chair&&!seatOrigin&&!indoor?'sit':pad.gesture,phase:pad.phase,reverse:walkVelocity<0,resting:rest,seat:rest?1:0,seatIndex:ticket?.seat}
 }
 const zipBoard=recreationButton('zipBoard','짚라인 탑승장 E',boardZip)
 const zipView=recreationButton('zipView','1인칭 V',()=>zip.toggle())
+const zipCourse=recreationButton('zipCourse','코스 변경 C',()=>zip.select())
 const zipExit=recreationButton('zipExit','나가기',()=>leaveZip(false))
 function zipNearby(){
- return onFoot()&&!indoor&&!passenger&&!busTrip&&!pad.air&&!pad.gesture&&zipAccess(player.position.x,player.position.z)
+ return onFoot()&&!indoor&&!passenger&&!busTrip&&!pad.air&&!pad.gesture&&(zipAccess(player.position.x,player.position.z)||access981(player.position.x,player.position.z))
 }
 function boardZip(){
- if(zip.ready){zip.start();return}
+ if(zip.active){zip.start();return}
  if(!zipNearby())return
  pad.reset();portrait=false;cameraReturn=null;noticeTime=0
  for(const k in keys)keys[k]=false
+ zip=access981(player.position.x,player.position.z)?gravity:zipline
  zip.board()
- setFoot(zip.sample,PI/2)
+ setFoot(zip.sample,zip.sample.yaw??PI/2)
  zip.step(0,player.position)
 }
 function leaveZip(arrived){
  if(!zip.active)return
+ for(const k in keys)keys[k]=false
  zip.reset()
- setFoot(arrived?zip.landing:zip.exit,arrived?PI:PI/2)
- announce(arrived?'하나개 해변 도착 · E 다시 타기':'짚라인 탑승장 앞')
+ setFoot(arrived?zip.landing:zip.exit,zip.landing.yaw??(arrived?PI:PI/2))
+ announce(arrived?zip.arrived?.()??'하나개 해변 도착 · E 다시 타기':zip.left??'짚라인 탑승장 앞')
 }
 function zipHud(){
  const nearby=zipNearby()
  document.body.classList.toggle('zipping',zip.active)
- zipBoard.hidden=!nearby&&!zip.ready
+ zipBoard.hidden=!nearby&&!(zip.action??zip.ready)
+ zipCourse.hidden=!zip.active||!zip.courseName
+ if(zip.active)zipCourse.textContent=zip.courseName
  zipExit.hidden=zipView.hidden=!zip.active
  if(nearby)zipBoard.textContent=nearby+' E'
  if(!zip.active)return
- zipBoard.textContent='출발 E'
+ zipBoard.textContent=zip.action??'출발 E'
  zipView.textContent=zip.first?'3인칭 V':'1인칭 V'
  zipExit.textContent=zip.ready?'내려가기':'탑승 취소'
- $('place').textContent='하나개 짚라인'
- $('lap').textContent=zip.ready?'탑승 준비':zip.sample.distance>zipLength-41?'감속 중':'활강 중'
- $('goal').textContent=Math.ceil(zipLength-zip.sample.distance)+' m 남음 · '+Math.round(zip.sample.speed*3.6)+' km/h'
- $('help').textContent=(zip.ready?'E 출발　':'')+'V 시점 전환　 Esc 탑승장으로'
+ $('place').textContent=zip.place??'하나개 짚라인'
+ $('lap').textContent=zip.status??(zip.ready?'탑승 준비':zip.sample.distance>zipLength-41?'감속 중':'활강 중')
+ $('goal').textContent=zip.goal??Math.ceil(zipLength-zip.sample.distance)+' m 남음 · '+Math.round(zip.sample.speed*3.6)+' km/h'
+ $('help').textContent=(zip.ready?'E 출발　':'')+(zip.help??'')+'V 시점 전환　 Esc 탑승장으로'
 }
 function hud(){
  showTide(tide,player.position.x,player.position.z,!!(indoor||busTrip||passenger||zip.active))
@@ -2449,7 +2495,7 @@ function hud(){
  towerButton.textContent=touring||indoor?.watching==='tower'?'관람 종료 Q':indoor?.site.key==='t2'?'미디어아트 투어':'미디어 타워'
  cultureButton.hidden=touring||indoor?.watching==='tower'||!indoor?.hall.event||!!indoor.stair||!!seatOrigin
  if(!cultureButton.hidden) cultureButton.textContent=indoor.watching?'관람 종료 Q':indoor.hall.event.show?'♫ 공연 관람 Q':'전시 관람 Q'
- pad.setDriving(canDrive())
+ pad.setDriving(canDrive()||gravity.racing)
  luggageButton.hidden=true
  timetableButton.hidden=true
  $('goal').classList.remove('all-arrivals')
@@ -2492,7 +2538,7 @@ function hud(){
  }
  if($('map').width===600)$('map').width=$('map').height=300
  document.body.classList.remove('map-large')
- insideButton.textContent=nearbyShow()?'공연·전시 입장 E':publicDoor?(publicDoor===dongTwo||publicDoor===dongOne||publicDoor===yeongjongDong||publicDoor===yongyuCenter?'센터 입장 E':publicDoor===yongyu?'용유별관 입장 E':publicDoor===officeAnnex?'구청 별관 입장 E':publicDoor===office?'구청 입장 E':publicDoor===health?'본관 입장 E':'별관 입장 E'):libraryEntry?'도서관 입장 E':historyDoor?'영종역사관 입장 E':nearMuseum()?'기념관 입장 E':'터미널 입장 E'
+ insideButton.textContent=nearbyShow()?nearbyShow().key==='paradise'?'실내 입장 E':'공연·전시 입장 E':publicDoor?(publicDoor===dongTwo||publicDoor===dongOne||publicDoor===yeongjongDong||publicDoor===yongyuCenter?'센터 입장 E':publicDoor===yongyu?'용유별관 입장 E':publicDoor===officeAnnex?'구청 별관 입장 E':publicDoor===office?'구청 입장 E':publicDoor===health?'본관 입장 E':'별관 입장 E'):libraryEntry?'도서관 입장 E':historyDoor?'영종역사관 입장 E':nearMuseum()?'기념관 입장 E':'터미널 입장 E'
  const pos=driver.pose??point(driver)
  const nearby=places.reduce((a,b)=>distance(pos,point(a))<distance(pos,point(b))?a:b)
  $('place').textContent=panorama&&streetViews===unseoViews?'운서역':panorama&&streetViews===cityViews?['','자연대로','자연대로','자연대로','하늘중앙로195번길','하늘별빛로65번길','하늘중앙로'][panorama]:driver.e.name||nearby.label

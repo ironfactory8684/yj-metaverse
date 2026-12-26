@@ -28,6 +28,10 @@ const assert=require('node:assert/strict')
    await p.waitForTimeout(200)
    assert.match(await p.locator('#msg').innerText(),/일시정지/)
    await p.keyboard.press('p')
+   if(id==='paradise')for(const room of ['와우 스페이스','파라다이스 워크','플라자 광장','아트 스페이스','원더박스']){
+    await p.keyboard.press('g')
+    await p.waitForSelector(`#place:text("${room}")`)
+   }
    await p.keyboard.press('e')
    await p.waitForSelector('#lift',{state:'hidden',timeout:15000})
    await p.click('#inside',{timeout:20000})

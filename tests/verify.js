@@ -4,8 +4,10 @@ import {locations} from '../src/map/places.js'
 const data=JSON.parse(readFileSync('assets/data/island.json'))
 import {refineRoads} from '../src/map/district-roads.js'
 import {extendSouth} from '../src/regions/south.js'
+import {park981Site} from '../src/landmarks/park981-layout.js'
 extendSouth(data,JSON.parse(readFileSync('assets/data/south.json')))
 refineRoads(data)
+park981Site(data)
 const net=network(data.roads),places=locations(net)
 let failed=0
 for(const a of places){

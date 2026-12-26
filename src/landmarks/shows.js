@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {avatar} from '../player/avatar.js'
+import {paradiseHall} from './paradise-interior.js'
 
 const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches
 const tau=Math.PI*2
@@ -46,7 +47,6 @@ function box(g,mat,x,y,z,w,h,d){
 }
 const lit=color=>new T.MeshBasicMaterial({color})
 const steel=new T.MeshStandardMaterial({color:0x303240,metalness:.48,roughness:.3})
-const brass=new T.MeshStandardMaterial({color:0xba8544,metalness:.52,roughness:.23})
 function concert(group,warm){
  const screen=display(warm),actors=[],beams=[]
  const keyLight=new T.PointLight(0xffead8,68,12,2)
@@ -133,8 +133,9 @@ export function updateOutdoorShow(x,z,t,dt,performing=true){
 
 // A reflected copy of the illuminated architecture sits below the tinted floor.
 export function showHall(site){
- const arena=site.key==='inspire',scene=new T.Scene(),room=new T.Group()
- const color=arena?0x62dbff:0xffbc70,trim=lit(color),art=display(!arena)
+ if(site.key==='paradise')return paradiseHall(display)
+ const scene=new T.Scene(),room=new T.Group()
+ const color=0x62dbff,trim=lit(color),art=display(false)
  scene.background=new T.Color(0x050915)
  scene.fog=new T.FogExp2(0x060716,.021)
  scene.add(room,new T.HemisphereLight(0xcce0ff,0x482f3d,1.1))
@@ -150,7 +151,6 @@ export function showHall(site){
  const seam=lit(0x272945)
  for(let j=-5;j<=5;j++)box(scene,seam,j*2,.002,-8,.012,.004,44)
  for(let j=-14;j<=6;j++)box(scene,seam,0,.002,j*2,22,.004,.014)
- const wall=arena?steel:brass
  const ceiling=mesh(room,new T.PlaneGeometry(19,42),art,0,12,-8)
  ceiling.rotation.x=Math.PI/2
  box(room,steel,0,6,13,22,12,.3)
@@ -163,8 +163,8 @@ export function showHall(site){
    const panel=new T.PlaneGeometry(5.78,7.32),uv=panel.attributes.uv
    for(let k=0;k<uv.count;k++)uv.setX(k,(j+(s<0?uv.getX(k):1-uv.getX(k)))/4)
    mesh(room,panel,art,9.56*s,8,z).rotation.y=-s*Math.PI/2
-   for(const dx of [0,.28])box(room,wall,(9.42-dx)*s,6,z-3,.22,12,.25)
-   box(room,wall,s*9.38,2,z,.35,3.76,5.42)
+   for(const dx of [0,.28])box(room,steel,(9.42-dx)*s,6,z-3,.22,12,.25)
+   box(room,steel,s*9.38,2,z,.35,3.76,5.42)
    box(room,trim,s*9.14,3.58,z,.09,.037,5.1)
    for(const offset of [-2,-1,0,1,2])box(room,steel,s*9.16,1.82,z+offset,.14,3.4,.93)
   }
@@ -172,13 +172,13 @@ export function showHall(site){
  }
  box(room,steel,0,6,-28,21,12,.3)
  mesh(room,new T.PlaneGeometry(19,10.8),art,0,6,-27.76)
- const fixture=new T.InstancedMesh(arena?cube:new T.SphereGeometry(.29,20,12),new T.MeshStandardMaterial({color:0xffffff,metalness:.37,roughness:.18,emissive:arena?0x15476b:0x783307}),156)
+ const fixture=new T.InstancedMesh(cube,new T.MeshStandardMaterial({color:0xffffff,metalness:.37,roughness:.18,emissive:0x15476b}),156)
  const cables=new T.InstancedMesh(cube,steel,156)
  room.add(fixture,cables)
  const o=new T.Object3D()
  const lamps=Array.from({length:156},(_,i)=>{
   const ring=Math.floor(i/39),a=tau*(i%39+ring*.5)/39,r=2+ring*1.02
-  fixture.setColorAt(i,new T.Color().setHSL(arena?.5+ring*.042:.055+.015*ring,.85,.68))
+  fixture.setColorAt(i,new T.Color().setHSL(.5+ring*.042,.85,.68))
   return {a,ring,x:r*Math.sin(a),z:r*Math.cos(a)-4}
  })
  const mirror=room.clone()
@@ -188,38 +188,28 @@ export function showHall(site){
   const copy=mirror.children[room.children.indexOf(source)]
   copy.instanceMatrix=source.instanceMatrix;copy.frustumCulled=source.frustumCulled=false
  }
- let dance
- if(arena){
-  const stage=new T.Group();scene.add(stage)
-  stage.position.set(0,.94,-20);stage.scale.setScalar(1.34)
-  box(scene,steel,0,.46,-21,18,.92,10)
-  box(scene,trim,0,.78,-15.98,17.7,.045,.045)
-  dance=concert(stage,false)
- }else{
-  const plinth=new T.CylinderGeometry(4.5,4.6,.4,96)
-  mesh(scene,plinth,steel,0,.2,-4)
-  for(const r of [2,3,4.4]){
-   mesh(scene,new T.TorusGeometry(r,.026,8,100),trim,0,.42,-4).rotation.x=Math.PI/2
-  }
- }
+ const stage=new T.Group();scene.add(stage)
+ stage.position.set(0,.94,-20);stage.scale.setScalar(1.34)
+ box(scene,steel,0,.46,-21,18,.92,10)
+ box(scene,trim,0,.78,-15.98,17.7,.045,.045)
+ const dance=concert(stage,false)
  const person=avatar(scene)
  function animate(clock,dt){
   const t=reduced?0:clock
   art.uniforms.time.value=t
-  dance?.(t,dt)
+  dance(t,dt)
   lamps.forEach(({a,ring,x,z},i)=>{
-   const y=arena?7.6+1.34*Math.sin(a*3+t*.9+ring*.5)+.36*ring:4.45+2.12*Math.sin(a*2+t*.66+ring*.69)+.79*Math.cos(a*4-t)
+   const y=7.6+1.34*Math.sin(a*3+t*.9+ring*.5)+.36*ring
    o.rotation.set(0,a,0);o.position.set(x,y,z)
-   if(arena)o.scale.set(.28+ring*.14,1.85,.19)
-   else o.scale.setScalar(1)
+   o.scale.set(.28+ring*.14,1.85,.19)
    o.updateMatrix();fixture.setMatrixAt(i,o.matrix)
    o.position.y=(12+y)/2;o.scale.set(.014,12-y,.014);o.updateMatrix();cables.setMatrixAt(i,o.matrix)
   })
   fixture.instanceMatrix.needsUpdate=cables.instanceMatrix.needsUpdate=true
  }
- return {scene,person,animate,show:true,depth:13,half:10,doors:[0],barriers:arena?[[0,-21,9,5]]:[[0,-4,4.6,4.6]],
-  title:arena?'오로라 · 빛의 무대':'아트 스페이스 · 황금 물결',
-  free:(x,z)=>Math.abs(x)<8.82&&z<12.45&&z>(arena?-15.5:-27)&&(arena||Math.hypot(x,z+4)>4.95)}
+ return {scene,person,animate,show:true,depth:13,half:10,doors:[0],barriers:[[0,-21,9,5]],
+  title:'오로라 · 빛의 무대',
+  free:(x,z)=>Math.abs(x)<8.82&&z<12.45&&z>-15.5}
 }
 
 // Short original instrumental phrases, scheduled only after an explicit tap.

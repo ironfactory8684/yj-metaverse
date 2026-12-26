@@ -241,7 +241,7 @@ export function avatar(scene,winter=null){
     }else if(pose.resting){
      aim(bones[s+'Arm'],bones[s+'ForeArm'],world(i*.16,-1,.21),1)
      aim(bones[s+'ForeArm'],bones[s+'Hand'],world(-i*.35,-.58,1),1)
-    }else if(seat)reach(s,root.localToWorld(new V(i*.2,ride?1.53:.97,ride?.6:.45)),seat)
+    }else if(seat)reach(s,root.localToWorld(new V(i*.2,ride?1.53:pose.hands??.97,ride?.6:.45)),seat)
    }
    if(pose.plant)plantFoot(pose.arm,pose.ankle,pose.plant)
    if(pose.grip)reach(pose.arm,pose.handle,pose.grip)
