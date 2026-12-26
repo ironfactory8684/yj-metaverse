@@ -42,10 +42,10 @@ export const height=courses*turns*storey,length=turns*loop
 // Vehicles, grades, limits and booster missions follow RACE 981 in Jeju
 // (981park.com/gravityracer). weave/bends shape the lane inside each deck.
 export const classes=[
- {name:'1코스',grade:'중급',kart:'GR-E',max:40,weave:1.5,bends:5},
- {name:'2코스',grade:'중상급',kart:'GR-E',max:40,weave:1.8,bends:7},
- {name:'3코스',grade:'초급',kart:'GR-D',max:35,weave:0,bends:0},
- {name:'X코스',grade:'상급',kart:'GR-X',max:60,weave:1.9,bends:8}
+ {name:'1코스',grade:'중급',kart:'GR-E',max:40,boost:55,weave:1.5,bends:5},
+ {name:'2코스',grade:'중상급',kart:'GR-E',max:40,boost:55,weave:1.8,bends:7},
+ {name:'3코스',grade:'초급',kart:'GR-D',max:35,boost:50,weave:0,bends:0},
+ {name:'X코스',grade:'상급',kart:'GR-X',max:60,boost:60,weave:1.9,bends:8}
 ]
 export const lane=2.2,roadHalf=2.9,runout=45,raceLength=length-runout,sectors=5
 // Centre of the outer deck, then of the racing lane weaving within it.
@@ -66,37 +66,46 @@ export function roadAt(course,d,offset=0){
  return {...p,y:p.y+.42+bank*offset,bank}
 }
 
-export const start=(course=0)=>({course,distance:0,speed:0,offset:0,elapsed:0,g:0,maxG:0,maxSpeed:0,boost:0,boosting:false,missions:[],splits:[]})
+// Boost plates sit off the centre line, so taking one costs a little steering.
+export const pads=course=>[.15,.32,.48,.65,.82].map((f,i)=>({at:f*raceLength,offset:(i+course)%2?1.3:-1.3}))
+export const gauge=4 // seconds of boost a full gauge holds
+export const start=(course=0)=>({course,distance:0,speed:0,offset:0,elapsed:0,g:0,maxG:0,maxSpeed:0,boost:0,turbo:0,drift:0,kerb:false,missions:[],splits:[]})
 // steer: -1 left, 1 right. The outside of the oval, positive offset, lies on the left.
-export function advance(state,dt,{steer=0,brake=false,boost=false}={}){
- const s={...state,missions:[...state.missions],splits:[...state.splits]},car=classes[s.course],limit=car.max/3.6
- if(boost&&s.boost>0)s.boosting=true
+// drift swings the kart wide and fills the gauge, draft is a rival's slipstream and
+// pace separates rivals. Missions belong to GR-X as in Jeju; the rest is game rules.
+export function advance(state,dt,{steer=0,brake=false,boost=false,drift=false,draft=false,pace=0}={}){
+ const s={...state,missions:[...state.missions],splits:[...state.splits]},car=classes[s.course],plates=pads(s.course)
+ const gain=x=>{s.boost=Math.min(gauge,s.boost+x)}
+ if(boost&&s.boost>0&&!s.turbo){s.turbo=s.boost;s.boost=0}
  for(let left=Math.min(dt,1);left>1e-9&&s.distance<raceLength;){
   const h=Math.min(left,1/60);left-=h;s.elapsed+=h
-  const k=bend(s.course,s.distance),v=s.speed
-  let a=9.81*(height/length-.011)-.0034*v*v-(brake?5:0)
+  const k=bend(s.course,s.distance),v=s.speed,sliding=drift&&Math.abs(steer)>.3&&v>5&&!s.kerb
+  let a=9.81*(height/length-.011)-.0034*v*v-(brake?5:0)+pace+Math.max(0,1.5-v*.17)
   if(s.startup&&s.elapsed<2)a+=1.5
-  if(s.boosting){
-   a+=7;s.boost=Math.max(0,s.boost-h)
-   if(!s.boost)s.boosting=false
-  }else if(car.kart==='GR-X'&&v>40/3.6)a-=1.5
-  s.speed=Math.max(.8,Math.min(limit,v+a*h))
-  s.offset+=(k*v*v*.2-steer*Math.min(v,6)*.6)*h
-  if(Math.abs(s.offset)>lane){s.offset=Math.sign(s.offset)*lane;s.speed=Math.max(.8,s.speed*(1-.045*h)-Math.max(0,Math.min(.35,.05*v))*h)}
-  s.g=Math.abs(k)*v*v/9.81;s.maxG=Math.max(s.maxG,s.g);s.maxSpeed=Math.max(s.maxSpeed,s.speed)
+  if(draft){a+=1;gain(.12*h)}
+  if(s.turbo){a+=7;s.turbo=Math.max(0,s.turbo-h)}
+  s.drift=sliding?s.drift+h:0
+  if(sliding){a-=.7;gain(Math.min(.6,Math.abs(k)*v*.9)*h)}
+  const limit=(s.turbo?car.boost:Math.min(car.max,40))/3.6*(1+pace*.1+(draft?.06:0))
+  s.speed=Math.max(.8,v>limit?Math.max(limit,v+Math.min(a,-2.5)*h):Math.min(limit,v+a*h))
+  s.offset+=(k*v*v*(sliding?.26:.2)-steer*Math.min(v,6)*(sliding?.85:.6))*h
+  s.kerb=Math.abs(s.offset)>lane
+  if(s.kerb){s.offset=Math.sign(s.offset)*lane;s.speed=Math.max(.8,s.speed*(1-.045*h)-Math.max(0,Math.min(.35,.05*v))*h)}
+  s.g=Math.abs(k)*v*v/9.81*(sliding?1.25:1);s.maxG=Math.max(s.maxG,s.g);s.maxSpeed=Math.max(s.maxSpeed,s.speed)
   if(car.kart==='GR-X'){
-   if(!s.missions.includes(1)&&s.speed>=39.5/3.6){s.missions.push(1);s.boost+=2}
-   if(!s.missions.includes(2)&&s.splits.length===2&&s.g>=.92){s.missions.push(2);s.boost+=1.6}
+   if(!s.missions.includes(1)&&s.speed>=39.5/3.6){s.missions.push(1);gain(2)}
+   if(!s.missions.includes(2)&&s.splits.length===2&&s.g>=.92){s.missions.push(2);gain(1.6)}
   }
-  const p=lanePoint(s.course,s.distance,s.offset),q=lanePoint(s.course,s.distance+.5,s.offset)
+  const p=lanePoint(s.course,s.distance,s.offset),q=lanePoint(s.course,s.distance+.5,s.offset),from=s.distance
   // An inside line covers the same turn in fewer metres.
   s.distance=Math.min(raceLength,s.distance+s.speed*h*.5/Math.hypot(q.u-p.u,q.v-p.v))
+  for(const pad of plates)if(from<pad.at&&s.distance>=pad.at&&Math.abs(s.offset-pad.offset)<.95)s.turbo=Math.max(s.turbo,.9)
   while(s.splits.length<Math.floor(s.distance/raceLength*sectors+1e-9))s.splits.push(s.elapsed)
  }
  return s
 }
 // Master licence: a clean 2코스 lap at 40 km/h. The time is tuned for this shorter track.
-export const masterTime=66
+export const masterTime=54
 export function licence({runs=0,metres=0,best=[],topSpeed=0}={}){
  if(best[1]<=masterTime&&topSpeed>=39.5)return '마스터'
  return metres>=5000?'베테랑':runs?'비기너':'테스터'

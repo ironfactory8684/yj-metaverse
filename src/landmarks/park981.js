@@ -1,24 +1,24 @@
 import * as T from '../../node_modules/three/build/three.module.js'
 import {gravityKart} from '../player/gravity-kart.js'
-import {blackBlock,center,axis,courses,deckWidth,entrance,height,length,loop,outline,raceLength,roadAt,roadHalf,sectors,samples,skirt,storey,trackAt,turns,world,yaw} from './park981-layout.js'
+import {blackBlock,center,axis,courses,deckWidth,entrance,height,length,loop,outline,pads,raceLength,roadAt,roadHalf,sectors,samples,skirt,storey,trackAt,turns,world,yaw} from './park981-layout.js'
 
 export function park981(scene,car){
  const group=new T.Group();scene.add(group)
  const [X,Z]=world(0,0);group.position.set(X,0,Z);group.rotation.y=yaw
  const white=0xeef0ee,concrete=0xa9aaa6,dark=0x2d3033,glass=0x3b5563,cyan=0x37d5ff,orange=0xff6a21
- const blocks=[],balls=[],o=new T.Object3D()
- function box(u,y,v,w,h,d,color,a=0){
-  o.position.set(u,y,v);o.rotation.set(0,a,0);o.scale.set(w,h,d);o.updateMatrix();blocks.push([o.matrix.clone(),color])
+ const blocks=[],balls=[],lamps=[],o=new T.Object3D()
+ function box(u,y,v,w,h,d,color,a=0,list=blocks){
+  o.position.set(u,y,v);o.rotation.set(0,a,0);o.scale.set(w,h,d);o.updateMatrix();list.push([o.matrix.clone(),color])
  }
  function tree(u,v,h=5){
   box(u,h*.25,v,.28,h*.5,.28,0x5a4636)
   o.position.set(u,h*.68,v);o.rotation.set(0,u*3+v,0);o.scale.set(h*.33,h*.36,h*.33);o.updateMatrix()
   balls.push([o.matrix.clone(),[0x47662f,0x58763a,0x67834a][Math.abs(Math.round(u+v))%3]])
  }
- function instances(geometry,list){
-  const mesh=new T.InstancedMesh(geometry,new T.MeshStandardMaterial({roughness:.75}),list.length)
+ function instances(geometry,list,material=new T.MeshStandardMaterial({roughness:.75})){
+  const mesh=new T.InstancedMesh(geometry,material,list.length)
   list.forEach(([m,color],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(color))})
-  mesh.castShadow=mesh.receiveShadow=true;group.add(mesh)
+  mesh.castShadow=mesh.receiveShadow=list!==lamps;group.add(mesh)
  }
  // Swept strips: each profile is a list of [outward offset, height] points.
  function surface(material){
@@ -39,10 +39,10 @@ export function park981(scene,car){
  }
  const solid=surface(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.72}))
  const glow=surface(new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))
- const half=deckWidth/2,steps=samples*turns
+ const half=deckWidth/2,steps=samples*turns+6,pitEnd=-9 // The launch bay reaches behind the start.
  function sweep(out,course,[a,b],[c,d],color,path=trackAt){
   const edge=(off,y)=>Array.from({length:steps+1},(_,i)=>{
-   const p=path(course,i*length/steps,off);return [p.u,p.y+y,p.v]
+   const p=path(course,pitEnd+i*(length-pitEnd)/steps,off);return [p.u,p.y+y,p.v]
   })
   out.strip(edge(a,b),edge(c,d),color)
  }
@@ -64,16 +64,29 @@ export function park981(scene,car){
    sweep(solid,k,[e,1.15],[e+side*.35,1.15],white)
    sweep(glow,k,[e-side*.04,.62],[e-side*.04,.76],[cyan,orange,0xb7ff4a,0xff4f9a][k])
   }
-  const mark=(d,off,w,l,color,h=.03,lift=0)=>{
+  const mark=(d,off,w,l,color,h=.03,lift=0,list=blocks,turn=0)=>{
    const p=roadAt(k,d,off),q=roadAt(k,d+.5,off)
-   box(p.u,p.y+h/2+lift,p.v,w,h,l,color,Math.atan2(q.u-p.u,q.v-p.v))
+   box(p.u,p.y+h/2+lift,p.v,w,h,l,color,Math.atan2(q.u-p.u,q.v-p.v)+turn,list)
   }
   for(let d=12;d<raceLength-4;d+=8)mark(d,0,.12,2.4,white)
   for(let i=1;i<sectors;i++)mark(raceLength*i/sectors,0,roadHalf*2,.22,0xffc83d)
-  for(const d of [1,raceLength])for(let i=0;i<22;i++)mark(d+(i%2)*.55,-2.62+Math.floor(i/2)*.525,.52,.55,(i%4===0||i%4===3)?white:dark)
+  for(const d of [6,raceLength])for(let i=0;i<22;i++)mark(d+(i%2)*.55,-2.62+Math.floor(i/2)*.525,.52,.55,(i%4===0||i%4===3)?white:dark)
   // Water-filled barriers line the self-driving run-out.
   for(let d=raceLength+2,i=0;d<length-1;d+=1.25,i++)for(const s of [-1,1])mark(d,s*(roadHalf-.12),.42,1.18,i%9<2?white:i<3?dark:0xf5a81c,.62)
-  for(const s of [-1,1]){flag(k,raceLength-1.5,s,'FINISH',true);flag(k,raceLength-9,s,'9.81',false);flag(k,2.5,s,'RACE 981',false)}
+  for(const s of [-1,1]){flag(k,raceLength-1.5,s,'FINISH',true);flag(k,raceLength-9,s,'9.81',false);flag(k,8,s,'RACE 981',false)}
+  pit(k,mark);mark(pitEnd,0,deckWidth,.4,white,1.6)
+ }
+ // Launch bay after the Jeju photographs: course totems, chargers, steel guide rails,
+ // orange and black cushions on the walls and LED strips under the deck above.
+ function pit(k,mark){
+  for(const p of pads(k))for(let i=0;i<3;i++)for(const s of [-1,1])mark(p.at-1.1+i*.85,p.offset+s*.33,.2,.92,i===1?0xffe14a:0xff7a1e,.025,.015,lamps,s*.75)
+  for(let d=3;d<length;d+=6)for(const s of [-1,1])mark(d,s*3.6,.14,2.6,0xfff4dc,.05,storey-1,lamps)
+  for(const s of [-1,1]){
+   for(const d of [-1.6,2.6,6.4])mark(d,s*4.1,.5,.42,0x1d2126,1.05)
+   for(const d of [.4,4.6]){mark(d,s*4.1,.34,.2,0x1a2540,1.9);mark(d-.11,s*4.1,.24,.02,0x25e0c4,1.35,.15,lamps)}
+   for(let i=0;i<28;i++)for(let j=0;j<3;j++)mark(-8+i*.8,s*4.9,.1,.78,(i+j)%2?0xf4511e:0x1b1e22,.34,-.42+j*.35)
+   for(let i=0;i<9;i++)mark(-2.5+i,s*2.85,.05,1.02,0xb9c0c5,.05,.2)
+  }
  }
  function flag(course,d,s,text,checker){
   const canvas=document.createElement('canvas');canvas.width=96;canvas.height=384
@@ -166,7 +179,7 @@ export function park981(scene,car){
  }
  for(let v=14;v<98;v+=7)tree(46.5,v,4.6)
  // Display karts beside the entrance.
- for(const [kind,u,a] of [['GR-E',101,-.5],['GR-D',107,-.7]]){
+ for(const [kind,u,a] of [['GR-E',101,-.5],['GR-D',107,-.7],['GR-X',113,-.9]]){
   const kart=gravityKart(kind);box(u,.1,136,3.4,.2,4.4,dark,a);kart.position.set(u,.2,136);kart.rotation.y=a;group.add(kart)
  }
  // Curling service ramp behind the entrance hall.
@@ -178,6 +191,6 @@ export function park981(scene,car){
  solid.strip(side(-3.2),side(3.2),0x5b6063)
  for(const e of [-3.3,3.3])solid.strip(side(e),side(e).map(([x,,z])=>[x,.75,z]),concrete)
  solid.build(true);glow.build(false)
- instances(new T.BoxGeometry(),blocks);instances(new T.IcosahedronGeometry(1,1),balls)
+ instances(new T.BoxGeometry(),blocks);instances(new T.IcosahedronGeometry(1,1),balls);instances(new T.BoxGeometry(),lamps,new T.MeshBasicMaterial())
  return group
 }
