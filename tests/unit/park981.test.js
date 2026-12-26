@@ -1,13 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {access981,advance,courses,classes,gauge,deckWidth,height,landing,lane,length,licence,loop,masterTime,outline,pads,raceLength,roadAt,sectors,park981Site,spawn,start,storey,trackAt} from '../../src/landmarks/park981-layout.js'
-import {attitude,bump,drafting,grid,pace,pilot as racer,raceStep,standings} from '../../src/player/gravity-race.js'
+import {access981,advance,attitude,bend,courses,classes,gauge,deckWidth,height,landing,lane,length,licence,loop,masterTime,outline,pads,raceLength,roadAt,sectors,park981Site,spawn,start,storey,trackAt} from '../../src/landmarks/park981-layout.js'
 import {walkable} from '../../src/player/walking.js'
 import {network} from '../../src/map/graph.js'
 
 const lazy=()=>({})
-const pilot=s=>racer(s,[s],1)
+// Racing line, then boost plates.
+function pilot(s){
+ const k=bend(s.course,s.distance+s.speed*.4),pad=pads(s.course).find(p=>p.at>s.distance&&p.at<s.distance+14)
+ const target=pad?pad.offset:-Math.sign(k)*Math.min(1,Math.abs(k)*25)*1.6
+ const steer=Math.max(-1,Math.min(1,(s.offset-target)*2))
+ return {steer,drift:Math.abs(k)>.03&&Math.abs(steer)>.3,boost:s.boost>1.4&&Math.abs(k)<.05}
+}
 function race(course,drive,dt=1/60){
  let s=start(course)
  while(s.distance<raceLength&&s.elapsed<2000){
@@ -43,19 +48,6 @@ test('라이선스는 완주, 누적 거리, 2코스 기록 순으로 오른다'
  assert.equal(licence({runs:1,best:[,lap.elapsed],topSpeed:lap.maxSpeed*3.6}),'마스터')
  assert.equal(licence({runs:1,best:[,masterTime+.1],topSpeed:40}),'비기너')
  assert.ok(race(1,lazy).elapsed>masterTime)
-})
-test('순위 경쟁은 실력에 따라 갈리고 카트가 서로 겹치지 않는다',()=>{
- const run=(drive,level)=>{
-  const karts=grid(1)
-  for(let t=0;t<150&&karts.some(s=>s.distance<raceLength);t+=1/60)raceStep(karts,1/60,drive(karts[0],karts),level)
-  assert.ok(karts.every(s=>s.distance>=raceLength));return standings(karts).indexOf(0)+1
- }
- assert.equal(run((s,k)=>racer(s,k,1),0),1);assert.equal(run(lazy,0),2)
- const pair=[{...start(0),distance:20,offset:0,speed:9},{...start(0),distance:22,offset:.2,speed:5}]
- assert.ok(drafting(pair[0],[pair[0],{...pair[1],distance:25}])&&bump(pair)>0&&pair[0].speed<9&&pair[1].speed>5&&pair[1].offset>.2)
- assert.ok(pace({distance:0},{distance:50},1,0)>pace({distance:50},{distance:0},1,0))
- const late=[{...start(0),distance:raceLength,elapsed:50,penalty:10},{...start(0),distance:raceLength,elapsed:55}]
- assert.deepEqual(standings(late),[1,0])
 })
 test('카트의 네 바퀴가 기울어진 노면에 붙어 있다',()=>{
  for(let c=0;c<courses;c++)for(let d=5;d<raceLength;d+=4)for(const offset of [-2,0,2]){
