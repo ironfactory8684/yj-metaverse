@@ -63,3 +63,5 @@ Three.js로 영종도의 도로와 해안, 공항을 탐험하는 멀티플레�
 3. deploy/guestbook에서 docker compose up -d --force-recreate를 실행한다. 127.0.0.1:18093 포트를 사용한다. 단일 인스턴스로 유지하며 최신 100건은 yeongjong_posts 볼륨의 .guestbook.json에 저장된다. 백업 시 해당 볼륨을 포함한다.
 4. 전용 Nginx는 127.0.0.1:18094에서 실행된다. docker compose exec -T nginx nginx -t로 확인하고 최초 1회 tailscale funnel --bg --set-path=/yeongjong http://127.0.0.1:18094 를 실행한다. 기존 루트는 3201을 유지한다.
 5. 영종도 사이트를 재배포하고 /api/guestbook의 GET 응답이 200인지 확인한다. 서로 다른 브라우저에서 작성·열람 및 본인 삭제를 확인한다.
+
+9.81파크 전체 기록도 같은 서버의 `/api/race981`이 맡고, `yeongjong_posts` 볼륨의 `.race981.json`에 저장한다. 처음 배포할 때는 `server/race981.mjs`도 복사한 뒤 3번 명령을 다시 실행하고 `/api/race981`의 GET 응답이 200인지 확인한다. 로컬에서는 현재 폴더의 `.race981.json`을 사용한다.

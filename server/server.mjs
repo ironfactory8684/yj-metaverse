@@ -1,4 +1,5 @@
 import guestbook from './guestbook.mjs'
+import race981 from './race981.mjs'
 import {scareDeer} from '../src/regions/deer-motion.js'
 import {reserveSeat,syncCars} from './car-seats.mjs'
 import {kick} from '../src/regions/football.js'
@@ -16,6 +17,7 @@ const types={html:'text/html; charset=utf-8',js:'text/javascript',json:'applicat
 const assets=/^(?:src\/(?:[a-z]+\/)?[a-z0-9-]+\.js|index\.html|loop\.html|assets\/data\/(?:island|names|south)\.json|assets\/textures\/history\/(?:granite_tile|asphalt_02|granite_tile_normal|asphalt_02_normal|leafy_grass|japanese_zelkova_bark)\.jpg|assets\/textures\/coast\/(?:coast_sand_02|concrete_floor_02|concrete_pavers_02)\.jpg|assets\/textures\/sun\/\d{3}\.jpg|assets\/textures\/(?:facades|tree|waterfront|skycity)\.png|pedestrian\/(?:actor\.glb|fallback\.js)|node_modules\/three\/(?:build\/three(?:\.core)?\.module\.js|examples\/jsm\/(?:loaders\/GLTFLoader|utils\/(?:BufferGeometryUtils|SkeletonUtils))\.js))$/
 const server=http.createServer((req,res)=>{
  const path=req.url.split('?')[0].slice(1)||'index.html'
+ if(path==='api/race981')return race981(req,res)
  if(path==='api/guestbook')return guestbook(req,res)
  if(!['GET','HEAD'].includes(req.method)||!assets.test(path))return res.writeHead(404).end()
  const file=new URL('../'+path,import.meta.url),stat=statSync(file,{throwIfNoEntry:false})

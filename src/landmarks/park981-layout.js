@@ -66,27 +66,33 @@ export function roadAt(course,d,offset=0){
  return {...p,y:p.y+.42+bank*offset,bank}
 }
 
+// Height, pitch and roll that rest the four tyres on the banked, falling road.
+// Seen from the driver, +x of the kart is the left, where the offset grows.
+export function attitude(course,d,offset){
+ const y=(a,b)=>roadAt(course,d+a*.8,offset+b*.55).y
+ const fl=y(1,1),fr=y(1,-1),rl=y(-1,1),rr=y(-1,-1)
+ return {y:(fl+fr+rl+rr)/4,pitch:Math.atan((rl+rr-fl-fr)/3.2),roll:Math.atan((fl+rl-fr-rr)/2.2)}
+}
+
 // Boost plates sit off the centre line, so taking one costs a little steering.
 export const pads=course=>[.15,.32,.48,.65,.82].map((f,i)=>({at:f*raceLength,offset:(i+course)%2?1.3:-1.3}))
 export const gauge=4 // seconds of boost a full gauge holds
 export const start=(course=0)=>({course,distance:0,speed:0,offset:0,elapsed:0,g:0,maxG:0,maxSpeed:0,boost:0,turbo:0,drift:0,kerb:false,missions:[],splits:[]})
 // steer: -1 left, 1 right. The outside of the oval, positive offset, lies on the left.
-// drift swings the kart wide and fills the gauge, draft is a rival's slipstream and
-// pace separates rivals. Missions belong to GR-X as in Jeju; the rest is game rules.
-export function advance(state,dt,{steer=0,brake=false,boost=false,drift=false,draft=false,pace=0}={}){
+// drift swings the kart wide and fills the gauge. Missions belong to GR-X as in Jeju; the rest is game rules.
+export function advance(state,dt,{steer=0,brake=false,boost=false,drift=false}={}){
  const s={...state,missions:[...state.missions],splits:[...state.splits]},car=classes[s.course],plates=pads(s.course)
  const gain=x=>{s.boost=Math.min(gauge,s.boost+x)}
  if(boost&&s.boost>0&&!s.turbo){s.turbo=s.boost;s.boost=0}
  for(let left=Math.min(dt,1);left>1e-9&&s.distance<raceLength;){
   const h=Math.min(left,1/60);left-=h;s.elapsed+=h
   const k=bend(s.course,s.distance),v=s.speed,sliding=drift&&Math.abs(steer)>.3&&v>5&&!s.kerb
-  let a=9.81*(height/length-.011)-.0034*v*v-(brake?5:0)+pace+Math.max(0,5-v*.5)
+  let a=9.81*(height/length-.011)-.0034*v*v-(brake?5:0)+Math.max(0,5-v*.5)
   if(s.startup&&s.elapsed<2)a+=1.5
-  if(draft){a+=1;gain(.12*h)}
   if(s.turbo){a+=7;s.turbo=Math.max(0,s.turbo-h)}
   s.drift=sliding?s.drift+h:0
   if(sliding){a-=.7;gain(Math.min(.6,Math.abs(k)*v*.9)*h)}
-  const limit=(s.turbo?car.boost:Math.min(car.max,40))/3.6*(1+pace*.1+(draft?.06:0))
+  const limit=(s.turbo?car.boost:Math.min(car.max,40))/3.6
   s.speed=Math.max(.8,v>limit?Math.max(limit,v+Math.min(a,-2.5)*h):Math.min(limit,v+a*h))
   s.offset+=(k*v*v*(sliding?.26:.2)-steer*Math.min(v,6)*(sliding?.85:.6))*h
   s.kerb=Math.abs(s.offset)>lane

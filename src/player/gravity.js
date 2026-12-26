@@ -1,31 +1,15 @@
 import * as T from '../../node_modules/three/build/three.module.js'
-import {advance,bend,classes,courses,landing,length,licence,raceLength,roadAt,start,world} from '../landmarks/park981-layout.js'
-import {attitude,drafting,grid,raceStep,rivals,standings} from './gravity-race.js'
+import {advance,attitude,bend,classes,courses,landing,length,licence,raceLength,roadAt,start,world} from '../landmarks/park981-layout.js'
 import {gravityHud,lapText} from './gravity-hud.js'
 import {gravityKart} from './gravity-kart.js'
+import {gravityRecords} from './gravity-records.js'
 import {gravitySound} from './gravity-sound.js'
 
 const returnSpeed=12/3.6,key='race981-2',{abs,min,max,exp,sin,cos,PI,random}=Math
-const levels=['테스터','비기너','베테랑','마스터'],numbers={'GR-E':'912','GR-D':'510','GR-X':'962'}
+const numbers={'GR-E':'912','GR-D':'510','GR-X':'962'}
 function load(){try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
 const kmh=v=>Math.round(v*3.6)+' km/h'
 
-// A seated rival in racing overalls and helmet, posed for gravityKart()'s seat.
-function racer(tint){
- const g=new T.Group(),suit=new T.MeshStandardMaterial({color:tint,roughness:.7}),dark=new T.MeshStandardMaterial({color:0x16191d,roughness:.2}),shell=new T.MeshStandardMaterial({color:0xf2f3f1,roughness:.3})
- const limb=(a,b,r,m)=>{
-  const p=new T.Vector3(...a),d=new T.Vector3(...b).sub(p),mesh=new T.Mesh(new T.CapsuleGeometry(r,d.length(),4,8),m)
-  mesh.position.copy(p).addScaledVector(d,.5);mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());mesh.castShadow=true;g.add(mesh)
- }
- limb([0,.42,-.17],[0,.84,-.24],.17,suit)
- for(const s of [-1,1]){
-  limb([s*.2,.88,-.2],[s*.27,.66,.08],.055,suit);limb([s*.27,.66,.08],[s*.17,.76,.33],.048,suit)
-  limb([s*.1,.4,-.05],[s*.13,.52,.34],.075,suit);limb([s*.13,.52,.34],[s*.11,.3,.7],.06,suit)
- }
- const helmet=new T.Mesh(new T.SphereGeometry(.165,18,14),shell);helmet.position.set(0,1.17,-.2);helmet.scale.z=1.12
- const visor=new T.Mesh(new T.SphereGeometry(.168,18,8,-.95,1.9,1.15,.62).rotateY(PI/2),dark);visor.position.copy(helmet.position);visor.scale.z=1.13
- helmet.castShadow=true;g.add(helmet,visor);return g
-}
 function startGantry(){
  const g=new T.Group(),dark=new T.MeshStandardMaterial({color:0x1d2126,roughness:.6})
  const box=(x,y,w,h,m=dark)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,.14),m);b.position.set(x,y,0);g.add(b)}
@@ -60,21 +44,24 @@ function sparkPool(count=220){
 
 // Same interface as zipRide(), so game.js can run either one.
 export function gravityRide(scene){
- const lights=startGantry(),sparks=sparkPool(),sound=gravitySound(),hud=gravityHud(sound),built=new Map()
+ const lights=startGantry(),sparks=sparkPool(),sound=gravitySound(),records=gravityRecords(),hud=gravityHud(sound,rename),built=new Map()
  const flames=[-.17,.17].map(x=>{const m=new T.Mesh(new T.ConeGeometry(.1,.95,12).rotateX(-PI/2),new T.MeshBasicMaterial({color:0x58e6ff,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false}));m.position.set(x,.42,-1.72);return m})
  scene.add(lights,sparks.mesh);lights.visible=sparks.mesh.visible=false
+ function rename(name){
+  saved.name=name;store()
+  return records.send({name})
+ }
  // idle → ready → lights → racing → return, then again or leave.
- let state='idle',first=false,course=2,karts=grid(course),rigs=[],sample,timer=0,delay=0,reaction=null,saved=load(),result=null
- let steer=0,slip=0,shake=0,side=0,fov=64,time=0,place=karts.length,said=0,trail=0
- const spec=()=>classes[course],expert=()=>spec().kart==='GR-X',me=()=>karts[0],locked=()=>expert()&&licence(saved)!=='마스터'
- function rig(i){
-  const id=spec().kart+i
-  if(!built.has(id)){
-   const g=new T.Group(),r=rivals[i-1],kart=gravityKart(spec().kart,r?.number??numbers[spec().kart],r?.tint)
-   g.add(kart);g.kart=kart.userData;if(r)g.add(racer(r.tint))
-   scene.add(g);built.set(id,g)
+ let state='idle',first=false,course=2,run=start(course),rig,sample,timer=0,delay=0,reaction=null,saved=load(),result=null
+ let steer=0,slip=0,shake=0,side=0,fov=64,time=0,trail=0
+ const spec=()=>classes[course],expert=()=>spec().kart==='GR-X',locked=()=>expert()&&licence(saved)!=='마스터'
+ function store(){try{localStorage.setItem(key,JSON.stringify(saved))}catch{}}
+ function rigFor(kind){
+  if(!built.has(kind)){
+   const g=new T.Group(),kart=gravityKart(kind,numbers[kind])
+   g.add(kart);g.kart=kart.userData;scene.add(g);built.set(kind,g)
   }
-  return built.get(id)
+  return built.get(kind)
  }
  const poseOf=s=>(d,offset=s.offset)=>{const p=roadAt(course,d,offset),[x,z]=world(p.u,p.v);return {x,y:p.y,z,bank:p.bank}}
  function locate(s,lean=0){
@@ -82,62 +69,56 @@ export function gravityRide(scene){
   return {...p,distance:s.distance,speed:s.speed,road:Math.atan2(q.z-p.z,q.x-p.x),yaw:Math.atan2(q.z-p.z,q.x-p.x)+lean,pose}
  }
  function select(i){
-  course=i;karts=grid(course);state='ready';result=reaction=null;steer=slip=shake=trail=0;place=karts.length;side=karts[0].offset
+  course=i;run=start(course);state='ready';result=reaction=null;steer=slip=shake=trail=side=0
   for(const g of built.values())g.visible=false
-  rigs=karts.map((s,i)=>rig(i));rigs[0].add(...flames);for(const f of flames)f.visible=false
-  sample=locate(me())
+  rig=rigFor(spec().kart);rig.add(...flames);for(const f of flames)f.visible=false
+  sample=locate(run)
   const a=roadAt(course,12),[x,z]=world(a.u,a.v)
-  lights.position.set(x,a.y+2.45,z);lights.rotation.y=-PI/2-locate({...me(),distance:12,offset:0}).yaw
+  lights.position.set(x,a.y+2.45,z);lights.rotation.y=-PI/2-locate({...run,distance:12,offset:0}).yaw
   hud.show(state);dress()
  }
  function dress(dt=0){
-  karts.forEach((s,i)=>{
-   const g=rigs[i],turn=i?max(-1,min(1,(s.offset-(g.was??s.offset))/max(dt,.001)*-.35)):steer
-   g.lean=i?(g.lean??0)+((dt?turn*.16:0)-(g.lean??0))*min(1,dt*6):slip
-   const p=i?locate(s,g.lean):sample,u=g.kart,tilt=attitude(course,s.distance,s.offset)
-   g.position.set(p.x,tilt.y+.01,p.z);g.rotation.set(tilt.pitch,PI/2-p.yaw,tilt.roll,'YXZ');g.visible=true;g.was=s.offset
-   u.wheel.rotation.z+=((turn||bend(course,s.distance)*6)*.8-u.wheel.rotation.z)*min(1,dt*9)
-   for(const f of u.front)f.rotation.y+=(-turn*.38-f.rotation.y)*min(1,dt*9)
-   for(const w of u.spin)w.rotation.x+=s.speed*dt/u.radius
-   u.brake.emissiveIntensity=i===0&&me().braking?2.6:.35
-  })
+  const u=rig.kart,tilt=attitude(course,run.distance,run.offset)
+  rig.position.set(sample.x,tilt.y+.01,sample.z);rig.rotation.set(tilt.pitch,PI/2-sample.yaw,tilt.roll,'YXZ');rig.visible=true
+  u.wheel.rotation.z+=((steer||bend(course,run.distance)*6)*.8-u.wheel.rotation.z)*min(1,dt*9)
+  for(const f of u.front)f.rotation.y+=(-steer*.38-f.rotation.y)*min(1,dt*9)
+  for(const w of u.spin)w.rotation.x+=run.speed*dt/u.radius
+  u.brake.emissiveIntensity=run.braking?2.6:.35
  }
  function go(early){
   state='racing';timer=0;hud.show(state);sound.go()
-  if(early){me().penalty=10;hud.shout('부정출발 +10초',1.8)}else hud.shout('GO!',.8)
+  if(early){run.penalty=10;hud.shout('부정출발 +10초',1.8)}else hud.shout('GO!',.8)
  }
  function rocket(wait){
-  reaction=wait;me().startup=wait<=.4
-  hud.shout(me().startup?`스타트업! ${wait.toFixed(2)}초`:`반응 ${wait.toFixed(2)}초`,1.3)
+  reaction=wait;run.startup=wait<=.4
+  hud.shout(run.startup?`스타트업! ${wait.toFixed(2)}초`:`반응 ${wait.toFixed(2)}초`,1.3)
  }
  function finish(){
   state='return'
-  const s=me(),total=s.elapsed+(s.penalty??0),old=saved.best?.[course],before=licence(saved),rank=standings(karts).indexOf(0)+1,fresh=old===undefined||total<old
-  const best=[...saved.best??[]],splits=[...saved.splits??[]]
+  const s=run,total=s.elapsed+(s.penalty??0),old=saved.best?.[course],before=licence(saved),fresh=old===undefined||total<old
+  const best=[...saved.best??[]],splits=[...saved.splits??[]],laps=[...saved.laps??[]]
   if(fresh){best[course]=total;splits[course]=s.splits}
-  saved={runs:(saved.runs??0)+1,wins:(saved.wins??0)+(rank===1),metres:(saved.metres??0)+(spec().kart==='GR-E'?raceLength:0),best,splits,
+  // The fastest lap is sent every time, so one missed offline still reaches the board.
+  if(!laps[course]||total*1000<laps[course].time)laps[course]={course,time:Math.floor(total*1000+1e-6),kmh:s.maxSpeed*3.6,g:s.maxG}
+  saved={name:saved.name,runs:(saved.runs??0)+1,metres:(saved.metres??0)+(spec().kart==='GR-E'?raceLength:0),best,splits,laps,
    topSpeed:course===1&&fresh?s.maxSpeed*3.6:saved.topSpeed??0}
-  try{localStorage.setItem(key,JSON.stringify(saved))}catch{}
-  const now=licence(saved)
+  store()
+  const now=licence(saved),raced=course
   result={total,badge:[fresh?'최고 기록!':`최고 기록 ${lapText(old)}`,now!==before&&`${now} 라이선스 획득!`,s.penalty&&'부정출발 +10초'].filter(Boolean).join('<br>'),
-   text:`${spec().name} ${total.toFixed(3)}초 · ${rank}위${now!==before?` · ${now} 라이선스 획득!`:''}`}
-  hud.show(state);hud.shout(rank===1?'우승!':`${rank}위 완주`,2);sound.finish(rank===1)
+   text:`${spec().name} ${total.toFixed(3)}초${now!==before?` · ${now} 라이선스 획득!`:''}`}
+  hud.show(state);hud.shout(fresh?'최고 기록!':'완주!',2);sound.finish(fresh)
+  records.send({...laps[course],name:saved.name}).then(ok=>{
+   const mine=records.of(raced)?.mine
+   if(ok&&fresh&&mine&&state==='return'&&course===raced)hud.shout(`전체 ${mine.rank}위!`,2)
+  })
  }
- const rows=()=>standings(karts).map(i=>{
-  const s=karts[i],d=s.distance-me().distance,done=s.distance>=raceLength,total=done?lapText(s.elapsed+(s.penalty??0)):'주행 중'
-  return {me:!i,name:i?rivals[i-1].name:'나',tint:rivals[i-1]?.tint,distance:s.distance,time:total,gap:!i?'':done?'완주':`${d<0?'−':'+'}${abs(d).toFixed(0)} m`}
- })
- // Finished karts drive themselves through the barrier-lined run-out and queue up.
+ // The finished kart drives itself through the barrier-lined run-out.
  function coast(dt){
-  let room=length-1.5
-  for(const i of standings(karts)){
-   const s=karts[i];if(s.distance<raceLength)break
-   const speed=s.speed+(returnSpeed-s.speed)*(1-exp(-dt*1.6)),distance=max(s.distance,min(room,s.distance+speed*dt))
-   karts[i]={...s,speed:distance>s.distance?speed:0,turbo:0,offset:s.offset*exp(-dt),distance};room=distance-3
-  }
+  const speed=run.speed+(returnSpeed-run.speed)*(1-exp(-dt*1.6)),distance=min(length-1.5,run.distance+speed*dt)
+  run={...run,speed:distance>run.distance?speed:0,turbo:0,braking:false,offset:run.offset*exp(-dt),distance}
  }
  function spray(dt){
-  const s=me(),fx=cos(sample.yaw),fz=sin(sample.yaw)
+  const s=run,fx=cos(sample.yaw),fz=sin(sample.yaw)
   const from=(back,right,y=.08)=>[sample.x-fx*back-fz*right,sample.y+y,sample.z-fz*back+fx*right]
   for(trail+=dt*(s.kerb||s.drift||s.turbo?90:0);trail>1;trail--){
    const j=()=>random()-.5
@@ -146,17 +127,14 @@ export function gravityRide(scene){
    if(s.turbo)sparks.emit(from(1.9,j()*.5,.42),[-fx*5+j(),.6+j(),-fz*5+j()],0x59dcff,.28)
   }
  }
- function events(was,hit,dt){
-  const s=me(),now=standings(karts).indexOf(0)+1
-  said-=dt
-  if(hit>.8&&shake<.3){sound.bump(hit);shake=min(1,.4+hit*.2)}
+ function events(was){
+  const s=run
   if(s.kerb&&!was.kerb&&was.speed>7){sound.bump(.6);shake=max(shake,.35)}
   if(s.turbo>was.turbo+.05){sound.boost();hud.shout('부스터!',.8)}
   if(s.missions.length>was.missions.length){sound.chime();hud.shout(s.missions.at(-1)===1?'미션 성공 · 40 km/h':'미션 성공 · 0.92G',1.3)}
   if(was.splits.length<4&&s.splits.length===4)hud.shout('마지막 구간!',1.2)
-  if(now!==place){if(now<place&&said<=0&&timer>2){sound.chime();hud.shout(`추월! ${now}위`,1);said=1.5}place=now}
  }
- sample=locate(me())
+ sample=locate(run)
  return {
   steers:true,place:'9.81파크 · RACE 981',landing,exit:landing,
   get left(){return result?.text??'RACE 981 탑승장 앞'},
@@ -165,17 +143,17 @@ export function gravityRide(scene){
   get action(){
    if(state==='ready')return locked()?'2코스 마스터 필요':'출발 E'
    if(state==='lights')return expert()?'신호 대기 E':''
-   if(state==='racing')return me().boost>.3&&!me().turbo?'부스터 E':''
+   if(state==='racing')return run.boost>.3&&!run.turbo?'부스터 E':''
    return state==='return'?'다시 달리기 E':''
   },
   get status(){
-   return `${spec().name} ${spec().kart} `+({ready:`${spec().grade} · ${licence(saved)}`,lights:'신호 대기',racing:me().turbo?'부스터!':`${min(5,me().splits.length+1)}구간`,return:'자동 회차 중'}[state]??'')
+   return `${spec().name} ${spec().kart} `+({ready:`${spec().grade} · ${licence(saved)}`,lights:'신호 대기',racing:run.turbo?'부스터!':`${min(5,run.splits.length+1)}구간`,return:'자동 회차 중'}[state]??'')
   },
   get goal(){
    if(state==='return')return result.text
    const best=saved.best?.[course]
-   if(state!=='racing')return best?`최고 ${lapText(best)} · 우승 ${saved.wins??0}회`:`첫 기록에 도전 · 최고 ${spec().max} km/h`
-   return `${place}위 · ${me().elapsed.toFixed(1)}초 · ${kmh(me().speed)} · ${me().g.toFixed(2)}G · ${Math.ceil(raceLength-me().distance)} m`
+   if(state!=='racing')return best?`최고 ${lapText(best)}`:`첫 기록에 도전 · 최고 ${spec().max} km/h`
+   return `${run.elapsed.toFixed(1)}초 · ${kmh(run.speed)} · ${run.g.toFixed(2)}G · ${Math.ceil(raceLength-run.distance)} m`
   },
   get help(){return state==='return'?'E 다시 달리기　C 코스 변경　':(state==='ready'?'1~4 코스　':state==='lights'&&expert()?'빨간불이 꺼지면 E　':'')+'A D 조향　Space 드리프트　S 제동　E 부스터　'},
   get active(){return state!=='idle'},
@@ -183,7 +161,7 @@ export function gravityRide(scene){
   get first(){return first},
   get sample(){return sample},
   reset(){state='idle';for(const g of built.values())g.visible=false;lights.visible=sparks.mesh.visible=first=false;sparks.clear();hud.show(null)},
-  board(){saved=load();sound.start();sparks.mesh.visible=true;select(course)},
+  board(){saved=load();records.load();sound.start();sparks.mesh.visible=true;select(course)},
   select(i){if(state==='ready'||state==='return')select((i??course+1)%courses)},
   start(){
    if(state==='return')select(course)
@@ -196,7 +174,7 @@ export function gravityRide(scene){
     if(wait>=0)rocket(wait)
    }else if(state==='racing'){
     if(!expert()&&reaction===null&&timer<=.4)rocket(timer)
-    else if(me().boost>.3){const was=me();karts[0]=advance(was,0,{boost:true});events(was,0,0)}
+    else if(run.boost>.3){const was=run;run=advance(was,0,{boost:true});events(was)}
    }
   },
   toggle(){first=!first},
@@ -209,18 +187,15 @@ export function gravityRide(scene){
     timer+=dt
     if(!expert()&&timer>=delay)go(false)
    }else if(state==='racing'||state==='return'){
-    const was=me();timer+=dt
-    let hit=0
+    const was=run;timer+=dt
     if(state==='racing'){
      steer=pad.steer||on('d','arrowright')-on('a','arrowleft')
      const drift=on(' ','shift')||pad.braking&&abs(steer)>.3,brake=on('s','arrowdown')||!!pad.braking&&!drift
-     hit=raceStep(karts,dt,{steer,brake,drift},levels.indexOf(licence(saved)))
-     me().braking=brake;events(was,hit,dt)
-     if(me().distance>=raceLength)finish()
-    }else{raceStep(karts,dt,{},0);steer=0}
-    coast(dt)
+     run=advance(was,dt,{steer,brake,drift});run.braking=brake;events(was)
+     if(run.distance>=raceLength)finish()
+    }else{steer=0;coast(dt)}
    }
-   const s=me(),ease=min(1,dt*7)
+   const s=run,ease=min(1,dt*7)
    slip+=(steer*(s.drift&&state==='racing'?.42:.09)-slip)*ease
    shake=max(0,shake-dt*2.6);side+=(s.offset-side)*min(1,dt*4)
    sample=locate(s,slip);dress(dt);spray(dt);sparks.step(dt)
@@ -231,14 +206,13 @@ export function gravityRide(scene){
    lights.lamps.forEach((m,i)=>m.material.color.set(lit>=i?0xff5a1c:0x2b2f33))
    position.set(x,y-.13,z)
    sound.update({speed:s.speed,slip:s.drift?min(1,s.speed/11):0,kerb:s.kerb&&state==='racing',turbo:burn,music:state==='racing'})
-   if(state==='racing'||state==='lights')hud.update(dt,{course,run:s,rows:rows(),splits:saved.splits?.[course]&&[...saved.splits[course]],rush:max(0,min(.45,(s.speed-6)*.05))+(burn?.5:0)})
-   else if(state==='return')hud.board({title:`RACE 981<br>${spec().name} ${spec().kart}`,rows:rows(),time:lapText(result.total),badge:result.badge,
-    facts:[['최고 속도',kmh(s.maxSpeed)],['최대 횡가속도',s.maxG.toFixed(2)+'G'],['출발 반응',reaction===null?'—':reaction.toFixed(2)+'초'],['라이선스',licence(saved)],['우승',(saved.wins??0)+'회']]})
-   if(state==='racing'&&drafting(s,karts)&&said<=0&&!s.turbo){hud.shout('슬립스트림',.7);said=4}
+   if(state==='racing'||state==='lights')hud.update(dt,{course,run:s,board:records.of(course),splits:saved.splits?.[course]&&[...saved.splits[course]],rush:max(0,min(.45,(s.speed-6)*.05))+(burn?.5:0)})
+   else if(state==='return')hud.board({title:`RACE 981 <br>${spec().name} ${spec().kart}`,records,course,name:saved.name,time:lapText(result.total),badge:result.badge,
+    facts:[['최고 속도',kmh(s.maxSpeed)],['최대 횡가속도',s.maxG.toFixed(2)+'G'],['출발 반응',reaction===null?'—':reaction.toFixed(2)+'초'],['라이선스',licence(saved)],['완주',saved.runs+'회']]})
    return false
   },
   camera(cam){
-   const s=me(),jolt=n=>(shake*.09+(s.turbo&&state==='racing'?.012:0)+(s.speed/16)**2*.006)*sin(time*n)
+   const s=run,jolt=n=>(shake*.09+(s.turbo&&state==='racing'?.012:0)+(s.speed/16)**2*.006)*sin(time*n)
    let aim=64
    if(state==='ready'||state==='return'){
     const a=sample.road+(state==='ready'?.55:PI*.1)+sin(time*.3)*.5,d=state==='ready'?4.6:4.2
