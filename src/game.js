@@ -203,8 +203,12 @@ function lotCar(color){
 }
 const sanctuary=church(scene,lotCar)
 const city=district(scene,lotCar,data)
+import {bmwLabel,bmwSite,trackName,world as bmwWorld} from './landmarks/bmw-layout.js'
+import {bmwViews,drivingCenter} from './landmarks/bmw.js'
+bmwSite(data)
+const bmw=drivingCenter(scene,lotCar,data)
 const net=network(data.roads),places=locations(net)
-const terminalEdges=new Set(net.edges.filter(terminalRoad).flatMap(e=>[e,e.reverse]))
+const terminalEdges=new Set(net.edges.filter(e=>terminalRoad(e)||e.name===trackName).flatMap(e=>[e,e.reverse]))
 gradeAirport(net.edges)
 const platforms=bridges(scene,net.edges,lotCar)
 seaBridges(scene,net)
@@ -330,6 +334,7 @@ function jump(p,carMode=false){
  const {x,z}=point(driver);terrain(x,z);place(player,driver);paused=false
  if(!carMode&&!p.e.crossing&&!p.arrival&&!p.site?.key.startsWith("t")){
   if(p.shore){const [x,,z,a,elevation]=p.shore.spawn;setFoot({x,z},a);pitch=elevation??0}
+  else if(p.label===bmwLabel){const [x,z]=bmwWorld(47,-20);setFoot({x,z},.963);pitch=.11}
   else if(p.label==='구읍뱃터')setFoot({x,z},pierHeading)
   else if(p.label==='왕산해수욕장')setFoot({x:-11534,z:3925},-1.68)
   else if(p.label==='마시안해변')setFoot({x:-7334,z:6595},-2.35)
@@ -379,8 +384,9 @@ const requestedSite=sites.find(s=>query.has(s.key))
 const railStart=['yeongjong','unseo','cargo','t1','t2'].indexOf(query.get('arex'))
 const initialPitch=query.has('soccer')?0:query.has('futsal')?1:-1
 const stationBus=query.get('bus')==='station'
-const start=stationBus?'영종역':query.has('bus')?'영종하늘도서관':initialPitch>=0?'하늘체육공원':railStart>=0?(railStart<3?railStops[railStart][0]:sites[railStart-3].label):query.has('yeongjong-station')?'영종역':query.has('unseo')?'운서역':crossings.find(c=>query.has(c.key))?.label??(query.has('walk')?'영종하늘도시':null)??southern.find(q=>query.has(q.key))?.label??mountainSites.find(q=>query.has(q.key))?.label??waterfront.find(q=>query.has(q.key))?.label??(requestedSite&&query.has("arrival")?places.find(p=>p.arrival&&p.label.includes(requestedSite.key[1]+"터미널")).label:requestedSite?.label??(query.has('sammok')?'삼목항':query.has('wangsan-beach')?'왕산해수욕장':query.has('masian')?'마시안해변':query.has('wangsan')?'왕산마리나항':query.has('eulwang')?'을왕리해수욕장':query.has('church')?'영종중앙교회':query.has('jin')?'영종진':query.has('seaside')?'씨사이드파크':query.has('port')?'구읍뱃터':query.has('drive')||query.has('city')?'영종하늘도시':'씨사이드파크'))
-jump(places.find(p=>p.label===start),query.has('drive')||query.has('city'))
+const start=query.has('bmw')?bmwLabel:stationBus?'영종역':query.has('bus')?'영종하늘도서관':initialPitch>=0?'하늘체육공원':railStart>=0?(railStart<3?railStops[railStart][0]:sites[railStart-3].label):query.has('yeongjong-station')?'영종역':query.has('unseo')?'운서역':crossings.find(c=>query.has(c.key))?.label??(query.has('walk')?'영종하늘도시':null)??southern.find(q=>query.has(q.key))?.label??mountainSites.find(q=>query.has(q.key))?.label??waterfront.find(q=>query.has(q.key))?.label??(requestedSite&&query.has("arrival")?places.find(p=>p.arrival&&p.label.includes(requestedSite.key[1]+"터미널")).label:requestedSite?.label??(query.has('sammok')?'삼목항':query.has('wangsan-beach')?'왕산해수욕장':query.has('masian')?'마시안해변':query.has('wangsan')?'왕산마리나항':query.has('eulwang')?'을왕리해수욕장':query.has('church')?'영종중앙교회':query.has('jin')?'영종진':query.has('seaside')?'씨사이드파크':query.has('port')?'구읍뱃터':query.has('drive')||query.has('city')?'영종하늘도시':'씨사이드파크'))
+const trackStart=query.has('bmw')&&query.has('drive')?net.nearest(-1092,3087,e=>e.name===trackName):null
+jump(trackStart??places.find(p=>p.label===start),query.has('drive')||query.has('city'))
 if(start==='백운산'&&mode==='walk'&&hikingStarts.has(query.get('hike'))){
  const [[x,z],[u,v]]=hikingStarts.get(query.get('hike'))
  setFoot({x,z},Math.atan2(v-z,u-x))
@@ -2266,6 +2272,8 @@ function tick(dt){
  city.visible=range<1150
  coast.yongyu.visible=Math.hypot(x-yongyu.x,z-yongyu.z)<790
  coast.visible=x>450&&x<8200&&z> -1150&&z<2650
+ const bmwDistance=Math.hypot(x+1270,z-3010)
+ bmw.visible=bmwDistance<1150
  const churchDistance=Math.hypot(x-5017,z-241)
  sanctuary.visible=churchDistance<1150
  fly(clock)
@@ -2278,8 +2286,8 @@ function tick(dt){
  for(const c of crossings)c.group.visible=!!crossing||Math.hypot(x-c.x,z-c.z)<(c.key==='incheon'?9300:4500)
  baegun.visible=Math.hypot(x-1650,z+700)<3200
  const mountain=mode==='walk'&&(inHermitage(x,z)||elevation(x,z)>0)
- scene.fog.density=climate.density(mountain?.00035:crossing?.00051:.00165)
- const park=crossing?.views||shore?.views||(Math.hypot(x+675,z+320)<350?unseoViews:null)||(mountain?(inHermitage(x,z)?hermitageViews:mountainViews):null)||western|| (gateway?gateway:churchDistance<95?churchViews:(x>6789||x>6745&&z<170)&&x<7240&&z> -73&&z<194?jinViews:
+ scene.fog.density=climate.density(streetViews===bmwViews&&panorama===2?.0005:mountain?.00035:crossing?.00051:.00165)
+ const park=(bmwDistance<460?bmwViews:null)||crossing?.views||shore?.views||(Math.hypot(x+675,z+320)<350?unseoViews:null)||(mountain?(inHermitage(x,z)?hermitageViews:mountainViews):null)||western|| (gateway?gateway:churchDistance<95?churchViews:(x>6789||x>6745&&z<170)&&x<7240&&z> -73&&z<194?jinViews:
   x>6150&&x<6800&&z>=148&&Math.abs(z-220+.73*(x-6686))<110?railViews:null)
  streetViews=park||(range<350?cityViews:portViews)
  $('pan').hidden=mode==='ride'||!park&&range>=350&&Math.hypot(x-7200,z+200)>280
@@ -2287,7 +2295,9 @@ function tick(dt){
  const view=cam.aspect<1&&shore?.key==='silmi'&&panorama===2
   ?[-9180,144,9650,.42,-.78,streetViews[panorama][5]]:streetViews[panorama]
  const fov=view&&streetViews===jinViews&&panorama>=40?Math.min(94,Math.max(44,2*Math.atan(.76/cam.aspect)*180/PI)):view&&streetViews===portViews&&panorama>=5?Math.min(106,Math.max(62,2*Math.atan(.77/cam.aspect)*180/PI)):view&&streetViews===jinViews?Math.min(102,Math.max(62,2*Math.atan(.59/cam.aspect)*180/PI)):view&&(gateway||streetViews===churchViews)?Math.min(105,Math.max(70,2*Math.atan(.72/cam.aspect)*180/PI)):62
- if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
+ // A distant near plane keeps road layers apart in the driving centre's aerial view.
+ const near=view&&streetViews===bmwViews&&view[1]>100?3:.08
+ if(cam.fov!==fov||cam.near!==near){cam.fov=fov;cam.near=near;cam.updateProjectionMatrix()}
  $('pan').textContent=view?view[5]+' · 다음 V':'거리 보기 V'
  const center=view&&park?new V(...view):view?(streetViews===cityViews?cityPoint:street)(...view):player.position
  document.body.classList.toggle("viewing",!!view)

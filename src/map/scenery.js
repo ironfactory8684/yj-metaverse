@@ -6,6 +6,7 @@ import {bounds,terrainHeight,fillGrid} from '../terrain/elevation.js'
 import {parkStreet} from '../regions/park-streets.js'
 import {parkFrontages} from './park-frontages.js'
 import {avenue,replaces} from '../regions/district.js'
+import {trackName} from '../landmarks/bmw-layout.js'
 import {harborRoad} from '../regions/harbor.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 const palette=new Map()
@@ -215,7 +216,7 @@ export function scenery(scene,data,net){
  const drawRelief=reliefTiles(data,cell)
  for(const e of net.edges){
   const {a,b}=e
-  if(a.level||b.level)continue
+  if(a.level||b.level||e.name===trackName)continue
   const tile=cell((a.x+b.x)/2,(a.z+b.z)/2)
   tile.roads.push(e)
   if(!tile.relief&&!cell(a.x,a.z).relief&&!cell(b.x,b.z).relief)pave(e,ground,paving)
@@ -262,7 +263,7 @@ export function scenery(scene,data,net){
   return mat
  }
  const landMaterial=elevatedSurface(-.32),walkMaterial=elevatedSurface(-.055)
- for(const block of data.buildings)if(block[2]!=='port-shops'&&block[2]!=='port-entry'&&block[2]!=='park-block'&&block[2]!=='yongyu'&&!publicFootprints.has(block[1][0].join(',')))cell(...block[1][0]).blocks.push(block)
+ for(const block of data.buildings)if(block[2]!=='port-shops'&&block[2]!=='port-entry'&&block[2]!=='park-block'&&block[2]!=='yongyu'&&block[2]!=='bmw'&&!publicFootprints.has(block[1][0].join(',')))cell(...block[1][0]).blocks.push(block)
  const nature=vegetation(data,net,cell,size)
  const leaf=new T.MeshLambertMaterial()
  const pole=new T.CylinderGeometry(.075,.14,8,7),arm=new T.BoxGeometry(.23,.17,2.8)

@@ -37,6 +37,7 @@ export function fillGrid(mask,ring,value){
 // Existing hand-built platforms, station entrances, parks and Baegun
 // have their own vertical datum. Feather the DEM into their boundaries.
 function fixed(x,z){
+ if(x>=-1600&&x<=-960&&z>=2640&&z<=3520)return true
  if(x>=-40&&x<=3240&&z>=-1540&&z<=840)return true
  if(x>3150&&z> -750&&z<2000||x>850&&z>1200&&z<2800)return true
  if(Math.abs(x+640)<490&&Math.abs(z+270)<460)return true
