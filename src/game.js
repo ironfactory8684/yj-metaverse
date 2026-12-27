@@ -1,4 +1,4 @@
-import {fallsLocal,fallsYaw,stairHeight,summit} from './regions/falls-layout.js'
+import {fallsEntrance,nearFalls,fallsLocal,fallsYaw,stairHeight,summit} from './regions/falls-layout.js'
 import {oceanStay} from './regions/ocean-stay.js'
 import {seasideTable as createTable} from './regions/seaside-table.js'
 import {environment} from './environment/environment.js'
@@ -1533,7 +1533,24 @@ if(indoor?.hall.doors&&query.has('escalator')){
 const jinWalk=document.createElement('button')
 jinWalk.id='jinWalk';jinWalk.hidden=true;jinWalk.textContent='여기서 걷기 E'
 $('pan').after(jinWalk)
+function offerFallsEntry(){
+ if(indoor)return false
+ if(panorama)return streetViews===railViews&&railViews[panorama]?.[5]==='경관폭포'
+ const {x,y,z}=player.position
+ if(!onFoot()||y>=.2||!nearFalls(x,z))return false
+ const local=fallsLocal(x,z)
+ if(local&&Math.abs(local[1]+12)<1.2&&local[0]>=-9.4&&local[0]<14)return false
+ return distance(player.position,fallsEntrance)>8
+}
 function walkFromView(){
+ if(offerFallsEntry()){
+  if(mode==='car')parkCar(driver)
+  driver.path=[];driver.target=null
+  panorama=look=tilt=0;paused=false
+  pad.reset()
+  setFoot(fallsEntrance,fallsYaw)
+  return
+ }
  if(streetViews!==jinViews||!panorama||(panorama>=21&&panorama<30||panorama>=40))return
  const [x,,z,a]=jinViews[panorama]
  if(mode==='car')parkCar(driver)
@@ -2613,7 +2630,9 @@ function hud(){
  shoreButton.hidden=!action
  if(action)shoreButton.textContent=action+' E'
 
- jinWalk.hidden=!!indoor||!panorama||streetViews!==jinViews||(panorama>=21&&panorama<30||panorama>=40)
+ const fallsEntry=offerFallsEntry()
+ jinWalk.hidden=!fallsEntry&&(!!indoor||!panorama||streetViews!==jinViews||(panorama>=21&&panorama<30||panorama>=40))
+ if(!jinWalk.hidden)jinWalk.textContent=fallsEntry?'전망대 입구로 E':'여기서 걷기 E'
  downButton.hidden=readButton.hidden=true
  testButton.hidden=true
  const historyDoor=nearHistory(),showroomDoor=nearShowroom(),libraryEntry=nearLibrary(),publicDoor=publicEntry()
@@ -2686,7 +2705,8 @@ function hud(){
   }
   if(riding)$('place').textContent=section(rideDistance)
   if(walking&&fallsLocal(pos.x,pos.z))$('place').textContent=player.position.y>=summit-.01?'씨사이드파크 · 바다 전망대':'씨사이드파크 · 경관폭포'
-  if(walking&&(landmark===museum||libraryEntry||publicDoor))$('goal').textContent='정문으로 걷기 · E 입장'
+  if(walking&&!panorama&&distance(player.position,fallsEntrance)<=8)$('goal').textContent='바다 전망대 · 동굴 안 계단으로 올라가기'
+  else if(walking&&(landmark===museum||libraryEntry||publicDoor))$('goal').textContent='정문으로 걷기 · E 입장'
   else if(walking&&parkedRoad&&streetViews!==mountainViews&&streetViews!==hermitageViews){
    const target=parkedCar.position,delta=wrap(Math.atan2(target.z-pos.z,target.x-pos.x)-heading)
    const direction=Math.abs(delta)<.4?'↑':Math.abs(delta)>2.6?'↓':delta>0?'→':'←'

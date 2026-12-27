@@ -3,13 +3,17 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {walkable,floorAt} from '../../src/player/walking.js'
 import {track} from '../../src/transport/rail.js'
-import {fallsDistance,summit} from '../../src/regions/falls-layout.js'
+import {fallsDistance,fallsEntrance,fallsYaw,summit} from '../../src/regions/falls-layout.js'
 
 test('walk from the park through the cliff to the sea rail and back',()=>{
  const canWalk=walkable(JSON.parse(readFileSync(new URL('../../assets/data/island.json',import.meta.url))))
  const p=track(fallsDistance),c=Math.cos(p.yaw),s=Math.sin(p.yaw)
  const point=(u,v)=>[p.x-u*c+v*s,p.z-u*s-v*c]
- let [x,z]=point(16,-12),y=floorAt(x,z)
+ let {x,z}=fallsEntrance
+ assert.deepEqual([x,z],point(16,-12))
+ assert.equal(fallsYaw,p.yaw)
+ let y=floorAt(x,z)
+ assert.ok(canWalk(x,z,y))
  function walk(u,v){
   const [a,b]=point(u,v),n=Math.ceil(Math.hypot(a-x,b-z)/.18)
   const dx=(a-x)/n,dz=(b-z)/n
