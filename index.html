@@ -286,6 +286,16 @@ body:has(#atlas:not([hidden])){touch-action:auto}
  #choice{width:100%} #choice small{display:none}
  #atlas .row{gap:4px;font-size:12px}
 }
+#together{box-sizing:border-box;width:min(460px,92vw);max-height:84dvh;padding:18px;background:#102133;color:white;border:1px solid #ffffff33;border-radius:20px;pointer-events:auto;touch-action:pan-y;text-shadow:none}
+#together::backdrop{background:#061324b0}
+#together h2{margin:0 auto 0 0;font-size:20px}#together h3{margin:18px 0 8px;font-size:15px;color:#ffdd96}
+#together button{min-height:44px;padding:8px 14px;border-radius:12px;font-size:14px}
+#together button:disabled{opacity:.5}
+#nameForm{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14px}
+#visitorName{flex:1;min-width:0;height:44px;box-sizing:border-box;padding:0 12px;border:0;border-radius:10px;font:600 16px system-ui;user-select:text}
+#phrases{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#visitors{list-style:none;margin:0;padding:0}#visitors li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid #ffffff1f}
+#visitorCount{margin:0 0 6px;font-weight:400}#togetherStatus{display:block;min-height:20px;color:#ffdd96}
 #olderNotes{display:block;margin:0 20px 20px}#olderNotes[hidden]{display:none}
 </style>
 <div id="splash">
@@ -344,7 +354,14 @@ body:has(#atlas:not([hidden])){touch-action:auto}
 <div id="hotelBar"  hidden><input id="hotelView" hidden type="range" min="-1" max="1" step=".01" value="0" aria-label="창밖 좌우 둘러보기"><button id="hotelSleep" hidden>침대에 눕기</button><button id="hotelNext">체크인</button><button id="hotelExit">산책 복귀</button></div>
 <div id="mealControls" hidden><strong id="dishName"></strong><button hidden id="coffee">커피 마시기</button><button hidden id="bread">빵 먹기</button><button id="moreFood" hidden>한 입 더 · E</button><button id="leaveMeal">산책으로 돌아가기</button></div>
 <div id="hud"><div id="mobileWalk"><button id="stick" aria-label="이동 조이스틱"><i></i></button>
-<div id="pedals"><button id="recover">도로 복귀</button><button id="brake">브레이크</button></div><div id="poses"><button data-pose="dance"><span>🎵</span>춤</button><button data-pose="sit"><span>🧘</span>바닥 앉기</button><button data-pose="wave"><span>👋</span>인사</button><button id="leap">점프</button></div></div><article id="exhibit" hidden><button id="exClose" aria-label="해설 닫기">×</button><small id="exNumber"></small><h2 id="exTitle"></h2><div id="exSub"></div><p id="exBody"></p></article><header><small><span id="online">접속 확인 중</span></small><h1 id="place"></h1><div id="tide" hidden><span></span><div><i></i></div><b hidden></b></div></header><aside><small id="lap">ISLAND DRIVE</small><div id="goal"></div><button id="journalOpen">영종도 방명록</button></aside><footer><button id="pan" hidden>거리 보기 V</button><canvas id="map" width="300" height="300"></canvas><button id="openMap">전체 지도　M</button></footer><section><strong id="speed">0</strong> KM/H<br><small id="time"></small></section><div id="actions"><button id="eatHere" hidden></button><button id="ride" hidden>레일바이크 타기 E</button><button id="tour"></button><button id="mode"></button></div><nav id="help">W/S 가속·후진　 A/D 좌우 조향　 Space 제동　 M 지도　 P 정지</nav><div id="msg">영종도 지도 불러오는 중…</div><div id="touch"><div><button id="a">◀</button> <button id="d">▶</button></div><div><button id="r">↻</button> <button id="s">후진</button> <button id="w">가속</button></div></div></div>
+<div id="pedals"><button id="recover">도로 복귀</button><button id="brake">브레이크</button></div><div id="poses"><button data-pose="dance"><span>🎵</span>춤</button><button data-pose="sit"><span>🧘</span>바닥 앉기</button><button data-pose="wave"><span>👋</span>인사</button><button id="togetherOpen" aria-haspopup="dialog"><span>💬</span>함께</button><button id="leap">점프</button></div></div><article id="exhibit" hidden><button id="exClose" aria-label="해설 닫기">×</button><small id="exNumber"></small><h2 id="exTitle"></h2><div id="exSub"></div><p id="exBody"></p></article><header><small><span id="online">접속 확인 중</span></small><h1 id="place"></h1><div id="tide" hidden><span></span><div><i></i></div><b hidden></b></div></header><aside><small id="lap">ISLAND DRIVE</small><div id="goal"></div><button id="journalOpen">영종도 방명록</button></aside><footer><button id="pan" hidden>거리 보기 V</button><canvas id="map" width="300" height="300"></canvas><button id="openMap">전체 지도　M</button></footer><section><strong id="speed">0</strong> KM/H<br><small id="time"></small></section><div id="actions"><button id="eatHere" hidden></button><button id="ride" hidden>레일바이크 타기 E</button><button id="tour"></button><button id="mode"></button></div><nav id="help">W/S 가속·후진　 A/D 좌우 조향　 Space 제동　 M 지도　 P 정지</nav><div id="msg">영종도 지도 불러오는 중…</div><div id="touch"><div><button id="a">◀</button> <button id="d">▶</button></div><div><button id="r">↻</button> <button id="s">후진</button> <button id="w">가속</button></div></div></div>
+<dialog id="together" aria-labelledby="togetherTitle">
+<div class="row"><h2 id="togetherTitle">함께하기</h2><button type="button" id="togetherClose">닫기 ×</button></div>
+<form id="nameForm"><label for="visitorName">내 별명</label><input id="visitorName" maxlength="10" autocomplete="nickname" placeholder="비우면 방문객 번호"><button>저장</button></form>
+<h3>말 건네기</h3><div id="phrases"></div>
+<h3>지금 있는 방문객</h3><p id="visitorCount"></p><ul id="visitors"></ul>
+<output id="togetherStatus" role="status"></output>
+</dialog>
 <dialog id="sunAlbum" aria-label="영종의 하늘과 날씨">
 <div class="row"><strong>영종의 하늘과 날씨</strong><button id="dayMode">낮으로</button><button id="albumClose">닫기 ×</button></div>
 <form id="climate">

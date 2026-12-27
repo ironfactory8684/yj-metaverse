@@ -32,6 +32,7 @@ import {closestSeat} from './player/seats.js'
 import {balls,tentAt,campWalk,campLane} from './regions/play.js'
 import {pitchPoint,pitches,park as stadium} from './regions/football.js'
 import {connect,kickPhase} from './network/live.js'
+import {together} from './network/together.js'
 import {capacity,interval,bikeMotion,duration} from './transport/timetable.js'
 import {cabin,transfer} from './player/vehicle-access.js'
 import {jinPoints} from './landmarks/jin-layout.js'
@@ -2806,6 +2807,17 @@ if(!homecoming)live=connect(()=>{
  }
 },()=>car(0x3273ad),carUpdate)
 import {controls} from './player/mobile.js'
+function visitPerson(p){
+ if(indoor||busTrip||passenger||waiting||accessMotion||zip.active||gravity.racing||stayStep>=0||meal||!['walk','car'].includes(mode))return '산책이나 운전 중에 이동할 수 있어요.'
+ const beside=Array.from({length:8},(_,i)=>i*PI/4).map(a=>({x:p.x+1.6*cos(a),z:p.z+1.6*sin(a),a})).find(q=>canWalk(q.x,q.z,floorAt(q.x,q.z)))
+ if(!beside)return '지금은 갈 수 없는 곳에 있어요.'
+ jump(net.nearest(p.x,p.z,e=>!e.bridge&&!e.crossing&&e.type!=='motorway'))
+ setFoot(beside,beside.a+PI)
+}
+if(live)together({live,visit:visitPerson,placeName:p=>places.reduce((best,q)=>{
+ const d=distance(p,q.shore??point(q))
+ return d<best.d?{d,label:q.label}:best
+},{d:Infinity}).label})
 await loadingStage('첫 장면을 그리고 있어요')
 const music=showMusic($('hud'))
 let last=performance.now()
