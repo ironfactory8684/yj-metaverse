@@ -3,6 +3,10 @@ import {track} from '../transport/rail.js'
 export const fallsDistance=1225, summit=13.5
 const origin=track(fallsDistance),c=-Math.cos(origin.yaw),s=Math.sin(origin.yaw)
 export const fallsYaw=origin.yaw
+export const fallsEntrance={x:origin.x+16*c-12*s,z:origin.z-16*s-12*c}
+export function nearFalls(x,z){
+ return Math.hypot(x-origin.x,z-origin.z)<45
+}
 export function fallsLocal(x,z){
  const a=x-origin.x,b=z-origin.z
  if(Math.abs(a)>23||Math.abs(b)>23)return

@@ -527,7 +527,17 @@ function cliffDeck({box,group,rand,pole,sign},rock,stone){
   }
  }
  box(9.7,8.35,-11.85,.6,10.3,3.5,stone[2])
- sign('바다 전망대',10.91,3.84,-12,3.4,.87,PI/2)
+ box(11,3.78,-12,.2,1.12,4.6,steel)
+ sign('↑ 바다 전망대',11.12,3.78,-12,4.52,1.05,PI/2)
+ for(const side of [-1,1]){
+  const x=side*10.95
+  box(x,3,-7,.2,1.08,4.25,steel)
+  sign(side>0?'전망대 입구 →':'← 공원길 따라 반대편',x+side*.12,3,-7,4.2,1,side*PI/2)
+ }
+ for(const z of [-13.39,-10.61]){
+  box(11,1.62,z,.14,3.25,.14,0xffbf39)
+  box(11,3.23,z,.24,.16,.24,white)
+ }
  box(9,.01,-12,2,.06,3,stone[1])
  const lights=[]
  for(let i=0;i<75;i++){
