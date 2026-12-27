@@ -1,5 +1,6 @@
 require('node:fs').mkdirSync('artifacts/screenshots',{recursive:true})
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
  try{
@@ -7,7 +8,7 @@ const {chromium}=require('playwright')
  const errors=[]
  p.on('pageerror',e=>{errors.push(e);console.error(e)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log(m.text().slice(0,500))}})
- await p.goto('http://127.0.0.1:8092/?city')
+ await p.goto(BASE+'/?city')
  await p.waitForSelector('#pan:visible',{timeout:12000})
  for(let i=0;i<7;i++){
   if(i)await p.click('#pan')

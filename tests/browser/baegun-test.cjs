@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -33,7 +34,7 @@ const assert=require('node:assert/strict')
       return floorAt(1400,-400,255)
      }`})
    })
-   await p.goto('http://127.0.0.1:8092/?'+name)
+   await p.goto(BASE+'/?'+name)
    await p.waitForSelector('#pan:visible',{timeout:45000})
    await p.waitForFunction(()=>!!window.hike)
    await p.waitForSelector('#splash',{state:'hidden'})
@@ -59,7 +60,7 @@ const assert=require('node:assert/strict')
     assert.ok(await p.evaluate(()=>window.clearance()>.6))
     await p.screenshot({path:'/tmp/temple-down.jpg'})
     for(const trail of ['approach','south','lookout','haneul','unseo','east']){
-     await p.goto('http://127.0.0.1:8092/?baegunsan&hike='+trail)
+     await p.goto(BASE+'/?baegunsan&hike='+trail)
      await p.waitForSelector('#splash',{state:'hidden'})
      await p.waitForFunction(()=>!!window.hike)
      await p.waitForTimeout(550)

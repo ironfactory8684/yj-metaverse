@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -47,7 +48,7 @@ const assert=require('node:assert/strict')
   const run=(n=0)=>p.evaluate(n=>window.advance(n),n)
   const tap=async sel=>{await p.tap(sel);return run()}
   const shot=async name=>p.screenshot({path:'/tmp/train-'+name+'.png'})
-  await p.goto('http://127.0.0.1:8092/?yeongjong-station')
+  await p.goto(BASE+'/?yeongjong-station')
   await p.waitForFunction(()=>!!window.advance)
   await run();await shot('outside')
   const enterLocal=async i=>{
@@ -206,7 +207,7 @@ const assert=require('node:assert/strict')
    assert.equal((await run(1.5))[1],aboard)
    await p.keyboard.up('w')
   }
-  await p.goto('http://127.0.0.1:8092/?arex=yeongjong')
+  await p.goto(BASE+'/?arex=yeongjong')
   await p.waitForFunction(()=>!!window.advance)
   assert.equal((await run())[0],0)
   await tap('#inside');await run(7);await shot('aisle')

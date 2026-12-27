@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 const out='artifacts/terrain'
 require('node:fs').mkdirSync(out,{recursive:true})
@@ -23,7 +24,7 @@ require('node:fs').mkdirSync(out,{recursive:true})
      }
     }`})
   })
-  await page.goto('http://127.0.0.1:8092/?drive')
+  await page.goto(BASE+'/?drive')
   await page.waitForFunction(()=>window.slopeTest)
   for(const reverse of [false,true]){
    await page.evaluate(r=>window.slopeTest.start(r),reverse)

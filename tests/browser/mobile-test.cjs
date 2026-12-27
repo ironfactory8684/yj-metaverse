@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -13,10 +14,10 @@ const assert=require('node:assert/strict')
    window.testStep=(n=0)=>{
     for(let i=0;i<n;i++)tick(.05)
     hud();renderer.render(indoor?.hall.scene??scene,cam)
-    return {power:pad.power,air:pad.air,pose:pad.gesture,speed,...player.position}
+    return {platform:!!indoor?.hall.updateRail,power:pad.power,air:pad.air,pose:pad.gesture,speed,...player.position}
    }`})
   })
-  await p.goto('http://127.0.0.1:8092/?yeongjong-station')
+  await p.goto(BASE+'/?yeongjong-station')
   await p.waitForFunction(()=>!!window.testStep)
   const state=(n=0)=>p.evaluate(n=>window.testStep(n),n)
   const snap=name=>p.screenshot({path:'/tmp/yst-'+name+'.png'})
@@ -49,11 +50,15 @@ const assert=require('node:assert/strict')
   console.log(hall)
   await snap('hall')
   assert.equal(hall.y,8)
-  const end=await state(260)
+  // Past the ticket gates the walk continues inside the station.
+  const end=await state(60)
   console.log(end)
-  assert.ok(end.y===0&&end.z> -2394)
+  assert.ok(end.platform&&end.power===0)
   await touch('End')
   assert.equal((await state()).power,0)
+  // Indoors the same button opens the station plan, so return to the forecourt first.
+  await p.goto(BASE+'/?yeongjong-station')
+  await p.waitForFunction(()=>!!window.testStep)
   await p.tap('#openMap')
   await snap('map')
   const labels=await p.innerText('#atlas')

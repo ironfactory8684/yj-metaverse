@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -7,7 +8,7 @@ const assert=require('node:assert/strict')
   const errors=[]
   page.on('pageerror',err=>{errors.push(err.message);console.error(err.message)})
   for(const section of ['','sea','west','bench']){
-   await page.goto((process.env.BASE_URL||'http://127.0.0.1:18174')+'/?trail='+section)
+   await page.goto(BASE+'/?trail='+section)
    await page.waitForSelector('body.onfoot',{timeout:60000})
    await page.waitForTimeout(1600)
    await page.screenshot({path:'/tmp/trail'+section+'.png'})

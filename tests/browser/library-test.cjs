@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -7,7 +8,7 @@ const assert=require('node:assert/strict')
   page.setDefaultTimeout(18000)
   const errors=[]
   page.on('pageerror',e=>{console.log(e.message);errors.push(e)})
-  const url=(process.env.BASE_URL||'http://127.0.0.1:8092')+'/?library'
+  const url=BASE+'/?library'
   const photo=async name=>{await page.waitForTimeout(260);await page.screenshot({path:'/tmp/library-'+name+'.png'})}
   await page.goto(url)
   await page.waitForSelector('#inside')

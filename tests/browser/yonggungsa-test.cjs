@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -6,7 +7,7 @@ const assert=require('node:assert/strict')
   const page=await browser.newPage({viewport:{width:1170,height:760}})
   const errors=[]
   page.on('pageerror',e=>{errors.push(e);console.error(e)})
-  await page.goto('http://127.0.0.1:8092/?yonggungsa')
+  await page.goto(BASE+'/?yonggungsa')
   await page.waitForSelector('#splash',{state:'hidden'})
   await page.waitForSelector('#pan:visible',{timeout:35000})
   assert.equal(await page.locator('#place').textContent(),'용궁사')
@@ -18,7 +19,7 @@ const assert=require('node:assert/strict')
   }
   await page.keyboard.press('Escape')
   await page.waitForSelector('body:not(.viewing)')
-  await page.goto('http://127.0.0.1:8092/?baegunsa')
+  await page.goto(BASE+'/?baegunsa')
   await page.waitForSelector('#splash',{state:'hidden'})
   await page.waitForSelector('#pan:visible',{timeout:35000})
   assert.equal(await page.locator('#place').textContent(),'백운사')

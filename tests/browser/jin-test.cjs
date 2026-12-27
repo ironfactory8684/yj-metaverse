@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -35,7 +36,7 @@ const assert=require('node:assert/strict')
      return {mode,y:player.position.y,x:player.position.x,rideDistance}
     }`})
   })
-  await p.goto('http://127.0.0.1:8092/?jin')
+  await p.goto(BASE+'/?jin')
   await p.waitForSelector('#pan:visible',{timeout:18000})
   assert.equal(await p.evaluate(()=>window.testApproach()),null)
   for(let i=0;i<=41;i++){

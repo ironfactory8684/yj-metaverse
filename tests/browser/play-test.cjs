@@ -1,6 +1,7 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
-const root=process.env.BASE_URL||'http://127.0.0.1:8092'
+const root=BASE
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling']})
  const errors=[]

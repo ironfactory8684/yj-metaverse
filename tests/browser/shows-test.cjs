@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -9,7 +10,7 @@ const assert=require('node:assert/strict')
   p.on('console',m=>{if(m.type()==='error'){console.error(m.text());errors.push(m.text())}})
   for(const id of ['inspire','paradise','jin=stage']){
    const outdoor=id.startsWith('jin')
-   await p.goto('http://127.0.0.1:8092/?'+id+(outdoor?'':'&inside'))
+   await p.goto(BASE+'/?'+id+(outdoor?'':'&inside'))
    await p.waitForSelector(outdoor?'#pan:visible':'#lift:visible',{timeout:45000})
    await p.waitForTimeout(950)
    console.log(await p.locator('#place').innerText())
@@ -43,7 +44,7 @@ const assert=require('node:assert/strict')
   }
   await p.emulateMedia({reducedMotion:'reduce'})
   await p.setViewportSize({width:390,height:844})
-  await p.goto('http://127.0.0.1:8092/?inspire&inside')
+  await p.goto(BASE+'/?inspire&inside')
   await p.waitForSelector('#lift:visible',{timeout:45000})
   await p.click('#lift')
   await p.waitForSelector('#lift:text("3인칭")')

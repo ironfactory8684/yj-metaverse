@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const fs=require('node:fs')
 const dir=process.argv[2]||'artifacts/port'
 fs.mkdirSync(dir,{recursive:true})
@@ -10,7 +11,7 @@ fs.mkdirSync(dir,{recursive:true})
    const errors=[]
    page.on('pageerror',e=>{console.error(e);errors.push(e.message)})
    page.on('console',m=>{if(m.type()==='error'){console.error(m.text().slice(0,300));errors.push(m.text())}})
-   await page.goto('http://127.0.0.1:8092/?port')
+   await page.goto(BASE+'/?port')
    await page.waitForSelector('#pan:visible')
    const sample=()=>page.evaluate(async()=>{
     const ready=performance.now(),times=[]

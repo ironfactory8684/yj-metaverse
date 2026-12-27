@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const out=process.argv[2]||'artifacts/commerce/after'
@@ -27,7 +28,7 @@ fs.mkdirSync(out,{recursive:true})
      window.stats=()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometry:renderer.info.memory.geometries})
     }`})
   })
-  await page.goto('http://127.0.0.1:8092/?drive')
+  await page.goto(BASE+'/?drive')
   await page.waitForFunction(()=>!!window.visit)
   const record={}
   for(const [name,region,a,b] of [

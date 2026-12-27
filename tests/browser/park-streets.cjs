@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -56,7 +57,7 @@ const assert=require('node:assert/strict')
     }
    `})
   })
-  await p.goto((process.env.BASE_URL||'http://127.0.0.1:8092')+'/?sports')
+  await p.goto(BASE+'/?sports')
   await p.waitForFunction(()=>window.tryParking!==undefined)
   for(const [i,name] of ['영종하늘체육공원 정류장','우미린2단지 앞 횡단보도','공원 주차장','영종중앙교회 사거리'].entries()){
    assert.ok(await p.evaluate(n=>parkView(n),name)>0)

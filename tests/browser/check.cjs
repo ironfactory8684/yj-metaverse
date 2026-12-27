@@ -1,5 +1,6 @@
 require('node:fs').mkdirSync('artifacts/screenshots',{recursive:true})
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -8,7 +9,7 @@ const assert=require('node:assert/strict')
   const errors=[]
   p.on('pageerror',e=>{errors.push(e);console.error(e)})
   p.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log(m.text().slice(0,350))}})
-  await p.goto('http://127.0.0.1:8092')
+  await p.goto(BASE)
   await p.waitForFunction(()=>document.querySelector('#place').textContent.length>0)
   const capture=async name=>{await p.waitForTimeout(220);await p.screenshot({path:(name.startsWith('/')?name:'artifacts/screenshots/'+name)+'.png'})}
   await capture('preview')
@@ -38,9 +39,12 @@ const assert=require('node:assert/strict')
   await p.route('**/game.js*',async route=>{
    const response=await route.fetch()
    await route.fulfill({response,body:await response.text()+`
+    let ahead=0
+    const wallClock=Date.now
+    Date.now=()=>wallClock()+ahead
     window.simulateTrip=(i,j)=>{
      jump(places[i]);navigate(places[j]);keys.w=true
-     for(let n=0;n<9000&&driver.target;n++)tick(.1)
+     for(let n=0;n<15000&&driver.target;n++){ahead+=100;tick(.1)}
      keys.w=false
      return distance(point(driver),point(places[j]))<.2&&!driver.target&&speed===0
     }`})

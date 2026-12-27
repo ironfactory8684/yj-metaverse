@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 const {mkdirSync}=require('node:fs')
 const out=process.argv[2]||'artifacts/realism'
@@ -17,7 +18,7 @@ mkdirSync(out,{recursive:true})
    assert.deepEqual(errors,[])
   }
   for(const region of ['port','city']){
-   await page.goto('http://127.0.0.1:8092/?'+region)
+   await page.goto(BASE+'/?'+region)
    await page.waitForSelector('#pan:visible')
    await capture(region)
    if(region==='port'){

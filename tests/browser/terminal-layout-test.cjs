@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -67,7 +68,7 @@ const assert=require('node:assert/strict')
    }`})
   })
   for(const site of ['t1','t2']){
-   await p.goto('http://127.0.0.1:8092/?'+site+'&inside')
+   await p.goto(BASE+'/?'+site+'&inside')
    await p.waitForSelector('#lift:visible')
    assert.deepEqual(await p.evaluate(()=>window.checkLayout()),[])
    for(const n of [0,1,2]){

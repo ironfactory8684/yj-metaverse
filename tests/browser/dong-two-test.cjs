@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -7,7 +8,7 @@ const assert=require('node:assert/strict')
   const errors=[]
   p.on('pageerror',e=>{errors.push(e);console.error(e)})
   const shot=name=>p.screenshot({path:'/tmp/yj-two-'+name+'.jpg'})
-  await p.goto('http://127.0.0.1:8092/?yeongjong-2-dong')
+  await p.goto(BASE+'/?yeongjong-2-dong')
   const entry=p.getByText('센터 입장 E',{exact:true})
   await entry.waitFor({timeout:40000}).catch(async e=>{await shot('fail');throw e})
   await p.waitForTimeout(1500)

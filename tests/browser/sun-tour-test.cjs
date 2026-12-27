@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -7,7 +8,7 @@ const assert=require('node:assert/strict')
   p.setDefaultTimeout(15000)
   p.on('pageerror',e=>console.error(e))
   p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,500))})
-  await p.goto(process.env.TEST_URL||'http://127.0.0.1:8092/')
+  await p.goto(process.env.TEST_URL||BASE+'/')
   await p.waitForSelector('#splash',{state:'hidden'})
   for(const [i,name] of ['거잠포선착장','백운산','왕산해수욕장','선녀바위해수욕장','마시안해변'].entries()){
    await p.click('#openMap')

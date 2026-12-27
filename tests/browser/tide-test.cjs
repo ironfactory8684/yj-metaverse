@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 const out='artifacts/tides'
 require('node:fs').mkdirSync(out,{recursive:true})
@@ -26,7 +27,7 @@ require('node:fs').mkdirSync(out,{recursive:true})
   await peer.addInitScript(()=>{const now=Date.now;Date.now=()=>now()+240000})
   peer.on('pageerror',e=>errors.push(e.message))
   await Promise.all([page,peer].map(async p=>{
-   await p.goto('http://127.0.0.1:8092/?silmi')
+   await p.goto(BASE+'/?silmi')
    await p.waitForFunction(()=>document.querySelector('#online').textContent.includes('나 #')&&document.querySelector('#tide b').innerText.length>0)
   }))
   const times=await Promise.all([page,peer].map(p=>p.evaluate(()=>{
@@ -38,7 +39,7 @@ require('node:fs').mkdirSync(out,{recursive:true})
   assert.ok(Math.abs(times[0]-times[1])<=2)
   await peer.close()
   for(const [key,x,z] of [['silmi',-8996,9722.75],['masian',-7440,6595],['hanagae',-8210,11518]]){
-   await page.goto('http://127.0.0.1:8092/?'+key)
+   await page.goto(BASE+'/?'+key)
    await page.waitForFunction(()=>!!window.shoreTest)
    await page.waitForSelector('#pan:visible')
    const state=(ms,move)=>page.evaluate(a=>window.shoreTest(...a),[ms,x,z,move])

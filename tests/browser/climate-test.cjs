@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 const out='artifacts/climate'
 require('node:fs').mkdirSync(out,{recursive:true})
@@ -11,7 +12,7 @@ require('node:fs').mkdirSync(out,{recursive:true})
   p.on('pageerror',e=>errors.push(e.message))
   p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,1300))})
   for(const [site,modes] of [['walk',['night-clear','night-rain','day-fog','day-cloudy','day-clear']],['unseo',['night-clear','day-rain']],['masian',['sunset-clear','night-clear','day-rain']]]){
-   await p.goto('http://127.0.0.1:8092/?'+site)
+   await p.goto(BASE+'/?'+site)
    await p.waitForSelector('#splash',{state:'hidden'})
    if(site==='masian')for(let i=0;i<2;i++)await p.click('#pan')
    if(site==='unseo')await p.setViewportSize({width:390,height:844})

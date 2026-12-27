@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
  try{
@@ -7,7 +8,7 @@ const {chromium}=require('playwright')
   p.on('console',m=>{if(m.type()==='error')errors.push(Error(m.text()))})
   p.on('pageerror',e=>{console.error(e);errors.push(e)})
   for(const name of ['seonnyeo','geojam','muui','somuui','silmi']){
-   await p.goto('http://127.0.0.1:8092/?'+name)
+   await p.goto(BASE+'/?'+name)
    await p.waitForSelector('#pan:visible',{timeout:15000})
    for(let i=0;i<3;i++){
     if(i){

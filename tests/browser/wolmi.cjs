@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 const dir='artifacts/wolmi'
 require('node:fs').mkdirSync(dir,{recursive:true})
@@ -15,7 +16,7 @@ require('node:fs').mkdirSync(dir,{recursive:true})
    await p.screenshot({path:dir+'/'+name+'.jpg'})
   }
   p.setDefaultTimeout(26000)
-  await p.goto('http://127.0.0.1:8092/?market')
+  await p.goto(BASE+'/?market')
   await p.click('#harborStart')
   await snap('market')
   await p.keyboard.down('w');await p.waitForTimeout(1350);await p.keyboard.up('w')
@@ -23,7 +24,7 @@ require('node:fs').mkdirSync(dir,{recursive:true})
   await snap('tanks')
   await p.keyboard.press('Escape')
   await p.click('#openMap')
-  await p.getByRole('button',{name:'월미도행 카페리',exact:true}).click()
+  await p.getByRole('button',{name:/^월미도행 카페리/}).click()
   await p.waitForSelector('#harborStart:visible')
   await snap('dock')
   await p.keyboard.press('e')

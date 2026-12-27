@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -11,7 +12,7 @@ const assert=require('node:assert/strict')
    const res=await r.fetch()
    await r.fulfill({response:res,body:(await res.text()).replace('if(!paused&&!$("journal").open)tick(dt)','if(!paused&&!$("journal").open)for(let j=0;j<12;j++)tick(.05)')})
   })
-  await p.goto((process.env.TEST_URL||'http://127.0.0.1:8187/')+'?pier&winter')
+  await p.goto(BASE+'/'+'?pier&winter')
   await p.waitForSelector('#splash',{state:'hidden'})
   for(const name of ['선착장 주차하기','차에서 내리기','해맞이 장소까지 걷기','매도랑 일출 보기']){
    await p.getByRole('button',{name,exact:true}).tap()

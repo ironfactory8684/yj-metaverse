@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -8,7 +9,7 @@ const assert=require('node:assert/strict')
   page.on('pageerror',e=>{errors.push(e);console.error(e)})
   const shot=name=>page.screenshot({path:'/tmp/yj-'+name+'.jpg'})
   for(const [key,levels] of [['health',5],['health-annex',2]]){
-   await page.goto('http://127.0.0.1:8092/?'+key)
+   await page.goto(BASE+'/?'+key)
    const entry=page.getByText(levels===5?'본관 입장 E':'별관 입장 E',{exact:true})
    await entry.waitFor({timeout:12000})
    await shot(key)

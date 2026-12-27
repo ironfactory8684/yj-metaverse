@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
  try{
@@ -17,7 +18,7 @@ const {chromium}=require('playwright')
     }`})
   })
   for(const name of ['wangsan-beach','masian','wangsan','eulwang']){
-   await p.goto('http://127.0.0.1:8092/?'+name)
+   await p.goto(BASE+'/?'+name)
    await p.waitForSelector('#pan:visible',{timeout:15000})
    for(let i=0;i<(name==='wangsan'?10:4);i++){
     if(i){

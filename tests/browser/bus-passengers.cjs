@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -26,7 +27,7 @@ const assert=require('node:assert/strict')
     }
    `})
   })
-  await p.goto((process.env.BASE_URL||'http://127.0.0.1:8092')+'/?bus')
+  await p.goto(BASE+'/?bus')
   await p.waitForFunction(()=>!!window.atStop)
   return p
  }

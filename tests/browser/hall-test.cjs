@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -8,7 +9,7 @@ const assert=require('node:assert/strict')
   p.on('pageerror',e=>{console.error(e);errors.push(e)})
   p.on('console',m=>{if(m.type()==='error')errors.push(Error(m.text()))})
   for(const terminal of ['t1','t2']){
-   await p.goto('http://127.0.0.1:8092/?'+terminal+(terminal==='t1'?'':'&inside'))
+   await p.goto(BASE+'/?'+terminal+(terminal==='t1'?'':'&inside'))
    if(terminal==='t1')await p.click('#inside',{timeout:15000})
    await p.waitForSelector('#lift:visible',{timeout:15000})
    for(const f of [3,1]){

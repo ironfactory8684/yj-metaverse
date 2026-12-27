@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -37,7 +38,7 @@ const assert=require('node:assert/strict')
     }
    `})
   })
-  await page.goto('http://127.0.0.1:8092/?arex=yeongjong')
+  await page.goto(BASE+'/?arex=yeongjong')
   await page.waitForFunction(()=>!!window.view,null,{timeout:15000})
   const speechDone=()=>page.waitForFunction(()=>finished.length===messages.length,null,{timeout:11000})
   const next=async(name,en)=>{

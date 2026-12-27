@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
  try{
@@ -11,7 +12,7 @@ const {chromium}=require('playwright')
  p.on('pageerror',e=>{errors.push(e);console.error(e)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log(m.text().slice(0,500))}})
  for(const site of ["t1","t2"]){
- await p.goto('http://127.0.0.1:8092/?'+site+'&taxi')
+ await p.goto(BASE+'/?'+site+'&taxi')
  await p.waitForSelector('#pan:visible',{timeout:10000})
  await p.screenshot({path:'/tmp/'+site+'-taxi.png'})
  await p.keyboard.press('c')

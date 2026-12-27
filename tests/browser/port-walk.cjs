@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 const dir='artifacts/port-walk'
 require('node:fs').mkdirSync(dir,{recursive:true})
@@ -25,7 +26,7 @@ require('node:fs').mkdirSync(dir,{recursive:true})
     }
    `})
   })
-  await p.goto('http://127.0.0.1:8092/?port')
+  await p.goto(BASE+'/?port')
   await p.waitForSelector('#pan:visible')
   for(const [name,x,z,a] of [['street',4,-9,-1.16],['hall',10.7,-24.79,-2.7],['shops',12.5,-29,.39],['tickets',16.9,-36.2,2.67],['entry',20,-46,-1.16],['path',34.41,-79.7,-1.12],['pier',73.51,-160.76,-1.12],['gate',99.15,-213.92,-1.12],['ramp',102.89,-221.66,-1.12]]){
    const step=await p.evaluate(q=>window.walkPier(q),[x,z,a])
