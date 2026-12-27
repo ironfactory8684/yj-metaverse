@@ -259,6 +259,33 @@ body.in-museum #poses [data-pose="sit"]{display:block}
  #harborTour button{font-size:12px;padding:10px 13px}
  .tourButtons{max-width:55%}
 }
+
+#atlas{grid-template: minmax(0,1fr) auto / clamp(250px,25vw,340px) minmax(0,1fr);pointer-events:auto;touch-action:auto}
+body:has(#atlas:not([hidden])){touch-action:auto}
+#atlas button:disabled{opacity:.45}
+#finder{grid-row:1/3;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:8px;min-height:0}
+#searchBar,#filters{display:flex;gap:7px;align-items:center}
+#finder :is(input,select,button,a){box-sizing:border-box;border-radius:9px;padding:9px;font:600 14px system-ui}
+#placeQuery{flex:1;min-width:0;font-size:16px!important;user-select:text;border:0}
+#placeType{background:#234458;color:white;border:1px solid #527082}
+#filters{color:#ffda96;font-size:12px}
+#clearPlaces{margin-left:auto}
+#locations{display:grid;align-content:start;overflow:auto;touch-action:pan-y;max-height:none;gap:4px}
+#locations :is(button,a){text-align:left;background:#1a374b;border:1px solid #ffffff24;text-decoration:none}
+#locations :is(button,a):hover{border-color:#ffc873}
+#locations .active{background:#ffd28b;color:#192733}
+#locations .instant::after{content:'바로 열기 ↗';font-size:10px;float:right;color:#7de6dc}
+#atlas canvas{min-width:0}
+@media(max-width:700px) and (orientation:portrait){
+ #atlas{grid-template:min(32dvh,250px) minmax(0,1fr) auto / minmax(0,1fr)}
+ #finder{grid-row:1;gap:4px}
+ #locations{grid-template-columns:1fr 1fr}
+}
+@media(max-width:850px),(max-height:520px){
+ #finder :is(button,a,select){padding:6px;font-size:12px}
+ #choice{width:100%} #choice small{display:none}
+ #atlas .row{gap:4px;font-size:12px}
+}
 </style>
 <div id="splash">
  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -328,7 +355,11 @@ body.in-museum #poses [data-pose="sit"]{display:block}
 <div id="sunSpots"></div>
 </dialog>
 <div id="atlas" hidden>
-<div class="row" id="locations"><button id="sunTour">일몰 · 야경 · 날씨</button><a href="?homecoming">공항 귀가 체험</a><button id="close">닫기 ×</button></div>
+<div id="finder">
+<div id="searchBar"><input type="search" id="placeQuery" placeholder="장소 검색" aria-label="장소 검색"><button id="close">닫기 ×</button></div>
+<div id="filters"><select id="placeType" aria-label="장소 분류"><option value="">전체 장소</option><option>바다·섬</option><option>공항·교통</option><option>문화·레저</option><option>도시·공공</option><option>상점·체험</option></select><span id="resultCount" role="status"></span><button id="clearPlaces">초기화</button></div>
+<div id="locations"><button id="sunTour">일몰 · 야경 · 날씨</button><a href="?homecoming">공항 귀가 체험</a></div>
+</div>
 <canvas id="world"></canvas>
 <div class="row"><div id="choice"><span id="selection"></span><small>도로 선택 · 드래그 이동 · 휠 확대</small></div>
 <button id="minus">−</button><button id="plus">＋</button><button id="fit">전역</button>
