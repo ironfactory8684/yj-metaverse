@@ -20,10 +20,12 @@ import {wallHeight} from './regions/seawall.js'
 import {buildBaegun,mountainViews,hermitageViews} from './regions/baegun.js'
 import {inHermitage,mountainSites,elevation,hikingInfo,hikingStarts} from './regions/baegun-layout.js'
 import {railAudio} from './transport/arex-audio.js'
-import {stopDistance,busLength} from './regions/park-signals.js'
+import {busLength} from './regions/park-signals.js'
 import {coastPoint} from './regions/coast-trail.js'
 import {cockpit,seatNames} from './player/cockpit.js'
-import {body,blocks,contact,safeSpeed,separate} from './player/traffic-physics.js'
+import {body,blocks,separate} from './player/traffic-physics.js'
+import {carBody,laneOffset,place,trafficFlow} from './transport/traffic.js'
+import {guidance} from './player/guidance.js'
 import {busCabin} from './transport/bus-cabin.js'
 import {routes,busAt,journeyAt} from './transport/bus-service.js'
 import {busFleet} from './transport/buses.js'
@@ -34,18 +36,12 @@ import {pitchPoint,pitches,park as stadium} from './regions/football.js'
 import {connect,kickPhase} from './network/live.js'
 import {together} from './network/together.js'
 import {capacity,interval,bikeMotion,duration} from './transport/timetable.js'
-import {cabin,transfer} from './player/vehicle-access.js'
+import {transfer} from './player/vehicle-access.js'
+import {carFactory} from './player/car-model.js'
 import {jinPoints} from './landmarks/jin-layout.js'
 import {libraryHall} from './landmarks/library.js'
-import {healthHall} from './landmarks/health-hall.js'
-import {officeHall} from './landmarks/office-hall.js'
 import {bmwHall,exhibits,hallFree} from './landmarks/bmw-hall.js'
 import {trackDay as trackDrive} from './player/track-day.js'
-import {officeAnnexHall} from './landmarks/office-annex-hall.js'
-import {dongTwoHall} from './landmarks/dong-two-hall.js'
-import {dongOneHall} from './landmarks/dong-one-hall.js'
-import {yeongjongDongHall} from './landmarks/yeongjong-dong-hall.js'
-import {yongyuHall,yongyuCenterHall} from './landmarks/yongyu-hall.js'
 import {health,annex,office,officeAnnex,yongyu,yongyuCenter,yeongjongDong,dongOne,dongTwo,library,waterfront} from './regions/coast-sites.js'
 import {local,world} from './airport/departure.js'
 import {airfield} from './airport/airfield.js'
@@ -94,83 +90,9 @@ for(let s of [-1,1]){
  part(plane,-12,.3,s*2,3,.2,5,0xffffff)
 }
 part(plane,-12,2,0,3,5,.4,0x2674ae).rotation.z=.4
-function coachwork(parent,color,access,wagon){
- // Longitudinal sections of the body and greenhouse.
- function shell(rows,material,cut=false){
-  if(access&&cut){
-   for(const z of [-1.02,.30]){
-    const k=rows.findIndex(r=>r[0]>z),a=rows[k-1],b=rows[k]
-    rows.splice(k,0,a.map((v,i)=>T.MathUtils.lerp(v,b[i],(z-a[0])/(b[0]-a[0]))))
-   }
-  }
-  const geometry=new T.BufferGeometry(),positions=[],indices=[]
-  rows.forEach(([z,bottom,top,w,crown],j)=>{
-   const points=[[-w*.86,bottom],[-w,bottom+.12],[-w,top-.11],[-crown,top-.025],[0,top],[crown,top-.025],[w,top-.11],[w,bottom+.12],[w*.86,bottom]]
-   for(const [x,y] of points)positions.push(x,y,z)
-   if(j)for(let i=0;i<9;i++){
-    if(access&&cut&&z> -1.019&&z<.301&&(i!==8||material!==paint))continue
-    const a=(j-1)*9+i,b=(j-1)*9+(i+1)%9
-    indices.push(a,a+9,b,b,a+9,b+9)
-   }
-  })
-  const last=rows.length*9-9
-  for(let i=1;i<8;i++)indices.push(0,i,i+1,last,last+i+1,last+i)
-  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
-  geometry.setIndex(indices);geometry.computeVertexNormals()
-  material.side=T.DoubleSide
-  mesh(geometry,material,parent)
- }
- const paint=new T.MeshPhysicalMaterial({color,roughness:.24,metalness:.28,clearcoat:1})
- shell([[-2.29,.28,.71,.91,.76],[-2.06,.22,.88,1.02,.77],[-1.4,.21,.99,1.06,.74],[-.7,.22,.97,1,.79],[.6,.22,.96,1,.81],[1.39,.22,1.02,1.09,.79],[2.09,.26,.98,1.05,.84],[2.3,.33,.91,.96,.79]],paint,true)
- if(wagon){
-  shell([[-1.38,.84,1,.9,.76],[-.55,.83,1.68,.96,.79],[1.74,.83,1.7,.95,.8],[2.18,.83,1.16,.9,.79]],new T.MeshPhysicalMaterial({color:0x1f303b,roughness:.18,metalness:.31}))
-  shell([[-.62,1.54,1.69,.81,.72],[.14,1.62,1.78,.84,.74],[1.83,1.58,1.74,.84,.78]],paint)
-  for(const d of [-1,1]){
-   part(parent,d*.65,1.79,.65,.07,.065,2.19,0x454545)
-   for(const z of [.31,1.47])part(parent,d*.886,1.31,z,.085,.67,.1,color)
-  }
- }else{
- shell([[-1.27,.79,1.01,.89,.78],[-.47,.83,1.43,.9,.69],[.44,.83,1.46,.92,.72],[.86,.83,1.38,.92,.72],[1.66,.82,1.01,.88,.75]],new T.MeshPhysicalMaterial({color:0x152333,roughness:.13,metalness:.42}),true)
- shell([[-.53,1.34,1.45,.72,.58],[.38,1.36,1.49,.76,.63],[.8,1.3,1.42,.73,.65]],paint)
- }
- parent.userData.paint=paint
- if(access)cabin(parent,paint)
-}
-let carIndex=0
-function car(color,access=false){
- const serial=carIndex++
- let o=new T.Group();scene.add(o)
- const p=(...args)=>part(o,...args)
- coachwork(o,color,access,!access&&serial%3===1)
- p(0,.69,2.304,1.86,.205,.04,0x111217)
- p(0,.32,2.291,1.86,.14,.09,0x181921)
- p(0,.925,2.21,1.92,.047,.225,0x181921)
- p(0,.71,2.331,1.72,.026,.024,0xff2331).material.emissive.set(0xff1222)
- const plate=document.createElement('canvas');plate.width=256;plate.height=64
- const c=plate.getContext('2d');c.fillStyle='white';c.fillRect(0,0,256,64)
- c.fillStyle='#172334';c.font='bold 45px sans-serif';c.fillText(access?'126가 0931':(101+serial%120)+'가 '+(1000+serial*73%9000),16,49)
- const number=p(0,.49,2.32,.58,.145,.019,0xf3f4ed)
- number.material.map=new T.CanvasTexture(plate)
- for(let s of [-1,1]){
- if(!access)p(s*1.04,1.09,-.71,.17,.085,.15,color,new T.SphereGeometry())
- for(const y of [.654,.76])p(s*.7,y,2.34,.366,.043,.024,0xfd1313).material.emissive.set(0xff1218)
- for(const x of [.67,.82]){
- const exhaust=new T.CylinderGeometry(.067,.067,.16,18);exhaust.rotateX(Math.PI/2)
- p(x*s,.318,2.31,1,1,1,0x333339,exhaust)
- }
- p(s*.72,.72,-2.28,.51,.13,.04,0xfff1bc).material.emissive.set(0xffedb4)
- for(let t of [-1,1]){
- let wheel=new T.CylinderGeometry(.38,.38,.28,18);wheel.rotateZ(PI/2)
- p(s*.96,.39,t*1.43,1,1,1,0x111118,wheel)
- p(s*.98,.39,t*1.43,1,.59,.59,0x777780,wheel)
- }
- }
- const shadow=mesh(new T.CircleGeometry(1,32),new T.MeshBasicMaterial({color:0x15121a,transparent:true,opacity:.71}),o)
- shadow.rotation.x=-PI/2;shadow.scale.set(1.16,2.45,1);shadow.position.y=.04
- return o
-}
+const car=carFactory(scene,part)
 import {withParkParking,inParkLot} from './regions/park-parking.js'
-import {roadSurface,drive,roadHeight,alignVehicle} from './player/steering.js'
+import {roadSurface,drive,alignVehicle} from './player/steering.js'
 import {network,point,wrap,distance} from './map/graph.js'
 import {atlas} from './map/atlas.js'
 import {scenery,roadSigns} from './map/scenery.js'
@@ -190,7 +112,7 @@ import {marketDoors,marketHeading,approach,boarding,terminalRoad,pierHeading,reg
 const data=await (await fetch('assets/data/island.json')).json()
 registerEntrance(data)
 import {refineRoads} from './map/district-roads.js'
-import {district,cityPoint,cityViews,direction,avenue} from './regions/district.js'
+import {district,cityPoint,cityViews,direction} from './regions/district.js'
 import {extendSouth,southern,onCrossing,southAt} from './regions/south.js'
 extendSouth(data,await (await fetch('assets/data/south.json')).json())
 await loadingStage('도로와 건물을 배치하고 있어요')
@@ -254,6 +176,7 @@ for(const t of lotCars){
  t.body=body(t.position,Math.atan2(front.z,front.x))
 }
 const player=car(0xe12217,true),driver={path:[],target:null}
+const guide=guidance({net,driver,laneOffset})
 const winterMode=new URLSearchParams(location.search).has('winter')||[11,0,1].includes(new Date().getMonth())
 const visitors=winterMode?winterVisitors(scene):null
 const animatePerson=avatar(scene,winterMode?0:null),parkedCar=car(0xe12217,true)
@@ -342,7 +265,7 @@ function jump(p,carMode=false){
  leaveHall()
  platformWalk=null;taxiOverview=null
  clearBooking();chair=null;sitting=false;fastWalk=false;mode='car';pitch=0
- Object.assign(driver,{e:p.e,s:p.s,path:[],target:null})
+ Object.assign(driver,{e:p.e,s:p.s,path:[],target:null});guide.reset()
  driver.pose=null;panorama=0;speed=0;heading=driver.e.angle;noticeTime=0
  for(const t of traffic){t.e=null;t.retry=0;t.o.visible=false}
  const {x,z}=point(driver);terrain(x,z);place(player,driver);paused=false
@@ -389,7 +312,7 @@ function navigate(p){
  pierStage=''
  if(mode!=='car')jump(origin,true)
  panorama=0;paused=false
- driver.path=path;driver.target=p;driver.pose=null
+ driver.path=path;driver.target=p;driver.pose=null;guide.reset()
  announce(p.label+' 안내 시작');return true
 }
 const query=new URLSearchParams(location.search)
@@ -788,19 +711,10 @@ function nearLibrary(){
  const {u,v}=libraryDoor()
  return Math.abs(u)<9&&v>18&&v<38
 }
-const publicHalls=new Map([
- [health,n=>healthHall(health,n)],[annex,n=>healthHall(annex,n)],
- [office,officeHall],[officeAnnex,officeAnnexHall],[yongyu,yongyuHall],[yongyuCenter,yongyuCenterHall],[yeongjongDong,yeongjongDongHall],[dongOne,dongOneHall],[dongTwo,dongTwoHall]
-])
-const publicSites=[...publicHalls.keys()]
+import {publicHalls,publicSites,publicDoor} from './landmarks/public-halls.js'
 function publicEntry(){
  if(indoor||mode!=='walk'||accessMotion)return
- for(const site of publicSites){
-  const dx=player.position.x-site.x,dz=player.position.z-site.z
-  const x=dx*cos(site.r)-dz*sin(site.r),z=dx*sin(site.r)+dz*cos(site.r)
-  const [width,near,far]=site===office?[5,0,20]:site===officeAnnex?[5,9,21]:site===dongTwo?[5,12,31]:site===dongOne?[5,9,46]:site===yeongjongDong?[5,5,26]:site===yongyuCenter?[5,5,20]:site===yongyu?[5,5,16]:[6,6,36]
-  if(Math.abs(x)<width&&z>near&&z<far)return site
- }
+ return publicDoor(player.position)
 }
 function enterPublicHall(site,n=1){
  if(Number.isInteger(n)&&n>=(site.minFloor??0)&&n<=site.levels)enterGallery(site,publicHalls.get(site),n)
@@ -1914,6 +1828,11 @@ function updateCockpit(dt){
  dashboard.sport=trackDay.active?{...trackDay.dash(speed)}:undefined
  dashboard.view(cam,player.position,player.quaternion,passenger?.seat??0,seats,speed,driver.pose?.wheel??0,passenger?'영종도':driver.e.name,carYaw,carPitch,dt)
 }
+function recover(){
+ const goal=mode==='car'?driver.target:null
+ jump(net.nearest(player.position.x,player.position.z),mode==='car')
+ if(goal)navigate(goal)
+}
 function key(k,b){
  if(excursion.input(k,b))return
  if(stayStep>=0){
@@ -1997,7 +1916,7 @@ function key(k,b){
   else if(k==='c')switchMode()
   else if(panorama&&['w','s','arrowup','arrowdown','escape'].includes(k))panorama=0
   else if(k==='p'&&!panorama&&!waiting&&mode!=='ride')paused=!paused
-  else if(k==='r'&&!platformWalk&&mode!=='ride')jump(net.nearest(player.position.x,player.position.z),mode==='car')
+  else if(k==='r'&&!platformWalk&&mode!=='ride')recover()
 
  }
  keys[k]=b
@@ -2021,13 +1940,20 @@ function branch(e,ambient=false){
  const score=q=>Math.abs(delta(q))+(q.name!==e.name?.36:0)+(q.type==='service'?.55:0)
  return options.sort((a,b)=>score(a)-score(b))[0]
 }
+function replan(path){
+ driver.path=path||[]
+ if(path)return
+ driver.target=null
+ announce('이어지는 길이 없어 안내를 종료했습니다')
+}
 function move(obj,meters){
  obj.s+=meters
- if(obj.s<0&&obj.target){obj.target=null;obj.path=[]}
+ const reversed=obj.s<0
  while(obj.s<0){
   obj.e=branch(obj.e.reverse).reverse
   obj.s+=obj.e.length
  }
+ if(reversed&&obj.target)replan(net.route(obj,obj.target))
  while(true){
   if(obj.target&&!obj.path.length&&obj.s>=obj.target.s){
    if(obj===driver&&obj.target.label==='거잠포선착장')pierStage='arrived'
@@ -2039,17 +1965,7 @@ function move(obj,meters){
   obj.e=obj.path?.shift()??branch(obj.e,obj!==driver)
  }
 }
-function place(o,obj,dx=0,dz=0){
- const {x,z}=point(obj),{angle,width,one}=obj.e
- const off=obj.e.crossing?0:avenue(obj.e)?6.02:obj.e.name.includes('터미널고가도로')?width*.23:one?0:Math.min(width*.23,2.1)
- const px=x-sin(angle)*off+dx,pz=z+cos(angle)*off+dz
- o.position.set(px,roadHeight(obj.e,obj.s,px,pz),pz)
- alignVehicle(o,angle,obj.e)
-}
 const frontWheels=player.children.filter(m=>m.geometry?.type==='CylinderGeometry'&&m.position.z<0)
-function carBody(o){
- return body(o.position,-o.rotation.y-PI/2)
-}
 function obstacles(){
  const fixed=lotCars.filter(t=>t.o.visible&&t.o.parent.visible&&t.position.distanceToSquared(player.position)<600**2).map(t=>t.body)
  if(mode==='walk'&&parkedRoad)fixed.push(carBody(parkedCar))
@@ -2060,9 +1976,13 @@ function obstacles(){
  }
  return fixed
 }
-function driveSafely(dt){
+function driveSafely(dt,gas=0){
  const others=obstacles()
  for(const t of traffic)if(t.e&&t.o.visible)others.push(carBody(t.o))
+ const guided=driver.target&&!driver.pose
+ if(guided){
+  speed=guide.limit(speed,carBody(player),others,dt)
+ }else{
  const current=carBody(player),resolved=separate(current,others)
  if(resolved.x!==current.x||resolved.z!==current.z){
   const yaw=-player.rotation.y-PI/2
@@ -2070,8 +1990,9 @@ function driveSafely(dt){
   if(road&&!blocks(current,body({x:road.x,y:road.level,z:road.z},yaw),others)){
    player.position.set(road.x,road.level,road.z)
    driver.pose={x:road.x,z:road.z,yaw,level:road.level,road,wheel:0}
-   driver.target=null;driver.path=[];speed=0
+   speed=0
   }
+ }
  }
  // Limit motion between tests so a fast car cannot cross a narrow obstacle.
  const steps=Math.max(1,Math.ceil(Math.abs(speed)*dt/.32))
@@ -2081,7 +2002,7 @@ function driveSafely(dt){
   const pending=e.length-driver.s<.5&&size?path.slice():null
   const prior=pose&&{...pose}
   steerPlayer(dt/steps)
-  if(blocks(before,carBody(player),others)){
+  if(!(guided&&guide.passing)&&blocks(before,carBody(player),others)){
    if(path.length<size&&pending)path.splice(0,path.length,...pending)
    Object.assign(driver,{e,s,target,pose:prior,path})
    player.position.set(before.x,before.y,before.z);player.rotation.copy(rotation)
@@ -2090,65 +2011,15 @@ function driveSafely(dt){
   }
   travel+=Math.abs(speed)*dt/steps
  }
+ if(guided&&driver.target&&guide.step(dt,speed,gas,others,player.position.y))announce('막힌 길을 비켜 갑니다')
 }
-function advanceTraffic(dt,view,seconds){
- const fixed=obstacles()
- if(mode==='car')fixed.push(carBody(player))
- const bodies=traffic.map(t=>t.e&&t.o.visible?carBody(t.o):null)
- for(const [i,t] of traffic.entries()){
-  const fresh=!t.e||distance(t.o.position,player.position)>530
-  if(fresh){
-   if(t.retry>clock)continue
-   const a=rand()*tau,r=i<10?24+rand()*85:80+rand()*360
-   Object.assign(t,net.nearest(player.position.x+cos(a)*r,player.position.z+sin(a)*r,e=>e.width>=7&&!terminalEdges.has(e)))
-   place(t.o,t)
-   t.velocity=0;t.dx=t.dz=0
-  }
-  const others=fixed.concat(bodies.filter((b,j)=>b&&j!==i))
-  let before=carBody(t.o)
-  const reserved=driver.target?.breakfast&&(driver.e.name===t.e.name||driver.path.some(e=>e.name===t.e.name))
-  if(fresh&&(reserved||distance(t.o.position,player.position)<(i<10?18:50)||others.some(b=>contact(before,b)))){
-   t.o.visible=false;t.e=null;t.retry=clock+.65;bodies[i]=null;continue
-  }
-  // Return toward the lane gradually after a side impact.
-  const offsetX=t.dx||0,offsetZ=t.dz||0
-  place(t.o,t)
-  const lane=carBody(t.o)
-  const decay=Math.exp(-dt*1.6)
-  const corrected=separate({...lane,x:lane.x+offsetX*decay,z:lane.z+offsetZ*decay},others)
-  t.dx=corrected.x-lane.x;t.dz=corrected.z-lane.z
-  place(t.o,t,t.dx,t.dz)
-  corrected.y=t.o.position.y
-  before=corrected
-  const yieldToWalker=mode==='walk'&&!view&&t.o.position.distanceTo(player.position)<6
-  const remaining=stopDistance(before,t.e.angle,seconds)
-  if(fresh)t.parked=i<4&&distance(t.o.position,stadium)>370
-  const limit=Math.hypot(before.x-7200,before.z+200)<175?30/3.6:t.v
-  const desired=t.parked||yieldToWalker?0:safeSpeed(before,others,Math.min(limit,t.v,Math.sqrt(8*remaining)))
-  t.velocity=T.MathUtils.clamp(desired,t.velocity-6*dt,t.velocity+3.4*dt)
-  const meters=Math.min(remaining,t.velocity*dt)
-  if(meters===remaining)t.velocity=0
-  const steps=Math.ceil(meters/.35)
-  for(let n=0;n<steps;n++){
-   const {e,s}=t
-   move(t,meters/steps);place(t.o,t,t.dx,t.dz)
-   const after=carBody(t.o)
-   if(blocks(before,after,others)){
-    Object.assign(t,{e,s,velocity:0});place(t.o,t,t.dx,t.dz)
-    break
-   }
-   before=after
-  }
-  t.o.visible=!campLane(t.o.position)
-  bodies[i]=before
- }
-}
+const advanceTraffic=trafficFlow({cars:traffic,net,player,driver,terminalEdges,move,obstacles,rand,state:()=>({mode,clock})})
 function steerPlayer(dt){
  const input=pad.steer||(Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft)))
  if(input&&!panorama&&!driver.pose){
   const {x,z}=player.position
   driver.pose={x,z,level:player.position.y,yaw:-player.rotation.y-PI/2,wheel:0}
-  if(driver.target){driver.target=null;driver.path=[];announce('수동 조향 · 안내 종료')}
+  if(driver.target)announce('직접 운전 중 · 핸들을 놓으면 안내를 이어갑니다')
  }
  const pose=driver.pose
  if(pose){
@@ -2158,12 +2029,20 @@ function steerPlayer(dt){
    const reverse=!e.one&&cos(e.angle-pose.yaw)<0
    driver.e=reverse?e.reverse:e
    driver.s=reverse?e.length-s:s
+   const passed=driver.path.indexOf(driver.e)
+   if(passed>=0)driver.path.splice(0,passed+1)
   }
   player.position.set(pose.x,pose.level||0,pose.z)
   alignVehicle(player,pose.yaw,driver.e)
+  const path=driver.target&&!trackDay.active?guide.resume(dt,input,speed,pose,pose):null
+  if(path!==null){
+   replan(path)
+   if(path)driver.pose=null
+  }
  }else{
   move(driver,speed*dt)
-  place(player,driver)
+  const {angle}=driver.e,side=driver.target?guide.offset:0
+  place(player,driver,-sin(angle)*side,cos(angle)*side)
  }
  for(const wheel of frontWheels)wheel.rotation.y=-(pose?.wheel||0)
 }
@@ -2395,7 +2274,7 @@ function tick(dt){
  speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-(braking?30:gas?.4:3.6)*dt)
  speed=T.MathUtils.clamp(speed,-10,49)
  }
- driveSafely(dt)
+ driveSafely(dt,braking?0:gas)
  if(trackDay.active)trackDay.update(dt,speed,driver.pose,gas,player.position.x,player.position.z,announce)
  }
  if(accessMotion)return
@@ -2889,6 +2768,8 @@ function frame(now){
   zipHud()
   trackDay.hud(paused,!!panorama)
   live.draw(busTrip?salon.scene:indoor?.hall.scene??scene,dt)
+  // Several lookAt calls can leave the intermediate pose in the cached matrix.
+  cam.updateMatrix()
   if(!indoor)climate.render(cam,clock)
   if(inCarView()&&dashboard)dashboard.rearView(renderer,scene,now)
   if(!indoor)reflectPort(cam,now)

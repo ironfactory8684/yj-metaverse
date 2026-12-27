@@ -115,9 +115,10 @@ export function seaBridges(scene,net){
   const x=(a.x+b.x)/2,z=(a.z+b.z)/2
   const pos=(d,h,r)=>[x+d*cos(angle)-r*sin(angle),h,z+d*sin(angle)+r*cos(angle)]
   // Anchor each stay on its own curved carriageway instead of a straight tower axis.
+  const lanes=net.edges.filter(e=>e.crossing===c&&e.width>10)
   function attachment(d,s){
    const [px,,pz]=pos(d,0,s*11)
-   const lane=net.nearest(px,pz,e=>e.crossing===c&&e.width>10&&(e.b.x-e.a.x)*s>0)
+   const lane=net.nearest(px,pz,e=>(e.b.x-e.a.x)*s>0,lanes)
    const q=point(lane),r=lane.e.width/2+.12
    return [q.x-r*sin(lane.e.angle),heightAt(lane.e,lane.s)+.3,q.z+r*cos(lane.e.angle)]
   }
