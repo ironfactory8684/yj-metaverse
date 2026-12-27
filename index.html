@@ -286,6 +286,7 @@ body:has(#atlas:not([hidden])){touch-action:auto}
  #choice{width:100%} #choice small{display:none}
  #atlas .row{gap:4px;font-size:12px}
 }
+#olderNotes{display:block;margin:0 20px 20px}#olderNotes[hidden]{display:none}
 </style>
 <div id="splash">
  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -336,6 +337,7 @@ body:has(#atlas:not([hidden])){touch-action:auto}
 </div>
 <output id="journalStatus"></output>
 <div id="entries"></div>
+<button type="button" id="olderNotes" hidden>이전 글 더 보기</button>
 </dialog>
 <script type="module" src="./src/journal.js?v=read1"></script>
 <button id="pierAction" hidden style="position:fixed;z-index:38;top:24%;left:50%;transform:translateX(-50%);background:#ffe1a3;color:#17263a;font-weight:750;padding:12px 18px;white-space:nowrap;border-radius:24px"></button>

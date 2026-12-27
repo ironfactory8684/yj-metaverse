@@ -1,14 +1,18 @@
 import {randomUUID,createHash} from 'node:crypto'
+import {limiter} from './guestbook-limit.mjs'
 import {readFileSync,writeFileSync,renameSync} from 'node:fs'
 
 const file='.guestbook.json'
-const limit=100
+// Older posts stay on disk. A full book refuses new posts instead of dropping old ones.
+const capacity=10000
+const page=100
+const limits=limiter()
 function localNotes(){
  try{return JSON.parse(readFileSync(file,'utf8'))}
  catch(error){if(error.code==='ENOENT')return []
   throw error}
 }
-export default async function guestbook(req,res){
+export default async function guestbook(req,res,address){
  res.setHeader('Cache-Control','private, no-store')
  res.setHeader('Content-Type','application/json; charset=utf-8')
  const reply=(code,data={})=>res.writeHead(code).end(JSON.stringify(data))
@@ -37,7 +41,9 @@ export default async function guestbook(req,res){
   const visible=({id,created,name,text,owner:author,likers=[]})=>({
    id,created,name,text,mine:author===owner,likes:likers.length,liked:likers.includes(owner)
   })
-  if(method==='GET')return reply(200,notes.map(note=>({
+  const asked=Number(new URL(req.url,'http://localhost').searchParams.get('count'))
+  const count=Number.isInteger(asked)&&asked>page?Math.min(asked,1000):page
+  if(method==='GET')return reply(200,notes.slice(0,count).map(note=>({
    ...visible(note),comments:(note.comments||[]).map(visible)
   })))
   let parent
@@ -50,6 +56,8 @@ export default async function guestbook(req,res){
    if(typeof data.liked!=='boolean')return reply(400)
    const target=list.find(item=>item.id===data.id)
    if(!target)return reply(404)
+   if(!limits.allowed('like',address))return reply(429)
+   limits.record('like',address)
    const likers=new Set(target.likers)
    if(data.liked)likers.add(owner)
    else likers.delete(owner)
@@ -61,7 +69,9 @@ export default async function guestbook(req,res){
    const note={id:randomUUID(),created:Date.now(),name:name||'익명',text,owner}
    if(parent&&list.length>=20)return reply(409)
    const recent=n=>n.owner===owner&&note.created-n.created<3000
-   if(list.some(recent))return reply(429)
+   if(list.some(recent)||!limits.allowed('post',address))return reply(429)
+   if(!parent&&notes.length>=capacity)return reply(507)
+   limits.record('post',address)
    if(parent)list.push(note)
    else list.unshift(note)
   }else{
@@ -69,7 +79,7 @@ export default async function guestbook(req,res){
    if(i<0)return reply(403)
    list.splice(i,1)
   }
-  writeFileSync(file+'.tmp',JSON.stringify(notes.slice(0,limit)))
+  writeFileSync(file+'.tmp',JSON.stringify(notes))
   renameSync(file+'.tmp',file)
   return reply(200)
  }catch{return reply(503)}

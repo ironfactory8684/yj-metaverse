@@ -18,7 +18,7 @@ const assets=/^(?:src\/(?:[a-z]+\/)?[a-z0-9-]+\.js|index\.html|loop\.html|assets
 const server=http.createServer((req,res)=>{
  const path=req.url.split('?')[0].slice(1)||'index.html'
  if(path==='api/race981')return race981(req,res)
- if(path==='api/guestbook')return guestbook(req,res)
+ if(path==='api/guestbook')return guestbook(req,res,req.socket.remoteAddress)
  if(!['GET','HEAD'].includes(req.method)||!assets.test(path))return res.writeHead(404).end()
  const file=new URL('../'+path,import.meta.url),stat=statSync(file,{throwIfNoEntry:false})
  if(!stat?.isFile())return res.writeHead(404).end()
