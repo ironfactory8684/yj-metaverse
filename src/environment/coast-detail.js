@@ -4,7 +4,7 @@ import * as T from '../../node_modules/three/build/three.module.js'
 const scans=new Map()
 export function coastMap(name){
  if(!scans.has(name)){
-  const map=new T.TextureLoader().load('assets/textures/coast/'+name+'.jpg')
+  const map=new T.TextureLoader().load('assets/textures/coast/'+name+'.webp')
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.anisotropy=4
   scans.set(name,map)

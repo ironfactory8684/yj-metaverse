@@ -24,7 +24,7 @@ export function glazing(sheet){
 
 export function portSurface(){
  const mat=new T.MeshStandardMaterial({roughness:.76})
- const stone=new T.TextureLoader().load('assets/textures/coast/concrete_floor_02.jpg')
+ const stone=new T.TextureLoader().load('assets/textures/coast/concrete_floor_02.webp')
  stone.wrapS=stone.wrapT=T.RepeatWrapping
  mat.onBeforeCompile=s=>{
   s.uniforms.stone={value:stone}
@@ -50,7 +50,7 @@ export function portSurface(){
 }
 
 export function pavement(group,box,trees){
- const pavers=new T.TextureLoader().load('assets/textures/coast/concrete_pavers_02.jpg')
+ const pavers=new T.TextureLoader().load('assets/textures/coast/concrete_pavers_02.webp')
  pavers.wrapS=pavers.wrapT=T.RepeatWrapping
  pavers.colorSpace=T.SRGBColorSpace
  pavers.anisotropy=8

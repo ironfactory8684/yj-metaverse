@@ -196,7 +196,7 @@ function hanaWalk(put,block){
 
 
 function trees(parent,rnd,groves){
- const texture=new T.TextureLoader().load('assets/textures/tree.png')
+ const texture=new T.TextureLoader().load('assets/textures/tree.webp')
  texture.colorSpace=T.SRGBColorSpace
  for(const [x,z,w,d,count] of groves){
   const mesh=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshLambertMaterial({map:texture,alphaTest:.48,side:T.DoubleSide}),count*2)

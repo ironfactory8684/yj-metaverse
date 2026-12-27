@@ -23,7 +23,7 @@ Geofabrik [South Korea](https://download.geofabrik.de/asia/south-korea.html) 202
 - [구읍뱃터 은하수로](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.4919,126.5813&heading=100)와 [영종하늘도시](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.4889,126.5612&heading=320)는 2018년 5월 Google 스트리트뷰, [운서역](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.4931,126.493&heading=140)은 2019년 10월 촬영분을 참고했다. 링크에서 보이는 사진은 시점에 따라 달라질 수 있다.
 - [구읍뱃터 현장 사진](https://invitetour.tistory.com/2104)과 [운서역 광장](https://invitetour.tistory.com/2102)을 보조 자료로 삼았다. 미단시티는 거리뷰 미확인으로 지도상 미단금산로와 미단시티골든아르테를 기준으로 외관을 추정했다.
 - assets/data/names.json은 scripts/names.py로 지도 원본에서 추출한 건물 이름이며 ODbL 1.0이 적용된다. src/map/streets.js의 업종 간판, 어시장 점포 배치, 광장과 역사는 게임을 위해 재구성했다. 운서역 앞 진입로 확보를 위해 버터플라이 시티 외곽을 3D 화면에서 축소했다.
-- assets/textures/facades.png와 assets/textures/tree.png는 생성한 재질이다. 거리뷰 사진은 게임에 포함하지 않았다.
+- assets/textures/facades.webp와 assets/textures/tree.webp는 생성한 재질이다. 거리뷰 사진은 게임에 포함하지 않았다.
 
 ## 배포와 동기화
 

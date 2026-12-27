@@ -10,7 +10,7 @@ export function fishMarket(tourist=false){
  const sun=new T.DirectionalLight(0xfff6e3,1.85)
  sun.position.set(3,8,5)
  scene.add(sun,new T.HemisphereLight(0xf4ffff,0xc0beb8,1.9))
- const floorMap=new T.TextureLoader().load('assets/textures/coast/concrete_floor_02.jpg')
+ const floorMap=new T.TextureLoader().load('assets/textures/coast/concrete_floor_02.webp')
  floorMap.colorSpace=T.SRGBColorSpace
  floorMap.wrapS=floorMap.wrapT=T.RepeatWrapping;floorMap.repeat.set(3,4)
  const floor=new T.Mesh(new T.PlaneGeometry(17,24),new T.MeshStandardMaterial({map:floorMap,bumpMap:floorMap,bumpScale:.024,roughness:.42,color:0xafbbbc}))

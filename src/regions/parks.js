@@ -23,7 +23,7 @@ export const railViews=[null,railView(-13,2.1,11,-.66,0,'레일바이크 승강�
  cloud.views[1],
  lookoutView(1014,-6,3,1032,-36,5,'CAFE GEON'),
  lookoutView(1114,-165,82,1110,-56,0,'물놀이장과 야외무대'),
- lookoutView(1191,1.8,2.45,1225,0,5,'경관폭포'),
+ lookoutView(1196,-8,3.1,1225,-8,6,'경관폭포'),
  lookoutView(2490,14,23,2530,-48,0,'송산공원 테니스장'),
  lookoutView(2755,-18,12,2796,0,0,'회차장')]
 export {jinViews} from '../landmarks/jin-park.js'
@@ -32,7 +32,7 @@ import {nearPath,pavilionWall,nearLine} from '../landmarks/jin-layout.js'
 export function parks(scene,lotCar){
  const root=new T.Group()
  scene.add(root)
- const leaf=new T.TextureLoader().load('assets/textures/tree.png')
+ const leaf=new T.TextureLoader().load('assets/textures/tree.webp')
  leaf.colorSpace=T.SRGBColorSpace
  const leaves=new T.MeshBasicMaterial({map:leaf,side:T.DoubleSide,alphaTest:.42})
  // Preserve the scanned leaf detail while tinting only foliage, not bark.

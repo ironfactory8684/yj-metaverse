@@ -64,7 +64,7 @@ function prototype(pine,lod){
 }
 
 export function createTrees(breeze){
- const map=new T.TextureLoader().load('assets/textures/tree.png')
+ const map=new T.TextureLoader().load('assets/textures/tree.webp')
  map.colorSpace=T.SRGBColorSpace
  const foliage=new T.MeshBasicMaterial({map,vertexColors:true,alphaTest:.34,side:T.DoubleSide})
  breeze?.(foliage,.013)

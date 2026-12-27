@@ -53,11 +53,12 @@ import {initTerrain,terrainHeight} from './terrain/elevation.js'
 import * as T from '../node_modules/three/build/three.module.js'
 const $=id=>document.getElementById(id), scene=new T.Scene(), cam=new T.PerspectiveCamera(62,1,.08,2400), renderer=new T.WebGLRenderer({antialias:true})
 import {reflections} from './environment/reflections.js'
+import {adaptiveQuality} from './environment/scene-cost.js'
 reflections(scene,renderer)
 renderer.toneMapping=T.AgXToneMapping
 renderer.toneMappingExposure=1.32
 document.body.append(renderer.domElement)
-onresize=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+onresize=()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 onresize()
 const {sin,cos,PI}=Math, tau=2*PI,R=410,V=T.Vector3
 let seed=71
@@ -74,6 +75,7 @@ Object.assign(sun.shadow.camera,{left:-100,right:100,top:100,bottom:-100,near:1,
 sun.shadow.camera.updateProjectionMatrix()
 sun.shadow.normalBias=.07;sun.shadow.bias=-.00023
 scene.add(sun,sun.target)
+const quality=adaptiveQuality(renderer,sun,onresize)
 function mesh(g,m,parent=scene){
  const o=new T.Mesh(g,m);parent.add(o);return o
 }
@@ -292,7 +294,7 @@ function parkCar(road){
 }
 let panorama=0,look=0,dragX=null,dragY=0,tilt=0
 let speed=0,heading=0,paused=false,notice='',noticeTime=0,clock=0,travel=0
-const keys={},traffic=Array.from({length:26},(_,i)=>({o:car([0xe6e6e1,0x233449,0xf5ab30,0x637885][i%4]),v:9+i%4*2}))
+const keys={},traffic=Array.from({length:quality.cars},(_,i)=>({o:car([0xe6e6e1,0x233449,0xf5ab30,0x637885][i%4]),v:9+i%4*2}))
 function announce(s){notice=s;noticeTime=2.5}
 import {railPoint,railCoords,rideAt,total,leg,angle,walkable,floorAt} from './player/walking.js'
 const walkIsland=walkable(data)
@@ -2808,6 +2810,7 @@ await loadingStage('첫 장면을 그리고 있어요')
 const music=showMusic($('hud'))
 let last=performance.now()
 function frame(now){
+ quality.frame((now-last)/1000)
  syncRailAudio()
  const stage=!indoor&&(streetViews===jinViews&&panorama===3||Math.hypot(player.position.x-6945,player.position.z-75)<34)
  const event=indoor?.hall.event

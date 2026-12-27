@@ -11,7 +11,7 @@ import * as T from '../../node_modules/three/build/three.module.js'
 const origin=new T.Vector3(portOrigin[0],0,portOrigin[1]),angle=portAngle
 export function street(x,y,z){const [a,b]=portWorld(x,z);return new T.Vector3(a,y,b)}
 export const harborRoad=e=>e.name==='은하수로'&&Math.max(e.a.x,e.b.x)>7110
-const sheet=await new T.TextureLoader().loadAsync('assets/textures/waterfront.png')
+const sheet=await new T.TextureLoader().loadAsync('assets/textures/waterfront.webp')
 sheet.colorSpace=T.SRGBColorSpace;sheet.anisotropy=8
 const rows=[0,.277,.545,.79,1]
 export function harbor(scene,car){

@@ -256,7 +256,7 @@ export function marinaBuildings(parent,blocks){
   rail(x,-45.25,0,12)
   for(let j=0;j<5;j++)box(x,.14+j*.16,-45.3,12,.13,.06,0x994525)
  }
- const trees=new T.TextureLoader().load('assets/textures/tree.png')
+ const trees=new T.TextureLoader().load('assets/textures/tree.webp')
  trees.colorSpace=T.SRGBColorSpace
  const foliage=new T.MeshLambertMaterial({map:trees,side:T.DoubleSide,alphaTest:.42})
  const plane=new T.PlaneGeometry()

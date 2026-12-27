@@ -60,7 +60,7 @@ export function shopInterior(key){
  point(0,2.86,1.35,cu?0xeeffff:0xffe6bc,14)
  point(-1,2.52,-depth+1.36,cu?0xedffff:0xffd398,13)
  point(1.95,2.32,-1.25,cu?0xedffff:0xffdfad,9)
- const stone=new T.TextureLoader().load('assets/textures/coast/concrete_floor_02.jpg')
+ const stone=new T.TextureLoader().load('assets/textures/coast/concrete_floor_02.webp')
  stone.wrapS=stone.wrapT=T.RepeatWrapping;stone.repeat.set(3,depth);stone.colorSpace=T.SRGBColorSpace
  block(0,-.05,0,6.5,.1,depth*2,new T.MeshStandardMaterial({map:stone,color:cu?0xe4e6e6:0xb59375,roughness:.44}))
  for(let i=-5;i<=5;i++)add(i*.6,.002,0,.012,.004,depth*2,0x8d8173)
