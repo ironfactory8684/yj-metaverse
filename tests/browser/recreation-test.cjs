@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -32,7 +33,7 @@ const assert=require('node:assert/strict')
     window.shoreState=()=>({sitting,y:player.position.y,b:shorePoint(player.position.x,player.position.z)?.b})
    `})
   })
-  await p.goto((process.env.BASE_URL||'http://127.0.0.1:8092')+'/?sports')
+  await p.goto(BASE+'/?sports')
   await p.waitForFunction(()=>window.visit!==undefined,null,{timeout:60000})
   async function photo(name){await p.waitForTimeout(280);await p.screenshot({path:'/tmp/'+name+'.png'})}
   for(const [site,n] of [['sports',0],['sports',1],['sports',2],['camp',0],['camp',2]]){

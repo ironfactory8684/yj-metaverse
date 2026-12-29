@@ -58,7 +58,14 @@ function buildStop(g){
   }
   if(station){
    for(const x of [.2,1.35])box(x,height,0,.07,.1,span,metal)
-   box(1.95,1.27,3.8,.17,2.35,2.85,accent)
+   box(1.95,1.27,3.8,.17,2.35,2.85,metal)
+   box(1.95,2.35,3.8,.22,.12,2.84,accent)
+   for(const z of [-4.45,-2.69,-.93,.83]){
+    box(2.32,1.37,z,.07,2.52,1.71,metal).material=tinted
+    box(2.26,1.17,z,.06,.064,1.76,accent)
+    box(2.29,1.62,z-.87,.09,3.26,.08,metal)
+   }
+   for(const s of [-1,1])display(g,1.95+s*.1,.9,3.8,2.58,.4,'공항철도  |  AREX   ②',-s*face)
    for(const s of [-1,1])display(g,1.95+s*.1,1.56,3.8,2.62,.52,'영종역  Yeongjong',-s*face)
   }else{
    box(.12,1.44,span/2,1.7,2.32,.04,metal).material=tinted

@@ -67,7 +67,7 @@ export function bridges(scene,edges,car){
  const platforms=departures(edges)
 
  const deck=edges.filter(above),pieces=[],o=new T.Object3D(),xyz=[],colors=[]
- const nearby=edges.filter(e=>!above(e)&&e.a.x< -3200&&e.a.x> -6600&&e.a.z>1500&&e.a.z<5500)
+ const nearby=edges.filter(e=>!above(e)&&(e.a.x< -3200&&e.a.x> -6600&&e.a.z>1500&&e.a.z<5500||Math.hypot(e.a.x-2144,e.a.z+2448)<420))
  function quad(a,b,c,d,color){
   const rgb=new T.Color(color)
   for(const pt of [a,b,c,a,c,d]){
@@ -140,17 +140,23 @@ export function bridges(scene,edges,car){
     strip(r-side*.48,.014,r-side*.62,.014,side<0?0xf7ba39:0xf9f7ec,a,b)
    }
    repeat(3,1,s=>{if(!open(s))post(s,r,.76,.085,.66,.085,0x92999d)})
-   if(side===1&&main(e))repeat(34,17,s=>{
+   if(side===1&&(main(e)||e.stationRamp))repeat(34,17,s=>{
     if(open(s)||open(Math.min(l,s+2))||open(Math.max(0,s-2)))return
     post(s,r,4.4,.13,8.8,.13,0x939da7)
     post(s,r-1,8.8,.21,.14,2.1,0xe7eff0)
    })
+  }
+  if(e.stationRamp)for(const side of [-1,1]){
+   const r=side*w*.61
+   strip(r,-1.08,r,-1.95,0x617d70)
+   strip(r-.28,-1.96,r+.28,-1.96,0x496154)
   }
   if(main(e))for(let s=-(start%8);s<l;s+=8){
    if(s+3>0)strip(-.075,.018,.075,.018,0xf7f6ef,Math.max(s,0),Math.min(l,s+3))
   }
   repeat(28,14,s=>{
    const h=heightAt(e,s),p=pt(s,0,0)
+   if(e.stationRamp&&Math.abs(p[0]-2162)<17&&Math.abs(p[2]+2412)<21)return
    if(h<2||nearby.some(road=>insideRoad(p,road,1.25))||supports.some(q=>Math.hypot(p[0]-q[0],p[2]-q[2])<14))return
    supports.push(p)
    post(s,0,-h/2-.6,1.55,h-.6,1.6,0xaaa9a4)

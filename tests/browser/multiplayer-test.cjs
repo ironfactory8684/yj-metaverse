@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling']})
@@ -20,7 +21,7 @@ const assert=require('node:assert/strict')
      constructor(...args){super(...args);window.testSocket=this;this.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.type==='state')window.latest=m})}
     }
    })
-   await p.goto((process.env.BASE_URL||'http://127.0.0.1:8092')+'/?seaside')
+   await p.goto(BASE+'/?seaside')
    await p.waitForFunction(()=>window.statusGame&&document.querySelector('#online').textContent.includes('명'),null,{timeout:20000})
    return p
   }

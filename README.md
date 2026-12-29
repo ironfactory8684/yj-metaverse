@@ -33,7 +33,16 @@ Three.js로 영종도의 도로와 해안, 공항을 탐험하는 멀티플레�
    ```
 
 3. [메인 게임](http://127.0.0.1:8092/) 또는 [순환 코스](http://127.0.0.1:8092/loop.html)에서 변경 사항을 확인합니다.
-4. 서버를 켜 둔 채 다른 터미널에서 `npm test`를 실행합니다. 브라우저 테스트에는 Google Chrome이 필요합니다. 멀티플레이를 변경했다면 `npm run test:multiplayer`도 실행합니다.
+4. `npm test`를 실행합니다. 단위 테스트를 모두 돌린 뒤 핵심 브라우저 시나리오를 병렬로 실행합니다. 테스트가 전용 서버를 직접 띄우므로 게임 서버를 켜 둘 필요가 없습니다. Google Chrome이 필요합니다.
+
+   | 명령 | 범위 |
+   | --- | --- |
+   | `npm run test:unit` | 단위 테스트와 도로 연결 검사 |
+   | `npm run test:browser` | 핵심 브라우저 시나리오 |
+   | `node tests/run.mjs bus-test tide` | 이름을 지정한 시나리오만 |
+   | `npm run test:all` | 모든 시나리오 |
+
+   GitHub에서는 단위 테스트와 빌드를 자동으로 확인합니다.
 5. 풀 리퀘스트에 변경 이유와 확인 방법을 적습니다. 화면이 달라졌다면 전후 스크린샷을 첨부합니다.
 
 ## 스타일 지침
@@ -60,8 +69,9 @@ Three.js로 영종도의 도로와 해안, 공항을 탐험하는 멀티플레�
 
 1. 서버에 이 저장소의 server/guestbook*.mjs와 deploy/guestbook/을 같은 디렉터리 구조로 복사한다.
 2. openssl rand -hex 32로 생성한 동일한 YJ_GUESTBOOK_SECRET 값을 서버의 deploy/guestbook/.env(권한 600)와 영종도 Vercel Production 환경 변수에 저장한다. 공개 변수로 지정하지 않는다.
-3. deploy/guestbook에서 docker compose up -d --force-recreate를 실행한다. 127.0.0.1:18093 포트를 사용한다. 단일 인스턴스로 유지하며 최신 100건은 yeongjong_posts 볼륨의 .guestbook.json에 저장된다. 백업 시 해당 볼륨을 포함한다.
+3. deploy/guestbook에서 docker compose up -d --force-recreate를 실행한다. 127.0.0.1:18093 포트를 사용한다. 단일 인스턴스로 유지하며 글은 최대 10,000건까지 yeongjong_posts 볼륨의 .guestbook.json에 저장된다. 백업 시 해당 볼륨을 포함한다.
 4. 전용 Nginx는 127.0.0.1:18094에서 실행된다. docker compose exec -T nginx nginx -t로 확인하고 최초 1회 tailscale funnel --bg --set-path=/yeongjong http://127.0.0.1:18094 를 실행한다. 기존 루트는 3201을 유지한다.
-5. 영종도 사이트를 재배포하고 /api/guestbook의 GET 응답이 200인지 확인한다. 서로 다른 브라우저에서 작성·열람 및 본인 삭제를 확인한다.
+5. 작성 제한은 접속 주소별로 글·댓글 10분 5건, 하루 30건, 좋아요 10분 60건이다. 주소는 Vercel 프록시가 전달하므로 프록시와 방명록 서버를 함께 배포한다. 한도를 넘은 요청은 거절하며 기존 글은 지우지 않는다. 부적절한 글은 컨테이너를 멈춘 뒤 볼륨의 .guestbook.json에서 해당 항목을 지운다.
+6. 영종도 사이트를 재배포하고 /api/guestbook의 GET 응답이 200인지 확인한다. 서로 다른 브라우저에서 작성·열람 및 본인 삭제를 확인한다.
 
 9.81파크 전체 기록도 같은 서버의 `/api/race981`이 맡고, `yeongjong_posts` 볼륨의 `.race981.json`에 저장한다. 처음 배포할 때는 `server/race981.mjs`도 복사한 뒤 3번 명령을 다시 실행하고 `/api/race981`의 GET 응답이 200인지 확인한다. 로컬에서는 현재 폴더의 `.race981.json`을 사용한다.

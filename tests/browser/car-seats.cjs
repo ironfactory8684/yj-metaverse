@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -14,7 +15,7 @@ const assert=require('node:assert/strict')
     window.walkUp=({x,z})=>{parkedRoad=null;setFoot({x:x+3,z},Math.PI)}
    `})
   })
-  await p.goto((process.env.BASE_URL||'http://127.0.0.1:8092')+'/?city')
+  await p.goto(BASE+'/?city')
   await p.waitForFunction(()=>window.info?.().id)
   return p
  }

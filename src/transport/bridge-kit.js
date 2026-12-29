@@ -35,7 +35,7 @@ export function bridgeKit(){
 }
 // All signs of one structure share a texture. Node tests have no canvas, so they skip signs.
 export function signSheet(width=2048,height=1024){
- if(typeof document==='undefined')return {board(){},flat(){},finish(){}}
+ if(typeof document==='undefined')return {ribbon(){},board(){},flat(){},finish(){}}
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height
  const c=canvas.getContext('2d'),cells=new Map(),xyz=[],uv=[]
  let x=0,y=0,row=0
@@ -54,15 +54,25 @@ export function signSheet(width=2048,height=1024){
   xyz.push(...a,...b,...d,...a,...d,...f);uv.push(u,t,s,t,s,v,u,t,s,v,u,v)
  }
  return {
+  // Map one continuous sign across a sequence of bottom/top edge pairs.
+  ribbon(edges,key,size,draw){
+   const [u,v,s,t]=cell(key,...size,draw)
+   const step=(s-u)/(edges.length-1)
+   for(let i=1;i<edges.length;i++){
+    const [a,f]=edges[i-1],[b,d]=edges[i]
+    face(a,b,d,f,[u+(i-1)*step,v,u+i*step,t])
+   }
+  },
   // A board read by someone travelling along `angle`. p is its centre.
   board([px,py,pz],angle,w,h,key,size,draw){
    const X=-Math.sin(angle)*w/2,Z=Math.cos(angle)*w/2
    face([px-X,py-h/2,pz-Z],[px+X,py-h/2,pz+Z],[px+X,py+h/2,pz+Z],[px-X,py+h/2,pz-Z],cell(key,...size,draw))
   },
   // Road lettering, bottom edge nearest to the approaching driver.
-  flat([px,py,pz],angle,w,l,key,size,draw){
+  flat([px,py,pz],angle,w,l,key,size,draw,grade=0){
    const X=-Math.sin(angle)*w/2,Z=Math.cos(angle)*w/2,U=Math.cos(angle)*l/2,V=Math.sin(angle)*l/2
-   face([px-X-U,py,pz-Z-V],[px+X-U,py,pz+Z-V],[px+X+U,py,pz+Z+V],[px-X+U,py,pz-Z+V],cell(key,...size,draw))
+   const rise=grade*l/2
+   face([px-X-U,py-rise,pz-Z-V],[px+X-U,py-rise,pz+Z-V],[px+X+U,py+rise,pz+Z+V],[px-X+U,py+rise,pz-Z+V],cell(key,...size,draw))
   },
   finish(group){
    const geo=new T.BufferGeometry()

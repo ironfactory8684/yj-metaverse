@@ -4,6 +4,7 @@ import {scareDeer} from '../src/regions/deer-motion.js'
 import {reserveSeat,syncCars} from './car-seats.mjs'
 import {kick} from '../src/regions/football.js'
 import {sharedWorld} from './world.mjs'
+import {cleanName,phrases,phraseTime} from '../src/network/social.js'
 import {randomInt} from 'node:crypto'
 import http from 'node:http'
 import {createReadStream,statSync} from 'node:fs'
@@ -13,12 +14,12 @@ import {rideAt} from '../src/transport/rail.js'
 import {capacity,duration,reserve,trip,advanceTrain} from '../src/transport/timetable.js'
 
 const port=Number(process.env.PORT||8092)
-const types={html:'text/html; charset=utf-8',js:'text/javascript',json:'application/json',glb:'model/gltf-binary',jpg:'image/jpeg',png:'image/png'}
-const assets=/^(?:src\/(?:[a-z]+\/)?[a-z0-9-]+\.js|index\.html|loop\.html|assets\/data\/(?:island|names|south)\.json|assets\/textures\/history\/(?:granite_tile|asphalt_02|granite_tile_normal|asphalt_02_normal|leafy_grass|japanese_zelkova_bark)\.jpg|assets\/textures\/coast\/(?:coast_sand_02|concrete_floor_02|concrete_pavers_02)\.jpg|assets\/textures\/sun\/\d{3}\.jpg|assets\/textures\/(?:facades|tree|waterfront|skycity)\.png|pedestrian\/(?:actor\.glb|fallback\.js)|node_modules\/three\/(?:build\/three(?:\.core)?\.module\.js|examples\/jsm\/(?:loaders\/GLTFLoader|utils\/(?:BufferGeometryUtils|SkeletonUtils))\.js))$/
+const types={html:'text/html; charset=utf-8',js:'text/javascript',json:'application/json',webp:'image/webp',glb:'model/gltf-binary',jpg:'image/jpeg',png:'image/png'}
+const assets=/^(?:src\/(?:[a-z]+\/)?[a-z0-9-]+\.js|(?:index|loop|bus)\.html|assets\/(?:data|textures(?:\/[a-z]+)?)\/[a-z0-9_-]+\.(?:json|jpg|webp)|pedestrian\/(?:actor\.glb|fallback\.js)|node_modules\/three\/(?:build\/three(?:\.core)?\.module\.js|examples\/jsm\/(?:loaders\/GLTFLoader|utils\/(?:BufferGeometryUtils|SkeletonUtils))\.js))$/
 const server=http.createServer((req,res)=>{
  const path=req.url.split('?')[0].slice(1)||'index.html'
  if(path==='api/race981')return race981(req,res)
- if(path==='api/guestbook')return guestbook(req,res)
+ if(path==='api/guestbook')return guestbook(req,res,req.socket.remoteAddress)
  if(!['GET','HEAD'].includes(req.method)||!assets.test(path))return res.writeHead(404).end()
  const file=new URL('../'+path,import.meta.url),stat=statSync(file,{throwIfNoEntry:false})
  if(!stat?.isFile())return res.writeHead(404).end()
@@ -61,6 +62,19 @@ wss.on('connection',c=>{
   let m
   try{m=JSON.parse(msg)}catch{return c.close(1007)}
   if(!m)return
+  if(m.type==='name'){
+   c.name=cleanName(m.name)||undefined
+   if(c.state)c.state.name=c.name
+   return
+  }
+  if(m.type==='say'){
+   const now=Date.now()
+   if(Number.isInteger(m.i)&&m.i>=0&&m.i<phrases.length&&now-(c.say?.at||0)>1500){
+    c.say={i:m.i,at:now}
+    if(c.state)c.state.say=c.say
+   }
+   return
+  }
   if(m.type==='joinCar'){
    if(!reserveSeat(c,world.players(),m.driver,m.seat,Date.now()))send(c,{type:'carDenied'})
    return
@@ -74,7 +88,7 @@ wss.on('connection',c=>{
   }
   if(m.type==='position'&&valid(m)){
    const {x,y,z,yaw,speed,room,mode}=m
-   c.state={x,y,z,yaw,speed,room,mode,wheel:Number.isFinite(m.wheel)?Math.max(-1,Math.min(1,m.wheel)):0,sitting:m.sitting===true,
+   c.state={x,y,z,yaw,speed,room,mode,name:c.name,say:Date.now()-c.say?.at<phraseTime?c.say:undefined,wheel:Number.isFinite(m.wheel)?Math.max(-1,Math.min(1,m.wheel)):0,sitting:m.sitting===true,
     gesture:['wave','dance','sit'].includes(m.gesture)?m.gesture:'',
     phase:Number.isFinite(m.phase)?Math.max(0,Math.min(3,m.phase)):0}
    clients.add(c);world.start()
@@ -157,7 +171,12 @@ setInterval(()=>{
    if(Math.hypot(c.state.x-v.state.x,c.state.z-v.state.z)>320)continue
    peers.push({id:v.id,...v.state,ticket:v.booking})
   }
-  send(c,{type:'state',now,id:c.id,carSeat:c.state.carSeat,worker:world.worker,count:players.length,peers,fleet,motions,matches,deer})
+  let roster
+  if(now-(c.rosterAt||0)>2000){
+   c.rosterAt=now
+   roster=players.filter(v=>v!==c&&v.state).slice(0,40).map(({id,state:s})=>({id,name:s.name,x:Math.round(s.x*10)/10,z:Math.round(s.z*10)/10,room:s.room,mode:s.mode}))
+  }
+  send(c,{type:'state',roster,now,id:c.id,carSeat:c.state.carSeat,worker:world.worker,count:players.length,peers,fleet,motions,matches,deer})
  }
 },100)
 setInterval(()=>{for(const c of wss.clients)c.rate=0},1000)

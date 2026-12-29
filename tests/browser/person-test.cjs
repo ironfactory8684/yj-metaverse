@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
  try{
@@ -17,7 +18,7 @@ window.step=(n,forward=false,run=false)=>{
 window.allowInput=()=>{paused=false}
 `})
  })
- await p.goto('http://127.0.0.1:8092/?walk')
+ await p.goto(BASE+'/?walk')
  await p.waitForFunction(()=>window.step!==undefined,null,{timeout:10000})
  async function shot(name,n,gas=false,run=false){
  const state=await p.evaluate(a=>window.step(...a),[n,gas,run])

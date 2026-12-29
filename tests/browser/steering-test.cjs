@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -21,7 +22,7 @@ const assert=require('node:assert/strict')
   let resume
   const hold=new Promise(resolve=>{resume=resolve})
   await p.route('**/island.json',async route=>{await hold;await route.continue()})
-  await p.goto('http://127.0.0.1:8092/?city',{waitUntil:'commit'})
+  await p.goto(BASE+'/?city',{waitUntil:'commit'})
   await p.waitForSelector('#splash:visible')
   await p.screenshot({path:'/tmp/yj-splash.png'})
   resume()

@@ -8,6 +8,7 @@ import {seaBridges,crossings} from '../../src/transport/sea-bridges.js'
 import {heightAt} from '../../src/airport/airport-roads.js'
 import {locations} from '../../src/map/places.js'
 import {at,gate,hipass,laneCentre,local,tollBodies,tollRoad} from '../../src/transport/toll-plaza.js'
+import {skyPass,skyTollX} from '../../src/transport/cheongna-bridge.js'
 import {girderDepth,stays} from '../../src/transport/incheon-bridge.js'
 import {body,contact,safeSpeed} from '../../src/player/traffic-physics.js'
 import {point} from '../../src/map/graph.js'
@@ -54,4 +55,39 @@ test('Incheon Bridge structure follows the published spans',()=>{
  assert.ok(stays.at(-1)[0]<400&&stays.at(-1)[1]<=340)
  assert.ok(girderDepth(967)>7.9&&girderDepth(1039.5)<3)
  assert.equal(girderDepth(-967),girderDepth(967))
+})
+
+test('both Yeongjong levels connect the island and airport toll lanes in both directions',()=>{
+ const yj=crossings.find(c=>c.key==='yeongjong')
+ for(const side of [1,-1]){
+  const near=(x,z,w)=>net.nearest(x,z,e=>e.width===w&&e.name===yj.road&&(e.b.x-e.a.x)*side>0)
+  const west=near(4000,-3800,14.8),east=near(13600,-8440,21)
+  for(const width of [11.4,7.9]){
+   const mid=near(7350,-6130,width)
+   for(const [a,b] of [[west,mid],[mid,east]]){
+    const route=side>0?net.route(a,b):net.route(b,a)
+    assert.ok(route?.length&&route.every(e=>e.name===yj.road&&!e.wrong))
+   }
+  }
+  for(let x=6500;x<8530;x+=50){
+   const z=-6130-(x-7350)*.4
+   const levels=[11.4,7.9].map(w=>{const {e,s}=near(x,z,w);return heightAt(e,s)})
+   assert.ok(levels[0]-levels[1]>9,'rail and road clearance at '+x)
+  }
+ }
+})
+
+test('Cheongna smart toll charges once per forward passage on either carriageway',()=>{
+ const sky=crossings.find(c=>c.key==='sky')
+ for(const sign of [1,-1]){
+  const e=net.edges.find(e=>e.crossing===sky&&(e.b.x-e.a.x)*sign>0&&(e.a.x-skyTollX)*(e.b.x-skyTollX)<0)
+  const pass=skyPass(),events=[]
+  const move=(a,b)=>pass.cross(e,skyTollX+sign*a,skyTollX+sign*b,text=>events.push(text))
+  move(2,-2)
+  assert.equal(events.length,0)
+  move(-2,0);move(0,1);move(1,-1);move(-1,1)
+  assert.equal(events.length,1)
+  move(1,125);move(-5,2)
+  assert.equal(events.length,2)
+ }
 })

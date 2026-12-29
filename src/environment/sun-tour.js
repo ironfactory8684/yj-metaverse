@@ -51,7 +51,7 @@ export function sunTour({sky,sun,fog,visit,apply}){
  get('dayMode').onclick=()=>select('day','clear')
  for(const [id,label,angle] of spots){
   const card=document.createElement('div')
-  card.innerHTML=`<button><img src="assets/textures/sun/${id}.jpg" alt="">${label}<span>${angle<Math.PI/2?'해맞이':'해넘이'} ↗</span></button>
+  card.innerHTML=`<button><img loading="lazy" src="assets/textures/sun/${id}.jpg" alt="">${label}<span>${angle<Math.PI/2?'해맞이':'해넘이'} ↗</span></button>
    <a href="https://www.yeongjong.go.kr/tour/theme_tour/view.do?trspt_sn=${id}" target="_blank" rel="noopener">사진 © 인천 영종구 · 공공누리 제1유형</a>`
   card.querySelector('button').onclick=()=>{
    album.close()

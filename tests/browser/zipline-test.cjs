@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -6,7 +7,7 @@ const assert=require('node:assert/strict')
   const p=await browser.newPage({viewport:{width:980,height:650}})
   const errors=[]
   p.on('pageerror',e=>{console.error(e);errors.push(e)})
-  await p.goto('http://127.0.0.1:8092/?hanagae')
+  await p.goto(BASE+'/?hanagae')
   await p.waitForSelector('#splash',{state:'hidden'})
   const shot=async name=>p.screenshot({path:'/tmp/zip-'+name+'.jpg'})
   await p.waitForSelector('#zipBoard:visible')

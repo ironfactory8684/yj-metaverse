@@ -56,7 +56,7 @@ export function buildBaegun(scene,data){
  const {shadow,earth,duff,asphalt}=surfaces(group,random)
  data.baegunContours=mountainside(group,duff)
  const nearTrail=footpaths(group,box,sign,earth,asphalt)
- const foliage=new T.TextureLoader().load('assets/textures/tree.png')
+ const foliage=new T.TextureLoader().load('assets/textures/tree.webp')
  foliage.colorSpace=T.SRGBColorSpace
  const tree=new T.PlaneGeometry()
  // Keep the original trail and courtyard clearances when switching LOD.

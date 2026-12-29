@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -14,7 +15,7 @@ const assert=require('node:assert/strict')
     window.advanceBus=n=>{live.now=()=>1000*(stop.start+n);tick(0);hud();return buses.positions[0]}
    `})
   })
-  await p.goto((process.env.BASE_URL||'http://127.0.0.1:8092')+'/?bus')
+  await p.goto(BASE+'/?bus')
   await p.waitForFunction(()=>!!window.advanceBus)
   const advance=n=>p.evaluate(n=>window.advanceBus(n),n)
   assert.deepEqual(await advance(1),await advance(7))

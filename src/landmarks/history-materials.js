@@ -3,7 +3,7 @@ import * as T from '../../node_modules/three/build/three.module.js'
 const scans=new Map()
 export function scan(name){
  if(!scans.has(name)){
-  const tex=new T.TextureLoader().load('assets/textures/history/'+name+'.jpg')
+  const tex=new T.TextureLoader().load('assets/textures/history/'+name+'.webp')
   if(!name.endsWith('_normal'))tex.colorSpace=T.SRGBColorSpace
   tex.wrapS=tex.wrapT=T.RepeatWrapping
   tex.anisotropy=8

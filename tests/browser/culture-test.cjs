@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -8,7 +9,7 @@ const assert=require('node:assert/strict')
   p.on('pageerror',e=>{console.error(e);errors.push(e)})
   p.on('console',m=>{if(m.type()==='error'){console.error(m.text());errors.push(m.text())}})
   for(const site of ['t1','t2']){
-   await p.goto('http://127.0.0.1:8092/?'+site+'&inside&arrival')
+   await p.goto(BASE+'/?'+site+'&inside&arrival')
    for(const floor of [1,3]){
     await p.click('#culture')
     await p.waitForSelector('#culture:text("관람 종료")')
@@ -67,7 +68,7 @@ const assert=require('node:assert/strict')
     console.log(site,floor)
    }
   }
-  await p.goto('http://127.0.0.1:8092/?t1&inside&art=benches')
+  await p.goto(BASE+'/?t1&inside&art=benches')
   await p.click('#walkArt')
   await p.waitForSelector('#place:text("2F")')
   await p.click('#seat',{timeout:6000})

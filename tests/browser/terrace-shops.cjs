@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 const dir='artifacts/shops'
 require('node:fs').mkdirSync(dir,{recursive:true})
@@ -14,7 +15,7 @@ require('node:fs').mkdirSync(dir,{recursive:true})
    console.log(name)
   }
   for(const [key,title] of [['dalim','달임빵'],['bakery','자연도소금빵'],['cu','CU']]){
-   await p.goto('http://127.0.0.1:8092/?'+key)
+   await p.goto(BASE+'/?'+key)
    await p.waitForSelector('#harborStart:visible')
    assert.ok((await p.innerText('#harborStart')).includes(title))
    await p.keyboard.press('e')

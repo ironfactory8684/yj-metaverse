@@ -19,7 +19,7 @@ export const replaces=new Set(['5019.4,272.1','5343.8,116.1','5355.7,170.1','526
 export function avenue(e){
  return e.name==='자연대로'&&Math.min(e.a.x,e.b.x)>5212&&Math.max(e.a.x,e.b.x)<5406
 }
-const source=await new T.TextureLoader().loadAsync('assets/textures/skycity.png')
+const source=await new T.TextureLoader().loadAsync('assets/textures/skycity.webp')
 function surface(x,y,w,h){
  const c=document.createElement('canvas')
  c.width=768;c.height=h===.25?384:768

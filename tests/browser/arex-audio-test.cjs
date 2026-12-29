@@ -1,10 +1,11 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
  try{
   const p=await browser.newPage()
-  await p.goto('http://127.0.0.1:8092/src/transport/arex-sound.js')
+  await p.goto(BASE+'/src/transport/arex-sound.js')
   const levels=await p.evaluate(async()=>{
    const {trainSound}=await import('/src/transport/arex-sound.js')
    const out={}

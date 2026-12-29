@@ -4,7 +4,9 @@ export default async function proxy(req,res){
  const secret=process.env.YJ_GUESTBOOK_SECRET
  if(!secret)return res.writeHead(503).end()
  if(!['GET','POST','DELETE'].includes(req.method))return res.writeHead(405).end()
- const headers={authorization:'Bearer '+secret}
+ // Vercel sets x-real-ip itself. A value supplied by the visitor is overwritten.
+ const headers={authorization:'Bearer '+secret,'x-yj-client':req.headers['x-real-ip']||''}
+ const count=req.url.match(/[?&]count=(\d{1,4})(?:&|$)/)?.[1]
  const writer=req.headers.cookie?.match(/(?:^|; *)(yj_writer=[a-f0-9-]{36})(?:;|$)/)
  if(writer)headers.cookie=writer[1]
  try{
@@ -20,7 +22,7 @@ export default async function proxy(req,res){
     if(body.length>8192)return res.writeHead(413).end()
    }
   }
-  const response=await fetch('https://ironfactory-1.tail9dd850.ts.net/yeongjong/api/guestbook',{
+  const response=await fetch('https://ironfactory-1.tail9dd850.ts.net/yeongjong/api/guestbook'+(count?'?count='+count:''),{
    method:req.method,headers,body,redirect:'error',signal:AbortSignal.timeout(7000)
   })
   const cookie=response.headers.get('set-cookie')

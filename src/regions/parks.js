@@ -32,7 +32,7 @@ import {nearPath,pavilionWall,nearLine} from '../landmarks/jin-layout.js'
 export function parks(scene,lotCar){
  const root=new T.Group()
  scene.add(root)
- const leaf=new T.TextureLoader().load('assets/textures/tree.png')
+ const leaf=new T.TextureLoader().load('assets/textures/tree.webp')
  leaf.colorSpace=T.SRGBColorSpace
  const leaves=new T.MeshBasicMaterial({map:leaf,side:T.DoubleSide,alphaTest:.42})
  // Preserve the scanned leaf detail while tinting only foliage, not bark.

@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -9,6 +10,7 @@ const assert=require('node:assert/strict')
   await page.route('**/game.js*',async r=>{
    const response=await r.fetch()
    await r.fulfill({response,body:await response.text()+`
+    import {contact} from './player/traffic-physics.js'
     window.crashTest=()=>{
      const e=net.edges.find(e=>e.length>120&&!e.bridge&&e.width>=7)
      jump({e,s:30},true)
@@ -27,7 +29,7 @@ const assert=require('node:assert/strict')
      return result
     }`})
   })
-  await page.goto((process.env.BASE_URL||'http://127.0.0.1:8092')+'/?city')
+  await page.goto(BASE+'/?city')
   await page.waitForFunction(()=>window.crashTest)
   const result=await page.evaluate(()=>window.crashTest())
   console.log(result)

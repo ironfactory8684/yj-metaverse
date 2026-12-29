@@ -1,3 +1,4 @@
+import {roadHeight} from '../player/steering.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 // Proportions follow the published 80+260+800+260+80 m cable-stayed section,
 // 145 m approach spans and 50 m viaduct spans, checked against site photographs.
@@ -34,7 +35,7 @@ function stationing(edges,net,c){
 }
 
 export function incheonBridge({kit,group,net,crossing:c,edges,frame}){
- const {bar,block,quad,beams,boxes,rounds}=kit,sheet=signSheet(1024,512)
+ const {bar,block,quad,beams,boxes,rounds}=kit,sheet=signSheet(1024,1024)
  const station=stationing(edges,net,c)
  const gantries=[-6200,-4300,-2600,-1500,-790,790,1500,2600,4300]
  for(const e of edges){
@@ -52,6 +53,9 @@ export function incheonBridge({kit,group,net,crossing:c,edges,frame}){
   const at=(list,fn)=>{for(const d of list)if(d>=lo&&d<hi)fn(l*(d-st0)/(st1-st0),d)}
   const every=(step,offset,fn)=>{for(let d=Math.ceil((lo-offset)/step)*step+offset;d<hi;d+=step)fn(l*(d-st0)/(st1-st0),d)}
 
+  if(st0< -6250&&st1>= -6250)at([-6250],s=>{
+   c.approachView=[...pos(s,2.4,0),e.angle,.015,'인천대교 본선']
+  })
   strip(edge,0,inner,0,main?asphalt:pave)
   if(main){
    // Shallow aerodynamic steel box with a pointed blue fairing.
@@ -73,7 +77,7 @@ export function incheonBridge({kit,group,net,crossing:c,edges,frame}){
    }
   }
   // Markings, then the solid median and the open sea-side railing.
-  strip(-w+.55,.022,-w+.38,.022,0xf39a1c)
+  strip(-w+.55,.022,-w+.38,.022,main?0xf39a1c:white)
   strip(w-.12,.022,w+.05,.022,white)
   every(20,0,s=>{for(const r of [-1.75,1.85])strip(r-.075,.025,r+.075,.025,white,max(0,s-4),min(l,s+4))})
   if(main){
@@ -84,7 +88,24 @@ export function incheonBridge({kit,group,net,crossing:c,edges,frame}){
   }else{
    strip(-w,0,-w-.18,.35,concrete);strip(-w-.18,.35,-w-.26,1.25,concrete)
    strip(-w-.26,1.25,-w-.45,1.25,0xd0cabc);strip(-w-.45,1.25,-w-.45,0,concrete)
-   strip(-w-.18,.72,-w-.205,.98,0x1d6350)
+   // The blue band wraps the battered face of the median.
+   strip(-w-.202,.72,-w-.224,.98,0x438bc2)
+   if(centre< -5600){
+    every(16,0,s=>{
+     for(const r of [-3.8,-3.55])strip(r,.032,r+.16,.032,0x359fe0,max(0,s-4),min(l,s+4))
+    })
+    every(200,60,s=>sheet.flat(pos(s,.045,-3.55),e.angle,2.6,6,'hipass',[256,320],(ctx,w,h)=>{
+     ctx.fillStyle='#fff';ctx.font='bold 66px sans-serif';ctx.fillText('↑',w/2,72)
+     ctx.scale(1,2);ctx.fillText('하이패스',w/2,116,w)
+    }))
+   }
+   every(500,20,s=>{
+    for(let j=0;j<16;j++){
+     const a=s+j*.4
+     if(a+.7>l)break
+     quad(pos(a,.71,-w-.19),pos(a+.4,.71,-w-.19),pos(a+.7,1,-w-.219),pos(a+.3,1,-w-.219),j%2?white:0x262830)
+    }
+   })
   }
   every(20,7,s=>block(pos(s,1,-w+.02),[.1,.13,.13],e.angle,0xff8b24))
   strip(out,0,out,.42,main?blue:concrete);strip(out,.42,edge,.42,main?blue:0xd0cabc);strip(edge,.42,edge,0,main?blue:concrete)
@@ -93,12 +114,30 @@ export function incheonBridge({kit,group,net,crossing:c,edges,frame}){
   // Curved single-arm lamps, as on both outer edges of the real deck.
   every(50,25,s=>{
    const r=out+.22
+   block(pos(s,.72,r),[.32,.64,.34],e.angle,rail)
+   block(pos(s,2.3,r-.12),[.22,.52,.12],e.angle,0x313940)
+   for(const h of [1.2,1.4])block(pos(s,h,r),[.16,.08,.16],e.angle,white)
+   if(!main&&Math.round((st0+(st1-st0)*s/l-25)/50)%10===0){
+    bar(pos(s,5.1,r),pos(s,5.1,r-1),.075,pole)
+    sheet.board(pos(s-.12,5.1,r-1),e.angle,1,1,'noTurn',[128,128],(ctx,w,h)=>{
+     ctx.fillStyle='white';ctx.strokeStyle='#d42a21';ctx.lineWidth=12
+     ctx.beginPath();ctx.arc(64,64,57,0,2*PI);ctx.fill();ctx.stroke()
+     ctx.fillStyle='#191e25';ctx.font='bold 86px sans-serif';ctx.fillText('↶',64,65)
+     ctx.beginPath();ctx.moveTo(25,24);ctx.lineTo(103,104);ctx.stroke()
+    })
+   }
    bar(pos(s,.4,r),pos(s,6.5,r),.14,pole);bar(pos(s,6.5,r),pos(s,11.3,r),.095,pole)
    const curve=[[0,10],[.75,10.75],[1.8,11.15],[3.3,11.3]]
    for(let i=1;i<4;i++)bar(pos(s,curve[i-1][1],r-curve[i-1][0]),pos(s,curve[i][1],r-curve[i][0]),.06,pole)
    bar(pos(s,11.05,r),pos(s,11.2,r-1.8),.035,pole)
    block(pos(s,11.28,r-3.75),[.34,.17,1.05],e.angle,0x3f454b)
    block(pos(s,11.18,r-3.8),[.24,.05,.7],e.angle,0xfff4d2)
+  })
+  // Red and white wind cones above the outer rail.
+  every(750,210,s=>{
+   const r=out+.23
+   bar(pos(s,.4,r),pos(s,4.9,r),.085,pole)
+   for(let j=0;j<5;j++)bar(pos(s,4.8-j*.08,r+j*.46),pos(s,4.72-j*.08,r+(j+1)*.46),.54-.07*j,j%2?white:0xd53a32,rounds)
   })
   // Emergency telephones and average-speed enforcement boards.
   every(500,120,s=>{
@@ -113,7 +152,7 @@ export function incheonBridge({kit,group,net,crossing:c,edges,frame}){
     c.fillStyle='#f5b324';c.fillRect(0,0,w,h);c.fillStyle='#17191b';c.font='bold 44px sans-serif';c.fillText('구간',w/2,45);c.fillText('단속중',w/2,108)
    })
   })
-  at(gantries,s=>{
+  at(gantries,(s,d)=>{
    for(const r of [-w-.3,edge])bar(pos(s,0,r),pos(s,7.6,r),.17,rail)
    for(const [h,o] of [[6.5,-.35],[7.5,-.35],[6.5,.35],[7.5,.35]])bar(pos(s+o,h,-w-.3),pos(s+o,h,edge),.07,rail)
    for(let r=-w,flip=0;r<edge-1;r+=1.45,flip=1-flip)bar(pos(s-.35,flip?6.5:7.5,r),pos(s-.35,flip?7.5:6.5,r+1.45),.045,rail)
@@ -122,6 +161,17 @@ export function incheonBridge({kit,group,net,crossing:c,edges,frame}){
     sheet.board(pos(s-.64,7,r),e.angle,.8,.8,'open',[96,96],laneSignal(true))
    }
    block(pos(s-.4,8.75,0),[.3,1.9,7.4],e.angle,0x22282d)
+   if(abs(d)>=4300){
+    const east=e.b.x>e.a.x
+    sheet.board(pos(s-.57,8.75,0),e.angle,7.25,1.8,'direction'+east,[512,128],(ctx,w,h)=>{
+     ctx.fillStyle='#086747';ctx.fillRect(0,0,w,h)
+     ctx.strokeStyle=ctx.fillStyle='white';ctx.lineWidth=4;ctx.strokeRect(4,4,w-8,h-8)
+     ctx.font='bold 49px sans-serif';ctx.fillText(east?'송도 · 연수':'영종 · 인천공항',w/2,44)
+     ctx.font='bold 25px sans-serif';ctx.fillText(east?'Songdo    Yeonsu':'Yeongjong   Incheon Airport',w/2,96)
+     ctx.font='bold 62px sans-serif';for(const x of [45,w-45])ctx.fillText('↑',x,68)
+    })
+    return
+   }
    const text=e.b.x>e.a.x?[['인천대교 구간단속 100km/h','#ffb52e'],['안전거리 확보 · 강풍 주의','#38e07b']]:[['인천국제공항 · 영종','#38e07b'],['인천대교 요금소 전방 서행','#ffb52e']]
    sheet.board(pos(s-.57,8.75,0),e.angle,7.1,1.65,'vms'+(e.b.x>e.a.x),[512,119],led(text,42))
   })
@@ -213,4 +263,51 @@ export function incheonBridge({kit,group,net,crossing:c,edges,frame}){
  const cores=new T.BufferGeometry();cores.setAttribute('position',new T.Float32BufferAttribute(lines,3))
  group.add(new T.LineSegments(cores,new T.LineBasicMaterial({color:0xd9d8d0,transparent:true,opacity:.6})))
  sheet.finish(group)
+}
+
+// The protected side faces the housing north-east of Yeongjong IC.
+// Independent mesh so it remains visible beyond the sea bridge's draw radius.
+export function approachWall(scene,net,kit){
+ const group=new T.Group()
+ group.name='yeongjong-ic-screen'
+ const {block,bar,quad}=kit
+ let view,spacing=0
+ for(const e of net.edges){
+  if(e.name!=='인천대교고속도로'||e.width<10||e.a.x<e.b.x||e.a.x>545||e.b.x< -554)continue
+  const r=e.width/2+1.3
+  const p=(s,h,d=r)=>{
+   const x=e.a.x+cos(e.angle)*s-sin(e.angle)*d,z=e.a.z+sin(e.angle)*s+cos(e.angle)*d
+   return [x,roadHeight(e,s,x,z)+h,z]
+  }
+  if(e.a.x>=320&&e.b.x<320)view=[...p((320-e.a.x)/cos(e.angle),2.6,-2),e.angle+.13,-.02,'영종IC 방음벽']
+  const n=Math.ceil(e.length/3.8)
+  for(let i=0;i<n;i++){
+   const a=i*e.length/n,b=(i+1)*e.length/n
+   const median=-e.width/2-.65
+   for(const offset of [-.25,.25])quad(p(a,-.25,median+offset),p(b,-.25,median+offset),p(b,1.1,median+offset),p(a,1.1,median+offset),concrete)
+   quad(p(a,1.1,median-.25),p(b,1.1,median-.25),p(b,1.1,median+.25),p(a,1.1,median+.25),0xd7d5cc)
+   if(spacing<=0){
+    const d=r-.5
+    bar(p(a,0,d),p(a,11,d),.16,pole)
+    bar(p(a,10.4,d),p(a,11.3,d-3),.1,pole)
+    bar(p(a,9.7,d),p(a,10.85,d-1.5),.07,pole)
+    block(p(a,11.3,d-3.4),[.48,.19,1.05],e.angle,0x414b53)
+    block(p(a,11.18,d-3.4),[.38,.06,.87],e.angle,white)
+    spacing+=44
+   }
+   spacing-=b-a
+   const panel=(low,high,col)=>quad(p(a,low),p(b,low),p(b,high),p(a,high),col)
+   panel(-.35,.75,shade);panel(.75,1.53,0x384553)
+   panel(1.53,2.84,0xd4d6d1);panel(2.84,3.48,0x6096be)
+   panel(3.48,4.95,0xdadcd7);panel(4.95,6.1,0x92aeb8)
+   block(p(a,3),[.14,6.3,.22],e.angle,rail)
+   for(const h of [1.53,4.95,6.1])bar(p(a,h),p(b,h),.12,0xe1e4e0)
+   for(let j=1;j<5;j++){
+    const s=a+(b-a)*j/5
+    bar(p(s,1.55,r-.03),p(s,4.94,r-.03),.036,0x9ca9ac)
+   }
+  }
+ }
+ kit.finish(group);scene.add(group)
+ return view
 }

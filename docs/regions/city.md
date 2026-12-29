@@ -12,7 +12,7 @@
 - [상가 횡단보도와 동쪽 해안](https://map.naver.com/p/search/구읍뱃터어시장?c=15.00,0,0,0,adh&p=LUVvcHQtYcWqdZIMt-f_rg,83.72,10,80,Float)
 - [은하수광장과 바다](https://map.naver.com/p/search/구읍뱃터어시장?c=15.00,0,0,0,adh&p=UgW5WgRbUZibwCVYvybP2w,83.72,10,80,Float)
 
-src/regions/harbor.js는 관찰한 상가 순서와 주요 간판 문구, 도로 폭 변화, 광장 파도 조형물을 수작업으로 재구성한다. 상호는 촬영일 당시 표기를 참고했고 글꼴, 색상과 위치, 점포 내부, 구조물 치수, 해안선 주변 시설과 원경은 근사치다. assets/textures/waterfront.png는 생성한 외벽과 쇼윈도 재질이다. 현행 업체 목록이나 측량 자료로 쓸 수 없다. 기존 지도 경로는 유지하며 이 구간의 3D 도로 및 일부 건물은 별도 모델로 대체한다.
+src/regions/harbor.js는 관찰한 상가 순서와 주요 간판 문구, 도로 폭 변화, 광장 파도 조형물을 수작업으로 재구성한다. 상호는 촬영일 당시 표기를 참고했고 글꼴, 색상과 위치, 점포 내부, 구조물 치수, 해안선 주변 시설과 원경은 근사치다. assets/textures/waterfront.webp는 생성한 외벽과 쇼윈도 재질이다. 현행 업체 목록이나 측량 자료로 쓸 수 없다. 기존 지도 경로는 유지하며 이 구간의 3D 도로 및 일부 건물은 별도 모델로 대체한다.
 
 ## 월미도 왕복과 어시장 보행
 
@@ -42,7 +42,7 @@ src/regions/harbor.js는 관찰한 상가 순서와 주요 간판 문구, 도로
 - [광장과 공사 펜스](https://map.naver.com/p/search/영종하늘도시%20비젼프라자2?c=15.00,0,0,0,adh&p=CGMSYGck2syM4XbWBwzURg,114.5,10,80,Float)
 - [하늘중앙로 상가](https://map.naver.com/p/search/영종하늘도시%20비젼프라자2?c=15.00,0,0,0,adh&p=e6yTteN0uLz5S8nlQy1spQ,70.46,10,80,Float)
 
-src/regions/district.js의 상세 모델은 자연대로 약 250m 구간과 인근 상가 일부에 적용된다. assets/textures/skycity.png는 새로 생성한 창문과 쇼윈도 재질이다. 실제 거리뷰 사진은 포함하지 않았다. 눈에 보이는 상호는 촬영 시점의 표기를 참고하고 판독이 어려운 곳은 업종명 등으로 재구성했다. 개별 세입자 위치와 영업 여부, 건축물 치수 및 보도 폭은 보증하지 않는다. src/map/district-roads.js에서 OSM 기반 도로의 일부 폭과 명칭을 보정하고 광장 쪽 길을 연결한다. 실제 길 안내에 사용하지 않는다.
+src/regions/district.js의 상세 모델은 자연대로 약 250m 구간과 인근 상가 일부에 적용된다. assets/textures/skycity.webp는 새로 생성한 창문과 쇼윈도 재질이다. 실제 거리뷰 사진은 포함하지 않았다. 눈에 보이는 상호는 촬영 시점의 표기를 참고하고 판독이 어려운 곳은 업종명 등으로 재구성했다. 개별 세입자 위치와 영업 여부, 건축물 치수 및 보도 폭은 보증하지 않는다. src/map/district-roads.js에서 OSM 기반 도로의 일부 폭과 명칭을 보정하고 광장 쪽 길을 연결한다. 실제 길 안내에 사용하지 않는다.
 
 서버 실행 후 `node tests/browser/city-test.cjs`로 6개 시점과 주행 복귀를 점검한다. `node tests/browser/waterfront-test.cjs`는 구읍뱃터 회귀 테스트다.
 

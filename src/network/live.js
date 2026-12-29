@@ -2,29 +2,50 @@ import {alignVehicle} from '../player/steering.js'
 import {syncDeer} from '../regions/water-deer.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 import {avatar} from '../player/avatar.js'
+import {phrases,phraseTime,title} from './social.js'
 import {rideAt} from '../player/walking.js'
 import {bikeMotion,duration} from '../transport/timetable.js'
 
-function visitor(id){
- const group=new T.Group(),animate=avatar(group),position=new T.Vector3()
+// A rounded text sprite that redraws only when its words change.
+function label(background,color){
  const canvas=document.createElement('canvas')
  canvas.width=256;canvas.height=64
- const ctx=canvas.getContext('2d')
- ctx.fillStyle='#10283be0';ctx.beginPath();ctx.roundRect(0,0,256,64,32);ctx.fill()
- ctx.fillStyle='hsl('+id*137+' 85% 76%)';ctx.font='bold 32px sans-serif'
- ctx.textAlign='center';ctx.fillText('방문객 '+id,128,44)
- const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
- const tag=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}))
- tag.scale.set(1.45,.36,1);group.add(tag)
- return {group,animate,position,tag,dispose(){
-  group.removeFromParent();animate.dispose?.();tag.material.dispose();map.dispose()
+ const ctx=canvas.getContext('2d'),map=new T.CanvasTexture(canvas)
+ map.colorSpace=T.SRGBColorSpace
+ const sprite=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}))
+ sprite.scale.set(1.45,.36,1)
+ let shown
+ return {sprite,write(text){
+  if(text===shown)return
+  shown=text
+  ctx.clearRect(0,0,256,64)
+  ctx.fillStyle=background;ctx.beginPath();ctx.roundRect(0,0,256,64,32);ctx.fill()
+  ctx.fillStyle=color;ctx.font='bold 32px sans-serif';ctx.textAlign='center'
+  ctx.fillText(text,128,44,232);map.needsUpdate=true
+ },dispose(){sprite.removeFromParent();sprite.material.dispose();map.dispose()}}
+}
+const speech=()=>{const s=label('#fff4d6','#17263a');s.sprite.visible=false;return s}
+function visitor(id){
+ const group=new T.Group(),animate=avatar(group),position=new T.Vector3()
+ const name=label('#10283be0','hsl('+id*137+' 85% 76%)'),bubble=speech(),tag=name.sprite
+ group.add(tag,bubble.sprite)
+ return {group,animate,position,tag,name,bubble,dispose(){
+  group.removeFromParent();animate.dispose?.();name.dispose();bubble.dispose()
  }}
+}
+function speak(bubble,say,time,anchor){
+ bubble.sprite.visible=!!phrases[say?.i]&&time-say.at<phraseTime
+ if(!bubble.sprite.visible)return
+ bubble.write(phrases[say.i])
+ bubble.sprite.scale.copy(anchor.scale)
+ bubble.sprite.position.copy(anchor.position);bubble.sprite.position.y+=anchor.scale.y*1.2
 }
 
 export function connect(state,onTicket,onLost,makeCar,onCar){
  const badge=document.getElementById('online'),people=new Map()
  let assigned=null,fleet={},motions={},targetBike=null,socket,retry,carTemplate,pending=false,offset=0,peers=[],ready=false
- let matches=[],myId
+ let matches=[],myId,roster=[],myName='',mySay=null
+ const mine=speech(),myAnchor={position:new T.Vector3(),scale:new T.Vector3(1.45,.36,1)}
  const now=()=>Date.now()+offset
  function send(data){
   if(socket?.readyState===1)socket.send(JSON.stringify(data))
@@ -34,6 +55,7 @@ export function connect(state,onTicket,onLost,makeCar,onCar){
   const host=location.port==='8091'?location.hostname+':8092':location.host
   const ws=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+host+'/api/live')
   ws.onopen=()=>{
+   if(myName)send({type:'name',name:myName})
    publish()
    if(assigned&&state().mode==='ride')send({type:'resume',...assigned,distance:state().rideDistance})
   }
@@ -52,16 +74,17 @@ export function connect(state,onTicket,onLost,makeCar,onCar){
    const delta=m.now-Date.now()
    if(!ready||Math.abs(delta-offset)>1000)offset=delta
    matches=m.matches??[];myId=m.id
+   if(m.roster)roster=m.roster
    ready=true;peers=m.peers;fleet=m.fleet??{};motions=m.motions??{}
    onCar(m.carSeat)
    if(pending){pending=false;publish();send({type:'queue',target:targetBike})}
-   const label='● 접속 '+m.count+'명 · 나 #'+m.id
+   const label='● 접속 '+m.count+'명 · 나 '+(myName||'#'+m.id)
    if(badge.textContent!==label)badge.textContent=label
   }
   ws.onclose=()=>{
    if(ws!==socket)return
    syncDeer(null)
-   onCar(null);pending=false;ready=false;peers=[];fleet={};motions={};badge.textContent='오프라인 · 재연결 중'
+   onCar(null);pending=false;ready=false;peers=[];roster=[];fleet={};motions={};badge.textContent='오프라인 · 재연결 중'
    if(state().mode!=='ride')onLost()
    retry=setTimeout(open,1500)
   }
@@ -120,10 +143,21 @@ export function connect(state,onTicket,onLost,makeCar,onCar){
     v.tag.position.z+=f*Math.sin(v.yaw)-s*Math.cos(v.yaw)
     v.tag.scale.set(.76,.19,1)
    }else v.tag.scale.set(1.45,.36,1)
+   v.name.write(title(p))
+   speak(v.bubble,p.say,time,v.tag)
   }
+  if(mine.sprite.parent!==scene)scene.add(mine.sprite)
+  myAnchor.position.set(self.x,self.y+(self.sitting?1.3:1.85),self.z)
+  speak(mine,mySay,time,myAnchor)
   for(const [id,v] of people)if(!seen.has(id)){v.dispose();people.delete(id)}
  }
  return {now,draw,
+  roster:()=>roster,
+  setName(name){myName=name;send({type:'name',name})},
+  say(i){
+   if(!ready||now()-(mySay?.at||0)<1700)return false
+   mySay={i,at:now()};send({type:'say',i});return true
+  },
   joinCar(driver,seat){publish();send({type:'joinCar',driver,seat})},
   leaveCar(){send({type:'leaveCar'})},
   riders:driver=>peers.filter(p=>p.carSeat&&p.carSeat.driver===driver),

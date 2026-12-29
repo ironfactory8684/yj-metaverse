@@ -193,14 +193,24 @@ export function avatar(scene,winter=null){
   if(ride)root.translateZ(pose.seatIndex>=2?-.66:.66).translateX(pose.seatIndex%2?-.38:.38)
   move=T.MathUtils.damp(move,ride?0:Math.min(1,speed/.7),15,dt)
   run=T.MathUtils.damp(run,T.MathUtils.smoothstep(speed,2.15,4.2),9,dt)
-  cycle=(cycle+dt*Math.max(.72,speed/(1.58+run*1.36))*(pose.reverse?-1:1)+1)%1
-  actions.idle.weight=1-move
+  const gait=root.userData.gait
+  cycle=(cycle+dt*Math.max(.72,speed/((gait?.stride??1.58)+run*1.36))*(pose.reverse?-1:1)+1)%1
+  const walking=move*(gait?.reach??1)
+  actions.idle.weight=1-walking
   for(const [name,w] of [['walk',1-run],['run',run]]){
-   actions[name].weight=move*w
+   actions[name].weight=walking*w
    actions[name].paused=true
    actions[name].time=cycle*actions[name].getClip().duration
   }
   mixer.update(dt)
+  if(gait){
+   bones.Spine.rotateX(gait.lean)
+   bones.Head.rotateX(-gait.lean*.55)
+   for(const side of ['Left','Right']){
+    const phase=side==='Left'?1:-1
+    bones[side+'Arm'].rotateX(phase*move*(gait.swing-1)*.53*Math.sin(cycle*Math.PI*2))
+   }
+  }
   // Reset after the previous frame's procedural layer, then solve in world space.
   skin.position.y=0
   root.updateMatrixWorld(true)
@@ -268,7 +278,7 @@ export function avatar(scene,winter=null){
      aim(bones[s+'Arm'],bones[s+'ForeArm'],axis(i,-.2,-i*.4),w)
     }else if(dance||i<0){
      aim(bones[s+'Arm'],bones[s+'ForeArm'],axis(i,wave?.46:beat*i,.27),1)
-     aim(bones[s+'ForeArm'],bones[s+'Hand'],axis(beat*.58,1,.26),1)
+     aim(bones[s+'ForeArm'],bones[s+'Hand'],pose.beckon?axis(.22,.73+beat*.28,.55-.55*beat):axis(beat*.58,1,.26),1)
     }
    }
   }

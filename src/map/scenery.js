@@ -1,5 +1,7 @@
+import {local as stationCoordinates} from '../transport/station-levels.js'
 import {tollRoad} from '../transport/toll-plaza.js'
-import {cityNight,streetLights} from '../environment/city-lights.js'
+import {scan} from '../landmarks/history-materials.js'
+import {roadWetness,cityNight,streetLights} from '../environment/city-lights.js'
 import {architecture,housingBlock} from './architecture.js'
 import {districtAt,verifiedName,nameFaces} from './commerce.js'
 import {vegetation} from '../nature/vegetation.js'
@@ -53,10 +55,13 @@ for(const wall of walls)wall.onBeforeCompile=shader=>{
 }
 function streetSurface(){
  const road=asphalt(),harbor=road.onBeforeCompile
+ road.normalMap=scan('asphalt_02_normal')
+ road.normalScale.set(.32,.32)
  road.onBeforeCompile=shader=>{
+  shader.uniforms.wetRoad=roadWetness
   harbor(shader)
   shader.vertexShader='attribute vec2 roadSection; varying vec2 crossRoad;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n crossRoad=roadSection;')
-  shader.fragmentShader='varying vec2 crossRoad;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+  shader.fragmentShader='uniform float wetRoad; varying vec2 crossRoad;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
    float offset=abs(crossRoad.x);
    float shoulder=1.-smoothstep(.0,.72,crossRoad.y-offset);
@@ -66,6 +71,9 @@ function streetSurface(){
    diffuseColor.rgb*=vec3(1.08,1.04,1.)*(1.+1.45*(patchTone-.074)-.14*wear);
    diffuseColor.rgb+=vec3(.025,.021,.016)*shoulder;
    roughnessFactor=clamp(.9-.18*wear+patchTone-.074,.56,1.);
+   float film=wetRoad*(1.-.45*shoulder);
+   diffuseColor.rgb*=1.-.38*film;
+   roughnessFactor=mix(roughnessFactor,clamp(.24+1.6*(patchTone-.074)-.08*wear,.12,.45),film);
   `)
  }
  return road
@@ -200,7 +208,7 @@ function pave(e,ground,paving){
  ground.strip([a.x,a.z],[b.x,b.z],width+(harborRoad(e)?11:5),-.055,0x96958f,0,1)
  paving.strip([a.x,a.z],[b.x,b.z],width,0,0x383d46,0,Math.min(2,width/5))
 }
-export function scenery(scene,data,net){
+export function scenery(scene,data,net,quality){
  const cells=new Map(),ground=new Batch(),paving=new Batch(),boards=new Batch()
  paving.section=true
  highlights(scene,boards,ground);boards.build(scene,signs)
@@ -319,8 +327,9 @@ export function scenery(scene,data,net){
    if(w<6||harborRoad(e)||avenue(e)||tollRoad(e))continue
    if(a.x===5306.8&&a.z===-41.8||a.x===5364.3&&a.z===6.2&&b.x===5497.9)continue
    if([a,b].some(q=>q.x>7100&&q.x<7280&&q.z< -145&&q.z> -275))continue
-   if(!one)for(const r of [-.145,.145])solid.strip(start,end,.125,.018,0xf6b82a,r)
-   const customStreet=parkStreet(e)||(a.x< -4080&&a.x> -4210&&a.z< -1015&&a.z> -1140)
+   const beachLane=e.name==='을왕로'&&a.x< -11000&&a.z>4700&&a.z<4950
+   if(!one&&!beachLane)for(const r of [-.145,.145])solid.strip(start,end,.125,.018,0xf6b82a,r)
+   const customStreet=beachLane||parkStreet(e)||(a.x< -4080&&a.x> -4210&&a.z< -1015&&a.z> -1140)
    if(!customStreet&&!bridge&&l>24){
     for(const d of [a.links.length>=3?9:null,b.links.length>=3?l-9:null]){
      if(d===null||l<38&&d>10)continue
@@ -345,6 +354,8 @@ export function scenery(scene,data,net){
       if(Math.hypot(q[0]-5355,q[1]-191)<260)continue
       if(q[0]>7070&&q[0]<7310&&q[1]>-430&&q[1]<-140)continue
       if(q[0]>1660&&q[0]<1730&&q[1]<-3790&&q[1]>-3900)continue
+      const [u,v]=stationCoordinates(...q)
+      if(u>65&&u<146&&v>25&&v<48)continue
       trees.push(q)
      }
     }
@@ -375,10 +386,11 @@ export function scenery(scene,data,net){
  function updateFacades(x,z,changed){
   if(!changed&&(x-lastX)**2+(z-lastZ)**2<24**2)return
   lastX=x;lastZ=z
+  const detailRange=285-40*(quality?.level??0)
   for(const tile of active)for(const block of tile.facades.values()){
    const d=(block.x-x)**2+(block.z-z)**2
    if(block.loaded){
-    if(d>355**2){
+    if(d>(detailRange+70)**2){
      if(block.mesh){
       tile.group.remove(block.mesh)
       block.mesh.geometry.dispose()
@@ -386,7 +398,7 @@ export function scenery(scene,data,net){
      }
      block.loaded=false
     }
-   }else if(d<285**2){
+   }else if(d<detailRange**2){
     const detail=new Batch()
     for(const {p,h,name,foundation,seed,district} of block.blocks){
      detail.base=foundation

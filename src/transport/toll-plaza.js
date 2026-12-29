@@ -115,7 +115,14 @@ export function tollPlaza(parent,net){
    B(0,.14,v,[27,.28,1.3],concrete)
    // Striped crash cushion.
    for(let k=0;k<6;k++)B(12.1+k*.32,.62-k*.045,v,[.33,.98-k*.09,1.24],k%2?0x202326:yellow)
-   for(let q=15.5;q<40;q+=2.4)bar(P(q,.03,v),P(q,.8,v),.055,0xe5502c)
+   B(15.45,.55,v,[3.2,1,.74],0xb63324)
+   for(const h of [.26,.5,.74,.98])B(15.45,h,v,[3.2,.1,.85],0xdf4931)
+   B(17.1,.55,v,[.14,1,.76],yellow)
+   for(const h of [.18,.6])for(const d of [-1,1])bar(P(17.2,h,v+d*.35),P(17.2,h+.33,v),.13,dark)
+   for(let q=18;q<40;q+=2.4){
+    bar(P(q,.03,v),P(q,.8,v),.085,0xe5502c)
+    for(const h of [.52,.68])B(q,h,v,[.09,.08,.09],white)
+   }
    for(const q of [-3,3])if(i%2===0)bar(P(q,.2,v),P(q,6.8,v),.31,0xa9adae,rounds)
    const lane=i+1
    if(lane>7)return
@@ -135,8 +142,11 @@ export function tollPlaza(parent,net){
     for(const q of [-1.4,-.35,1.4])for(const r of [-.57,.57])B(q,1.75,v+r,[.11,1.05,.1],0xc4cbcf)
     B(0,2.42,v,[3.2,.28,1.36],0xd6dadb)
     B(-3.4,.95,v,[.5,1.35,.5],yellow)
-    // The barrier arm rests upright once a payment is through.
-    bar(P(-3.4,1.4,v+.35),P(-3.4,4.2,v+.5),.055,0xe34234)
+    const hinge=new T.Group(),boom=bridgeKit()
+    hinge.position.set(...P(-3.4,1.38,v+.35));hinge.rotation.order='YXZ';hinge.rotation.y=-travel
+    hinge.name=s+'/'+lane
+    for(let j=0;j<10;j++)boom.block([0,0,.19+j*.38],[.09,.14,.38],0,j%2?white:0xe34234)
+    boom.finish(hinge,true);group.add(hinge)
     B(4.2,1.05,v,[.6,1.55,.6],0x59636b)
    }
    // Totem at the island nose.
@@ -148,15 +158,27 @@ export function tollPlaza(parent,net){
     c.fillStyle='#174f8f';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 30px sans-serif';c.fillText('통행요금',w/2,30)
     c.font='bold 27px sans-serif';[['경차','1,000'],['소형','2,000'],['중형','3,500'],['대형','4,500']].forEach(([a,b],i)=>{c.textAlign='left';c.fillText(a,14,88+i*54);c.textAlign='right';c.fillText(b,w-12,88+i*54)})
    })
+   sign(11.05,1.46,v,.84,.8,'slow',[168,160],(ctx,w,h)=>{
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h)
+    ctx.strokeStyle='#c32a29';ctx.lineWidth=10;ctx.beginPath()
+    ctx.moveTo(10,8);ctx.lineTo(w-10,8);ctx.lineTo(w/2,h-10);ctx.closePath();ctx.stroke()
+    ctx.fillStyle='#182335';ctx.font='bold 30px sans-serif';ctx.fillText('천천히',84,39)
+    ctx.font='bold 19px sans-serif';ctx.fillText('Slow',84,69)
+   })
+   for(const r of [v+.47,v+pitch-.47]){
+    B(7,1.14,r,[.26,1.8,.24],0x22334b)
+    B(7,1.66,r,[.28,.1,.26],steel)
+   }
+   B(9,.061,c,[.28,.012,3.5],dark)
    // LED board and arrow under the canopy edge.
    B(6.75,5.75,c,[.22,.78,3.7],dark)
    sign(6.9,5.75,c+.42,2.6,.62,pass?'ledpass':'ledcash',[416,99],led([[pass?'하이패스 전용':'일반 · 카드',pass?'#37ee86':'#ffb52e']],62))
    sign(6.9,5.75,c-1.38,.66,.66,'go',[96,96],laneSignal(true))
   })
   // Roof-mounted boards face arriving traffic in each direction.
-  const boards=[[18,13,3.1,'welcome'+s,[768,183],led([[s>0?'안전운행 하세요':'영종도 방문을 환영합니다','#ffb52e'],['인천대교가 함께합니다','#37ee86']],72)],
-   [30,5.8,1.5,'kr',[384,99],(c,w,h)=>{c.fillStyle='#16407a';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 74px sans-serif';c.fillText('인천대교',w/2,h/2)}],
-   [6,5.8,1.5,'en',[384,99],(c,w,h)=>{c.fillStyle='#16407a';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 54px sans-serif';c.fillText('Incheon Bridge',w/2,h/2)}]]
+  const boards=[[16,13,3.1,'welcome'+s,[768,183],led([[s>0?'안전운행 하세요':'영종도 방문을 환영합니다','#ffb52e'],['인천대교가 함께합니다','#37ee86']],72)],
+   [26.6,5.8,1.5,'kr',[384,99],(c,w,h)=>{c.fillStyle='#16407a';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 74px sans-serif';c.fillText('인천대교',w/2,h/2)}],
+   [33,5.8,1.5,'en',[384,99],(c,w,h)=>{c.fillStyle='#16407a';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 54px sans-serif';c.fillText('Incheon Bridge',w/2,h/2)}]]
   for(const [v,w,h,...rest] of boards){
    const y=8.7+h/2
    B(3.4,y,v,[.4,h+.2,w+.25],dark);sign(3.65,y,v,w,h,...rest)
@@ -189,3 +211,35 @@ export const tollViews=[
  [...(([x,z])=>[x,9,z])(at(-62,25)),gate.angle-.12,-.03,'인천대교 요금소'],
  [...(([x,z])=>[x,2.1,z])(at(-46,laneCentre(2))),gate.angle,.045,'하이패스 진입']
 ]
+
+// Each approach is rearmed only after leaving the islands. Amounts are simulated.
+export function tollController(plaza,notify){
+ let active='',paid=false,wait=0,arm=null
+ function reset(){
+  if(arm)arm.rotation.x=0
+  active='';paid=false;wait=0;arm=null
+ }
+ function limit({x,z},speed,dt){
+  const {u,v}=local(x,z),side=Math.sign(v),q=-side*u
+  if(q>40||q< -15||abs(v)<1||abs(v)>35){if(active)reset();return speed}
+  const lane=Math.round((abs(v)-centre)/pitch)+4,key=side+'/'+lane
+  if(active!==key){
+   reset()
+   if(q<1||lane<1||lane>7)return speed
+   active=key
+   arm=plaza.getObjectByName(key)
+   notify(lane+'차로 · '+(hipass.includes(lane)?'하이패스 30 km/h':'일반 · 정차 후 결제'))
+  }
+  if(paid||speed<0)return speed
+  if(hipass.includes(lane)){
+   if(q<=5){paid=true;notify('하이패스 · 통행료 2,000원 결제 완료')}
+   return min(speed,Math.sqrt((30/3.6)**2+10*max(0,q-14)))
+  }
+  if(q>1.25)return min(speed,Math.sqrt(10*(q-1)))
+  wait+=dt
+  if(arm)arm.rotation.x=-1.53*min(1,max(0,(wait-.45)/.55))
+  if(wait>=1.05){paid=true;notify('일반 차로 · 통행료 2,000원 결제 완료')}
+  return 0
+ }
+ return {limit,reset}
+}

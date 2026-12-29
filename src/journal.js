@@ -82,7 +82,8 @@ function thread(id){
 
 const sortButtons=document.querySelectorAll('#journalSort button')
 let sortOrder='latest'
-let notes=[]
+let notes=[],count=100
+const older=document.getElementById('olderNotes')
 for(const button of sortButtons){
  button.onclick=()=>{
   if(sortOrder===button.value)return
@@ -123,8 +124,8 @@ async function update(method='GET',data,feedback=status,input=field){
  try{
   if(!reading){
    const response=await fetch('/api/guestbook',{method,headers:{'X-YJ-Write':'1','Content-Type':'application/json'},body:JSON.stringify(data)})
-   if([404,409,429].includes(response.status)){
-    feedback.textContent=response.status===404?'글이나 댓글이 삭제됐어요. 새로고침해 주세요.':response.status===409?'댓글이 20개 찼어요.':'잠시 후 다시 남겨 주세요.'
+   if([404,409,429,507].includes(response.status)){
+    feedback.textContent=response.status===404?'글이나 댓글이 삭제됐어요. 새로고침해 주세요.':response.status===409?'댓글이 20개 찼어요.':response.status===507?'방명록이 가득 찼어요.':'잠시 후 다시 남겨 주세요.'
     return
    }
    if(!response.ok)throw Error()
@@ -135,14 +136,16 @@ async function update(method='GET',data,feedback=status,input=field){
    }
    reading=true
   }
-  let response=await fetch('/api/guestbook')
-  if(response.status>=500)response=await fetch('/api/guestbook')
+  const url='/api/guestbook?count='+count
+  let response=await fetch(url)
+  if(response.status>=500)response=await fetch(url)
   if(!response.ok)throw Error()
   notes=await response.json()
   const focusedLike=data?.action==='like'&&document.activeElement?.classList.contains('like')
   render()
+  older.hidden=notes.length<count||count>=1000
   if(focusedLike)entries.querySelector('[data-like-id="'+data.id+'"]')?.focus({preventScroll:true})
-  status.textContent=notes.length?'최근 글 100개까지 보관해요.':'아직 글이 없어요. 첫 이야기를 남겨 주세요.'
+  status.textContent=notes.length?'글 '+notes.length+'개를 보고 있어요.':'아직 글이 없어요. 첫 이야기를 남겨 주세요.'
  }catch{
   feedback.textContent=reading?'글을 불러오지 못했어요. 새로고침해 주세요.':'변경을 확인하지 못했어요. 새로고침해 주세요.'
  }finally{
@@ -157,6 +160,7 @@ document.getElementById('journalOpen').onclick=()=>{
  update()
 }
 refresh.onclick=()=>update()
+older.onclick=()=>{count+=100;update()}
 document.getElementById('journalClose').onclick=()=>dialog.close()
 for(const event of ['keydown','keyup'])dialog.addEventListener(event,e=>e.stopPropagation())
 field.oninput=enableSave

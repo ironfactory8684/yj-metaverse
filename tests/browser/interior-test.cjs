@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -20,7 +21,7 @@ const assert=require('node:assert/strict')
      return nearbyCar()?.lot
     }`})
   })
-  await p.goto((process.env.BASE_URL||'http://127.0.0.1:8092')+'/?library&inside')
+  await p.goto(BASE+'/?library&inside')
   await p.waitForSelector('body.indoors #map')
   const check=()=>p.evaluate(()=>window.checkRoom())
   await p.click('#openMap')

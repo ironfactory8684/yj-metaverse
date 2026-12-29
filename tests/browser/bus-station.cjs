@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -21,7 +22,7 @@ const assert=require('node:assert/strict')
     }
    `})
   })
-  await page.goto((process.env.BASE_URL||'http://127.0.0.1:8092')+'/?bus=station')
+  await page.goto(BASE+'/?bus=station')
   await page.waitForFunction(()=>!!window.stationTime)
   for(const number of ['203','204','e음13','영종10']){
    const step=i=>page.evaluate(([n,i])=>stationTime(n,i),[number,i])

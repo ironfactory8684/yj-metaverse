@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const out=process.argv[2]||'artifacts/nature/after'
@@ -31,7 +32,7 @@ fs.mkdirSync(out,{recursive:true})
      }
     }`})
   })
-  await page.goto('http://127.0.0.1:8092/?drive')
+  await page.goto(BASE+'/?drive')
   await page.waitForFunction(()=>window.woods)
   const results={}
   for(const [name,x,z,road] of [['hill',-10230,4929,'용유서로'],['muui',-7200,10880],['city',5355,191],['warm',-10230,4929,'용유서로'],['repeat',-7200,10880],['return',-10230,4929,'용유서로']]){

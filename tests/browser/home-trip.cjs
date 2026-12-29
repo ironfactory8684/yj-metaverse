@@ -1,4 +1,5 @@
 const {chromium}=require('playwright')
+const BASE=process.env.BASE_URL||'http://127.0.0.1:8092'
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -6,7 +7,7 @@ const assert=require('node:assert/strict')
   const p=await browser.newPage({viewport:{width:390,height:844}})
   const errors=[]
   p.on('pageerror',e=>{errors.push(e);console.error(e)})
-  await p.goto((process.env.BASE_URL||'http://127.0.0.1:8092')+'/?homecoming')
+  await p.goto(BASE+'/?homecoming')
   p.setDefaultTimeout(10000)
   const click=name=>p.getByRole('button',{name}).click()
   const snap=async name=>p.screenshot({path:'/tmp/home-'+name+'.jpg'})
@@ -36,7 +37,7 @@ const assert=require('node:assert/strict')
     live.now=()=>1000*(stop.start+2)
    `})
   })
-  await p.goto((process.env.BASE_URL||'http://127.0.0.1:8092')+'/?bus')
+  await p.goto(BASE+'/?bus')
   await p.click('#luggage')
   await p.click('#bus205')
   await p.waitForFunction(()=>document.getElementById('place').textContent.includes('캐리어'))

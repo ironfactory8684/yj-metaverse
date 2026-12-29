@@ -1,7 +1,7 @@
 import {addresses} from './commerce.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 export const names=await (await fetch('assets/data/names.json')).json()
-const page=await new T.TextureLoader().loadAsync('assets/textures/facades.png')
+const page=await new T.TextureLoader().loadAsync('assets/textures/facades.webp')
 function texture(canvas){
  const t=new T.CanvasTexture(canvas)
  t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8

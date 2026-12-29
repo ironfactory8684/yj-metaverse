@@ -44,6 +44,7 @@ function fixed(x,z){
  if(Math.abs(x-2140)<290&&Math.abs(z+2450)<330)return true
  if(Math.abs(x-1680)<300&&Math.abs(z+3800)<300)return true
  if(Math.abs(x+9833)<430&&Math.abs(z-2879)<460)return true
+ if(x>=-11200&&x<=-10900&&z>=4900&&z<=5000)return true
  if(x< -10600&&z>3150&&z<4920||x< -10300&&z>=5200&&z<5700)return true
  if(z>6400&&z<7900&&x> -8050&&x< -6200)return true
  if(z>11000&&z<12300&&x< -7880||z>12700&&x> -5470)return true
@@ -79,7 +80,11 @@ export function initTerrain(data,net){
   const k=j*cols+i
   if(!mask[k]||!mask[k-1]||!mask[k+1]||!mask[k-cols]||!mask[k+cols])continue
   const x=minX+i*step,z=minZ+j*step
-  if(!fixed(x,z))h[k]=Math.max(0,rawHeight(x,z)-4)
+  // Restore the wooded spur between Eulwang-ro and the inland parking lanes.
+  if(z>=4960&&z<=5000&&x>=-11140&&x<=-11080){
+   h[k]=Math.max(0,14-((x+11104)/14)**2-((z-4974)/8)**2)
+   if(z===5000&&x===-11080)h[k]=0
+  }else if(!fixed(x,z))h[k]=Math.max(0,rawHeight(x,z)-4)
  }
  // Cut excessively steep DEM samples around roads. A bound of 8% on
  // each axis gives at most sqrt(2)*8% along any heading in a triangle.
