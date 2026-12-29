@@ -8,7 +8,7 @@ const assert=require('node:assert/strict')
   const errors=[]
   p.on('pageerror',e=>{console.error(e);errors.push(e)})
   p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,256))})
-  for(const [key,count] of [['eulwang',4],['seonnyeo',3],['hanagae',5]]){
+  for(const [key,count] of [['eulwang',12],['seonnyeo',3],['hanagae',5]]){
    await p.goto(BASE+'/?'+key)
    await p.waitForSelector('#splash',{state:'hidden'})
    await p.waitForSelector('#pan:visible')

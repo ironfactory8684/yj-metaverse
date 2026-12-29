@@ -1,3 +1,4 @@
+import {eulwangEntrance,entranceViews} from './eulwang-entrance.js'
 import {storefront} from '../environment/coast-detail.js'
 import {floatingParts,gangway} from '../ocean/floating.js'
 import {sammok,sammokViews} from './sammok.js'
@@ -7,8 +8,9 @@ import * as T from '../../node_modules/three/build/three.module.js'
 
 import {marinaBuildings,marinaViews} from './marina.js'
 const marina=[null,...marinaViews,[-12579,1.8,3491,-2.23,0,'왕산마리나길'],[-12505,5,3566,.84,-.12,'계류장'],[-12439,2,3655,-2.26,-.04,'잔교'],[-12610,70,3650,.03,-.34,'왕산마리나항']]
-const beach=[null,[-11293,1.78,4822,-1.34,-.065,'을왕리 · 파라솔 해변'],[-11241,1.8,4766,-1.57,.13,'을왕리 · 해변 입구'],[-11455,90,4890,-.43,-.47,'을왕리해수욕장'],[-11259,2,4752,-.37,.12,'을왕리 · 해변 거리']]
-export function westCoast(scene){
+const street=([x,z,a,label,pitch])=>[x,1.8,z,a,pitch,label]
+const beach=[null,[-11293,1.78,4822,-1.34,-.065,'을왕리 · 파라솔 해변'],street(entranceViews.gate),[-11455,90,4890,-.43,-.47,'을왕리해수욕장'],...['street','grove','coast','stop','hotel','seafood','deck','sand','north'].map(k=>street(entranceViews[k]))]
+export function westCoast(scene,park,avatar){
  let seed=134
  const random=()=>((seed=seed*16807%2147483647)/2147483647)
  let group=new T.Group()
@@ -75,25 +77,6 @@ export function westCoast(scene){
  const shops=[]
  const buildings=marinaBuildings(group,shops)
  shops.push({x:-11368,z:4627,c:1,s:0,w:29.3,d:8.7})
- for(let j=0;j<15;j++){
-  const b=j<9?0:.78,t=j<9?j*11:(j-9)*12
-  const x=j<9?-11225:-11220+t*Math.sin(b),z=j<9?4688+t:4790+t*Math.cos(b)
-  const h=7+3*(j%3),c=['#a23624','#184677','#274338','#423033'][j%4]
-  shops.push({x,z,c:Math.cos(b),s:Math.sin(b)})
-  function shop(u,y,width,height,depth,color){
-   put(x+u*Math.cos(b),y,z-u*Math.sin(b),width,height,depth,color,-b)
-  }
-  shop(0,h/2-.2,15,h+.2,10.7,[white,0xb79476,0x67696b][j%3])
-  for(let y=1.4;y<h-1;y+=3){
-   shop(-7.54,y,.15,2.5,10,0x365568)
-   for(let k=-5;k<=5;k+=2)put(x-7.66*Math.cos(b)+k*Math.sin(b),y,z+7.66*Math.sin(b)+k*Math.cos(b),.15,2.5,.1,white,-b)
-  }
-  shop(-8.4,2.6,2,.22,10.6,c)
-  shop(-7.7,3.43,.4,1.48,10.6,c)
-  sign(x-7.94*Math.cos(b),3.43,z+7.94*Math.sin(b),9,1.46,b-Math.PI/2,['조개구이','바다횟집','CAFE','해물칼국수','마트'][j%5],c)
-  if(j%5===0)storefront(group,put,x,z,b,'grill')
-  shop(0,h,16,.32,11,white)
- }
  eulwangDetails(group,put,random,sign,round)
  // Pine belt along the seaward side of Wangsan Marina Road.
  function pine(x,z,h){
@@ -111,7 +94,6 @@ export function westCoast(scene){
   pine(x-6,z-7.5,5+random()*2)
   for(let k=0;k<12;k++)put(x-6+random()*5-2.5,.14,z-7+random()*3-1.5,.8,random()*.6,.75,0x788049,0,round)
  }
- for(let i=0;i<15;i++)pine(-11252,4690+i*7,6+random()*3)
  for(let i=0;i<4;i++){
   const x=-11262,z=4710+i*67
   put(x,7,z,.25,14,.25,metal)
@@ -129,6 +111,7 @@ export function westCoast(scene){
   }
   parts.clear()
  }
+ const stroll=eulwangEntrance(group,shops,pine,park,avatar)
  flush()
  const original=group
  function buildBeach(flat){
@@ -161,7 +144,7 @@ export function westCoast(scene){
   if(distance<230)return sammokViews
   if(w<480)return wangsanViews
   if(a<460)return masianViews
-  return m<420?marina:e<360?beach:null
+  return m<420?marina:e<400?beach:null
  }
  function outside(x,z){
   return (x> -7100&&Math.hypot(x+4170,z+1030)>150)||!shops.some(p=>{
@@ -169,5 +152,5 @@ export function westCoast(scene){
    return Math.abs(dx*p.c-dz*p.s)<(p.w??8)&&Math.abs(dx*p.s+dz*p.c)<(p.d??5.6)
   })
  }
- return {views,outside}
+ return {views,outside,stroll}
 }

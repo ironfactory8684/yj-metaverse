@@ -7,27 +7,28 @@ import {seaWalk,huts,relief,hanaShore} from './south.js'
 
 const ivory=0xf4f1df,blue=0x22578f,red=0xd54236,steel=0x696f71
 export function eulwangDetails(group,put,rnd,sign,ball){
- // Open curved entrance frame over Eulwang-ro.
- for(let i=-26;i<=26;i++){
-  const a=i*.051,x=-11241+8.3*Math.sin(a),y=7.9*Math.cos(a)-.1
-  put(x,y,4745,.48,1.04,.53,Math.abs(i)<14?ivory:0x237a80,0,undefined,-a)
-  put(x,y+.65,4745,.51,.084,.1,steel,0,undefined,-a)
-  if(i%3===0)put(x,y+.48,4745,.06,.53,.08,steel)
-  if(Math.abs(i)===26)put(x,.8,4745,.62,2.1,.56,0x237a80)
- }
- const chars=Array.from('을왕리해수욕장')
- for(let i=-3;i<=3;i++){
-  const a=i*.14
-  sign(8.3*Math.sin(a)-11241,7.9*Math.cos(a)-.11,4745.283,1.12,.94,0,chars[i+3],'#23476a')
- }
  const canopy=new T.ConeGeometry(1,.49,16,1,true)
  const ring=new T.TorusGeometry(.41,.133,8,26)
+ const stripe=new T.ConeGeometry(1.002,.49,2,1,true,0,Math.PI/4)
+ // Folding beach chairs face west. Keep a gap down the centre of each mat.
+ function chair(x,z,c){
+  for(const side of [-1,1]){
+   for(const tilt of [-.71,.71])put(x,.24,z+side*.31,.74,.038,.042,ivory,0,undefined,tilt)
+   put(x+.36,.69,z+side*.31,.86,.044,.045,ivory,0,undefined,1.23)
+  }
+  for(let k=-2;k<=2;k++){
+   const cloth=k%2?ivory:c
+   put(x,.435,z+k*.116,.61,.035,.116,cloth)
+   put(x+.37,.76,z+k*.116,.77,.038,.116,cloth,0,undefined,1.23)
+  }
+ }
  for(let j=0;j<53;j++){
   if(j%12===0||j===27)continue
   const z=4702+j*5.45,x=-11286-Math.max(0,4787-z)**2*.0046-Math.max(0,z-4890)*.21+rnd()*.9
   const c=j%7<4?blue:red
   put(x,1,z,.053,2.45,.053,steel)
   put(x,2.12,z,1.83,1.4,1.83,c,0,canopy)
+  if(j%3===1)for(let k=0;k<4;k++)put(x,2.12,z,1.83,1.4,1.83,ivory,k*Math.PI/2,stripe)
   for(let k=0;k<16;k++){
    const a=k*Math.PI/8
    put(x+1.79*Math.sin(a),1.75,z+1.79*Math.cos(a),.71,.14,.041,k%4?c:ivory,-a)
@@ -35,6 +36,12 @@ export function eulwangDetails(group,put,rnd,sign,ball){
   put(x+.4,-.027,z+.56,1.87,.018,1.85,0x997e61,0,ball)
   put(x,2.47,z,.12,.13,.12,ivory,0,ball)
   put(x,.009,z,2.6,.024,2.3,j%2?0xab8963:0xb69877)
+  if(j%4!==0){
+   chair(x-.39,z-.72,c)
+   if(j%3)chair(x-.39,z+.72,c)
+   put(x+.65,.22,z-.61,.61,.4,.44,0x397498)
+   put(x+.65,.45,z-.61,.64,.083,.47,ivory)
+  }
   if(j%6===1)for(let k=0;k<4;k++)put(x+2.66,.53,z+k*.32,1,1,1,k%3?0xffc22d:0x183952,0,ring)
  }
  for(const z of [4772,4870]){

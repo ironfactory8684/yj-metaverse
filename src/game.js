@@ -130,7 +130,16 @@ const cargoStation=cargoExterior(scene,data)
 const arex=stationModel(scene,data)
 import {church,churchViews} from './landmarks/church.js'
 // Parking lots are built in local coordinates. Cache their final world poses.
+import {entranceViews} from './regions/eulwang-entrance.js'
 const lotCars=[]
+function parkBeachCar(parent,x,z,yaw,color){
+ const o=lotCar(color),t=lotCars.at(-1)
+ parent.add(o)
+ o.position.set(x,.04,z)
+ o.rotation.y=-yaw-PI/2
+ t.position=o.position.clone()
+ t.body=body(t.position,yaw)
+}
 function lotCar(color){
  const o=car(color)
  lotCars.push({o,lot:true})
@@ -177,7 +186,7 @@ let west,westLoading=false
 function westViews(x,z){
  if(!west&&!westLoading&&(Math.hypot(x+4073,z+1000)<1100||x< -9900||(x< -6200&&z>4900))){
   westLoading=true
-  import('./regions/west.js').then(({westCoast})=>{west=westCoast(scene)})
+  import('./regions/west.js').then(({westCoast})=>{west=westCoast(scene,parkBeachCar,avatar)})
    .catch(error=>{console.error(error);setTimeout(()=>{westLoading=false},10000)})
  }
  return west?.views(x,z)
@@ -299,7 +308,11 @@ function jump(p,carMode=false){
   else if(p.label==='마시안해변')setFoot({x:-7334,z:6595},-2.35)
   else if(p.label==='삼목항'){setFoot({x:-4168,z:-1028},2.96);pitch=.1}
   else if(p.label==='왕산마리나항'){setFoot({x:-12488.4,z:3594},-1.83);pitch=.19}
-  else if(p.label==='을왕리해수욕장')setFoot({x:-11308,z:4825},-1.51)
+  else if(p.label==='을왕리해수욕장'){
+   const v=entranceViews[query.get('view')]
+   if(Array.isArray(v))setFoot({x:v[0],z:v[1]},v[2])
+   else setFoot({x:-11308,z:4825},-1.51)
+  }
   else if(p.label==='운서역'||p.label==='공항화물청사역'){
    const entry=entries[p.label==='운서역'?1:2];setFoot(entry,entry.yaw);pitch=.13
   }
@@ -352,6 +365,7 @@ if(Array.isArray(skyStart)){
  if(skyStart!==skyBridge.skyViews.toll&&skyStart!==skyBridge.skyViews.road)panorama=skyBridge.views.indexOf(skyStart)
 }
 else if(Array.isArray(yjStart))jump(deckStart(yjStart),true)
+else if(query.has('eulwang')&&query.has('drive'))jump(net.nearest(-11240,4780,e=>e.name==='을왕로'&&e.b.z<e.a.z),true)
 else jump(trackStart??places.find(p=>p.label===start),query.has('drive')||query.has('city'))
 if(start==='백운산'&&mode==='walk'&&hikingStarts.has(query.get('hike'))){
  const [[x,z],[u,v]]=hikingStarts.get(query.get('hike'))
@@ -2356,6 +2370,7 @@ function tick(dt){
  // Along the channel in portrait so both ends stay on screen.
  const view=cam.aspect<1&&shore?.key==='silmi'&&panorama===2
   ?[-9180,144,9650,.42,-.78,streetViews[panorama][5]]:streetViews[panorama]
+ west?.stroll(view?.[0]??x,view?.[2]??z,clock,dt,traffic,mode==='car'&&Math.abs(speed)>.7?player.position:null)
  const fov=view&&streetViews===jinViews&&panorama>=40?Math.min(94,Math.max(44,2*Math.atan(.76/cam.aspect)*180/PI)):view&&streetViews===portViews&&panorama>=5?Math.min(106,Math.max(62,2*Math.atan(.77/cam.aspect)*180/PI)):view&&streetViews===jinViews?Math.min(102,Math.max(62,2*Math.atan(.59/cam.aspect)*180/PI)):view&&(gateway||streetViews===churchViews)?Math.min(105,Math.max(70,2*Math.atan(.72/cam.aspect)*180/PI)):62
  // A distant near plane keeps road layers apart in the driving centre's aerial view.
  if(skyBridge.pathView(view))skyBridge.movePath(view,pad.throttle||keyboard,dt)

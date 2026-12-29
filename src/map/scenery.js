@@ -326,8 +326,9 @@ export function scenery(scene,data,net,quality){
    if(w<6||harborRoad(e)||avenue(e)||tollRoad(e))continue
    if(a.x===5306.8&&a.z===-41.8||a.x===5364.3&&a.z===6.2&&b.x===5497.9)continue
    if([a,b].some(q=>q.x>7100&&q.x<7280&&q.z< -145&&q.z> -275))continue
-   if(!one)for(const r of [-.145,.145])solid.strip(start,end,.125,.018,0xf6b82a,r)
-   const customStreet=parkStreet(e)||(a.x< -4080&&a.x> -4210&&a.z< -1015&&a.z> -1140)
+   const beachLane=e.name==='을왕로'&&a.x< -11000&&a.z>4700&&a.z<4950
+   if(!one&&!beachLane)for(const r of [-.145,.145])solid.strip(start,end,.125,.018,0xf6b82a,r)
+   const customStreet=beachLane||parkStreet(e)||(a.x< -4080&&a.x> -4210&&a.z< -1015&&a.z> -1140)
    if(!customStreet&&!bridge&&l>24){
     for(const d of [a.links.length>=3?9:null,b.links.length>=3?l-9:null]){
      if(d===null||l<38&&d>10)continue
