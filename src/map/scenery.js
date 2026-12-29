@@ -1,4 +1,5 @@
-import {cityNight,streetLights} from '../environment/city-lights.js'
+import {scan} from '../landmarks/history-materials.js'
+import {roadWetness,cityNight,streetLights} from '../environment/city-lights.js'
 import {architecture,housingBlock} from './architecture.js'
 import {districtAt,verifiedName,nameFaces} from './commerce.js'
 import {vegetation} from '../nature/vegetation.js'
@@ -52,10 +53,13 @@ for(const wall of walls)wall.onBeforeCompile=shader=>{
 }
 function streetSurface(){
  const road=asphalt(),harbor=road.onBeforeCompile
+ road.normalMap=scan('asphalt_02_normal')
+ road.normalScale.set(.32,.32)
  road.onBeforeCompile=shader=>{
+  shader.uniforms.wetRoad=roadWetness
   harbor(shader)
   shader.vertexShader='attribute vec2 roadSection; varying vec2 crossRoad;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n crossRoad=roadSection;')
-  shader.fragmentShader='varying vec2 crossRoad;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+  shader.fragmentShader='uniform float wetRoad; varying vec2 crossRoad;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
    float offset=abs(crossRoad.x);
    float shoulder=1.-smoothstep(.0,.72,crossRoad.y-offset);
@@ -65,6 +69,9 @@ function streetSurface(){
    diffuseColor.rgb*=vec3(1.08,1.04,1.)*(1.+1.45*(patchTone-.074)-.14*wear);
    diffuseColor.rgb+=vec3(.025,.021,.016)*shoulder;
    roughnessFactor=clamp(.9-.18*wear+patchTone-.074,.56,1.);
+   float film=wetRoad*(1.-.45*shoulder);
+   diffuseColor.rgb*=1.-.38*film;
+   roughnessFactor=mix(roughnessFactor,clamp(.24+1.6*(patchTone-.074)-.08*wear,.12,.45),film);
   `)
  }
  return road
@@ -199,7 +206,7 @@ function pave(e,ground,paving){
  ground.strip([a.x,a.z],[b.x,b.z],width+(harborRoad(e)?11:5),-.055,0x96958f,0,1)
  paving.strip([a.x,a.z],[b.x,b.z],width,0,0x383d46,0,Math.min(2,width/5))
 }
-export function scenery(scene,data,net){
+export function scenery(scene,data,net,quality){
  const cells=new Map(),ground=new Batch(),paving=new Batch(),boards=new Batch()
  paving.section=true
  highlights(scene,boards,ground);boards.build(scene,signs)
@@ -374,10 +381,11 @@ export function scenery(scene,data,net){
  function updateFacades(x,z,changed){
   if(!changed&&(x-lastX)**2+(z-lastZ)**2<24**2)return
   lastX=x;lastZ=z
+  const detailRange=285-40*(quality?.level??0)
   for(const tile of active)for(const block of tile.facades.values()){
    const d=(block.x-x)**2+(block.z-z)**2
    if(block.loaded){
-    if(d>355**2){
+    if(d>(detailRange+70)**2){
      if(block.mesh){
       tile.group.remove(block.mesh)
       block.mesh.geometry.dispose()
@@ -385,7 +393,7 @@ export function scenery(scene,data,net){
      }
      block.loaded=false
     }
-   }else if(d<285**2){
+   }else if(d<detailRange**2){
     const detail=new Batch()
     for(const {p,h,name,foundation,seed,district} of block.blocks){
      detail.base=foundation

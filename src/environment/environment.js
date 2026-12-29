@@ -1,6 +1,6 @@
 import {sunOffset} from './daylight.js'
 import {rainfall} from './rain.js'
-import {cityLights} from './city-lights.js'
+import {cityLights,roadWetness} from './city-lights.js'
 
 const skies={
  clear:{cloud:0,fog:0},
@@ -25,6 +25,7 @@ export function environment({scene,ambient,sky,sea,sun}){
    night=time==='night'?1:0
    dusk=time==='sunset'
    storm=weather==='rain'
+   roadWetness.value=storm?1:0
    cloud=skies[weather].cloud
    fog=skies[weather].fog
    scene.environmentIntensity=(night?.035:dusk?.12:.24)*(1-cloud*.53)

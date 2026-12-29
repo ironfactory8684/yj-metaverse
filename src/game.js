@@ -51,6 +51,8 @@ import * as T from '../node_modules/three/build/three.module.js'
 const $=id=>document.getElementById(id), scene=new T.Scene(), cam=new T.PerspectiveCamera(62,1,.08,2400), renderer=new T.WebGLRenderer({antialias:true})
 import {reflections} from './environment/reflections.js'
 import {adaptiveQuality} from './environment/scene-cost.js'
+import {nightPass} from './environment/night-pass.js'
+const renderWorld=nightPass(renderer)
 reflections(scene,renderer)
 renderer.toneMapping=T.AgXToneMapping
 renderer.toneMappingExposure=1.32
@@ -147,7 +149,7 @@ seaBridges(scene,net)
 initTerrain(data,net)
 const projectRoad=withParkParking(roadSurface(net.edges),net)
 const projectTrack=roadSurface(net.edges.filter(e=>e.name===trackName))
-const terrain=scenery(scene,data,net),signs=roadSigns(scene)
+const terrain=scenery(scene,data,net,quality),signs=roadSigns(scene)
 
 import {buildSouth} from './regions/south-scene.js'
 buildSouth(scene,data,lotCar)
@@ -2773,7 +2775,7 @@ function frame(now){
   if(!indoor)climate.render(cam,clock)
   if(inCarView()&&dashboard)dashboard.rearView(renderer,scene,now)
   if(!indoor)reflectPort(cam,now)
-  renderer.render(indoor?.hall.scene??scene,cam)
+  renderWorld(indoor?.hall.scene??scene,cam,!indoor&&climate.isNight&&quality.level===0)
   if(trackDay.active&&!panorama)trackDay.post(renderer,cam,speed)
   const overlay=busTrip?salon:inCarView()?dashboard:null
   if(overlay){
