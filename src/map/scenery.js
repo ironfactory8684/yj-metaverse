@@ -1,3 +1,4 @@
+import {local as stationCoordinates} from '../transport/station-levels.js'
 import {tollRoad} from '../transport/toll-plaza.js'
 import {scan} from '../landmarks/history-materials.js'
 import {roadWetness,cityNight,streetLights} from '../environment/city-lights.js'
@@ -353,6 +354,8 @@ export function scenery(scene,data,net,quality){
       if(Math.hypot(q[0]-5355,q[1]-191)<260)continue
       if(q[0]>7070&&q[0]<7310&&q[1]>-430&&q[1]<-140)continue
       if(q[0]>1660&&q[0]<1730&&q[1]<-3790&&q[1]>-3900)continue
+      const [u,v]=stationCoordinates(...q)
+      if(u>65&&u<146&&v>25&&v<48)continue
       trees.push(q)
      }
     }

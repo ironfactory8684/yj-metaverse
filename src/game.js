@@ -124,10 +124,10 @@ await loadingStage('도로와 건물을 배치하고 있어요')
 refineRoads(data)
 prepareGateways(data)
 const baegun=buildBaegun(scene,data)
-import {stationModel,stationEntry,local as stationLocal,stationOpen,stationFloor} from './transport/yeongjong-station.js'
+import {stationModel,stationEntry,stationViews,local as stationLocal,stationOpen,stationFloor} from './transport/yeongjong-station.js'
 import {entries,stops as railStops,cargoExterior,cargoDoor,railway,journey,hallHeight,hallEdge,flightHeight,platformLevel,lanes,rideStep,trainMotion,railFree,railStatus} from './transport/arex.js'
 const cargoStation=cargoExterior(scene,data)
-const arex=stationModel(scene,data)
+import {stationRamp} from './transport/station-plaza.js'
 import {church,churchViews} from './landmarks/church.js'
 // Parking lots are built in local coordinates. Cache their final world poses.
 import {entranceViews} from './regions/eulwang-entrance.js'
@@ -145,6 +145,7 @@ function lotCar(color){
  lotCars.push({o,lot:true})
  return o
 }
+const arex=stationModel(scene,data,lotCar)
 const sanctuary=church(scene,lotCar)
 const city=district(scene,lotCar,data)
 import {angle as bmwAngle,bmwLabel,bmwSite,trackName,world as bmwWorld} from './landmarks/bmw-layout.js'
@@ -156,6 +157,7 @@ const gravityPark=park981(scene,lotCar)
 const net=network(data.roads),places=locations(net)
 const terminalEdges=new Set(net.edges.filter(e=>terminalRoad(e)||e.name===trackName).flatMap(e=>[e,e.reverse]))
 gradeAirport(net.edges)
+stationRamp(net.edges)
 const platforms=bridges(scene,net.edges,lotCar)
 seaBridges(scene,net)
 const airportGate=airportPlaza(scene)
@@ -316,13 +318,23 @@ function jump(p,carMode=false){
   else if(p.label==='운서역'||p.label==='공항화물청사역'){
    const entry=entries[p.label==='운서역'?1:2];setFoot(entry,entry.yaw);pitch=.13
   }
-  else if(p.label==='영종역'){setFoot(stationEntry,stationEntry.yaw);pitch=.17}
+  else if(p.label==='영종역'){
+   setFoot(stationEntry,stationEntry.yaw);pitch=.17
+   const n=['front','entry','stop','ramp','parking','stairs','upper','incline','lot','lower'].indexOf(query.get('view'))
+   if(n>=0&&query.has('yeongjong-station')){
+    panorama=n+1
+    if(n>=5){
+     const [x,,z,yaw]=stationViews[panorama]
+     setFoot({x,z},yaw);pitch=0
+    }
+   }
+  }
   else if(p.label==='영종진')setFoot({x:6804,z:23},0)
   else if(p.label==='씨사이드파크')setFoot(railPoint(-17,7),-Math.PI/2-angle)
   else if(p.site)setFoot({x,z},-PI/2-p.site.a)
   else setFoot({x,z},p.label==='영종중앙교회'?churchViews[1][3]:heading)
   const pos=player.position
-  const road=p.label==='공항화물청사역'?net.nearest(pos.x+12,pos.z-8,e=>!e.bridge&&e.type!=='motorway'):campLane(pos)?net.nearest(pos.x,pos.z,e=>e.name==='큰말로'):p.shore?.road?{e:p.e,s:p.s}:net.nearest(pos.x,pos.z,e=>!e.bridge&&e.type!=='motorway')
+  const road=p.label==='영종역'?net.nearest(pos.x+8,pos.z-5,e=>e.type==='service'):p.label==='공항화물청사역'?net.nearest(pos.x+12,pos.z-8,e=>!e.bridge&&e.type!=='motorway'):campLane(pos)?net.nearest(pos.x,pos.z,e=>e.name==='큰말로'):p.shore?.road?{e:p.e,s:p.s}:net.nearest(pos.x,pos.z,e=>!e.bridge&&e.type!=='motorway')
   if(distance(point(road),pos)<4){
    const s=road.s+(road.s+8<road.e.length?8:-8)
    if(s>=0)road.s=s
@@ -365,6 +377,10 @@ if(Array.isArray(skyStart)){
  if(skyStart!==skyBridge.skyViews.toll&&skyStart!==skyBridge.skyViews.road)panorama=skyBridge.views.indexOf(skyStart)
 }
 else if(Array.isArray(yjStart))jump(deckStart(yjStart),true)
+else if(query.has('yeongjong-station')&&query.has('drive')&&query.get('view')==='incline'){
+ const [x,,z]=stationViews[8]
+ jump(net.nearest(x,z,e=>e.type==='service'&&stationLocal(e.b.x,e.b.z)[0]<stationLocal(e.a.x,e.a.z)[0]),true)
+}
 else if(query.has('eulwang')&&query.has('drive'))jump(net.nearest(-11240,4780,e=>e.name==='을왕로'&&e.b.z<e.a.z),true)
 else jump(trackStart??places.find(p=>p.label===start),query.has('drive')||query.has('city'))
 if(start==='백운산'&&mode==='walk'&&hikingStarts.has(query.get('hike'))){
@@ -2363,7 +2379,7 @@ function tick(dt){
  baegun.visible=Math.hypot(x-1650,z+700)<3200
  const mountain=mode==='walk'&&(inHermitage(x,z)||elevation(x,z)>0)
  scene.fog.density=climate.density(streetViews===bmwViews&&panorama===2?.0005:mountain?.00035:crossing?.00051:.00165)
- const park=(parkDistance<230?park981Views:null)||(bmwDistance<460?bmwViews:null)||crossing?.views||shore?.views||(Math.hypot(x+675,z+320)<350?unseoViews:null)||(mountain?(inHermitage(x,z)?hermitageViews:mountainViews):null)||western|| (gateway?gateway:churchDistance<95?churchViews:(x>6789||x>6745&&z<170)&&x<7240&&z> -73&&z<194?jinViews:
+ const park=(Math.hypot(x-2144,z+2448)<145?stationViews:null)||(parkDistance<230?park981Views:null)||(bmwDistance<460?bmwViews:null)||crossing?.views||shore?.views||(Math.hypot(x+675,z+320)<350?unseoViews:null)||(mountain?(inHermitage(x,z)?hermitageViews:mountainViews):null)||western|| (gateway?gateway:churchDistance<95?churchViews:(x>6789||x>6745&&z<170)&&x<7240&&z> -73&&z<194?jinViews:
   x>6150&&x<6800&&z>=148&&Math.abs(z-220+.73*(x-6686))<110?railViews:null)
  streetViews=park||(range<350?cityViews:portViews)
  $('pan').hidden=mode==='ride'||!park&&range>=350&&Math.hypot(x-7200,z+200)>280

@@ -1,10 +1,27 @@
+import {stationPlaza} from './station-plaza.js'
 import * as T from 'three'
 // Local +z faces the north forecourt. The upper concourse spans the rail corridor.
-const X=2144,Z=-2448,a=.49-Math.PI,c=Math.cos(a),s=Math.sin(a)
-export const stationEntry={x:X+39*s,z:Z+39*c,yaw:-Math.PI/2-a}
-export function local(x,z){return [(x-X)*c-(z-Z)*s,(x-X)*s+(z-Z)*c]}
+import {X,Z,a,c,s,local,terrace,wall,half,start,flight,stairHeight} from './station-levels.js'
+export {local}
+export const stationEntry={x:X+36.7*s,z:Z+36.7*c,yaw:-Math.PI/2-a}
+function view(u,v,h,angle,pitch,label){
+ return [X+u*c+v*s,h,Z-u*s+v*c,angle-a,pitch,label]
+}
+export const stationViews=[null,
+ view(26,42.6,2.1,-2.29,.21,'영종역 · 북측 광장'),
+ view(0,21,1.68,-Math.PI/2,.11,'영종역 · 2번 출입구'),
+ view(-21,44,1.72,-.25,.04,'영종역 · 버스 정류장'),
+ view(68,34,1.83,-1.94,.2,'영종역 · 금산IC 고가도로'),
+ view(75,87,34,-2.61,-.36,'영종역 · 환승 주차장'),
+ view(0,36.7,1.73,Math.PI/2,.08,'영종역 · 주차장 계단'),
+ view(0,56,3.23,-Math.PI/2,-.1,'영종역 · 주차장에서 본 정류장'),
+ view(83,50.5,1.8,3.01,.04,'영종역 · 주차장 진입로'),
+ view(28,54.7,3.24,3.12,.02,'영종역 · 환승주차장'),
+ view(115,51,2.3,-2.91,.06,'영종역 · 고가 아래 주차장')]
 export function stationFloor(x,z){
  const [u,v]=local(x,z)
+ if(v>=start&&Math.abs(u)<=half)return v<start+flight?stairHeight(v):terrace(u,v)
+ if(v>=wall)return terrace(u,v)
  if(Math.abs(u)>90||v>14||v< -63)return 0
  if(v>=-6)return Math.abs(u)<4?(14-v)*.4:0
  if(v< -43)return Math.abs(u)<4?(63+v)*.4:0
@@ -13,12 +30,17 @@ export function stationFloor(x,z){
 export function stationOpen(x,z){
  if(Math.abs(x-X)>130||Math.abs(z-Z)>130)return true
  const [u,v]=local(x,z),w=Math.abs(u)
+ if(Math.abs(u-91)<4.7&&Math.abs(v-37)<1.2)return false
+ if(v>=start&&v<start+flight&&Math.abs(w-half)<.26)return false
+ if(Math.abs(v-wall)<.36&&w>=half-.22&&terrace(u,wall)>.22)return false
+ if(u>=-32&&u<=46&&Math.abs(v-72)<.56)return false
+ if(w>20.9&&w<21.9&&v>=-13&&v<14)return false
  if(v>14||v< -63)return true
  if(v>=-6||v< -43)return w<3.65||w>(v< -43?4.9:21.3)
  if(v>=-16)return w>21||w<20.5&&!(w>8&&w<13&&v< -12)&&!(Math.abs(v+10)<.6&&Math.abs(u-Math.round(u/1.8)*1.8)<.39&&w>.8&&w<6)
  return w<5.55||w>90
 }
-export function stationModel(scene,data){
+export function stationModel(scene,data,lotCar){
  data.buildings=data.buildings.filter(([,p])=>!(p.length===4&&p[0][0]===2130&&p[0][1]===-2481.8)&&!(p.length===33&&p[0][0]===2129&&p[0][1]===-2432.3))
  const group=new T.Group(),batches=new Map(),unit=new T.BoxGeometry()
  group.position.set(X,0,Z);group.rotation.y=a;scene.add(group)
@@ -29,20 +51,19 @@ export function stationModel(scene,data){
   o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(rx,0,rz);o.updateMatrix()
   batches.get(color).push(o.matrix)
  }
- function sign(x,y,z,w,h,text,back=false){
+ function sign(x,y,z,w,h,text,back=false,bg='#073963',ink='white'){
   const canvas=document.createElement('canvas')
   canvas.width=1024;canvas.height=Math.round(1024*h/w)
   const ctx=canvas.getContext('2d')
-  ctx.fillStyle='#073963';ctx.fillRect(0,0,1024,canvas.height)
-  ctx.fillStyle='white';ctx.textAlign='center';ctx.textBaseline='middle'
+  ctx.fillStyle=bg;ctx.fillRect(0,0,1024,canvas.height)
+  ctx.fillStyle=ink;ctx.textAlign='center';ctx.textBaseline='middle'
   ctx.font='bold '+canvas.height*.64+'px sans-serif';ctx.fillText(text,512,canvas.height*.53,956)
   const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace
-  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}))
+  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,alphaTest:.4}))
   m.position.set(x,y,z);if(back)m.rotation.y=Math.PI;group.add(m)
  }
- box(0,.01,23,50,.08,30,0xb8b9b3)
- for(let i=-8;i<=8;i++)box(i*3,.055,23,.035,.012,30,0x858c90)
- box(0,.07,23,1,.03,30,yellow)
+ stationPlaza(group,box,sign,lotCar)
+ box(0,.018,18.9,48,.06,9.6,0xb8b9b3)
  // Recessed lighting, window framing and tactile guidance through the concourse.
  for(let j=0;j<9;j++){
   box(0,13.78,-14+j*3.6,39,.13,.16,steel)
@@ -72,11 +93,6 @@ export function stationModel(scene,data){
   box(side*12.5,3.42,15.1,16.8,.22,2.5,steel)
   box(side*12.5,3.28,16,15,.07,.17,0xfff6de)
   for(const x of [4.3,12,20.5])box(side*x,7.3,13.68,.48,14.6,.62,white)
-  for(let j=0;j<4;j++){
-   const x=3.25+6.5*j,y=14.2+j*j*.29
-   box(side*x,y,0,6.68,.52,35,white,side*j*.087)
-   box(side*x,y-.35,17.4,6.68,.23,.35,blue,side*j*.087)
-  }
   box(side*20.9,10,-11,.22,5,10,glass)
   box(side*10.5,8.9,-14,4,1.8,2,blue)
   sign(side*10.5,9.25,-12.96,3.9,.66,side<0?'승차권   Tickets':'고객안내센터')
@@ -89,8 +105,7 @@ export function stationModel(scene,data){
    for(const k of [-1,1])box(side*x+k,.27,20,.13,.54,.51,steel)
   }
  }
- sign(0,10.85,14.5,15,2.1,'A072   영 종 역   Yeongjong')
- box(0,10.85,14.3,15.3,2.32,.32,white)
+ box(0,14.03,-11,42,.26,10,white)
  sign(0,4.57,14.2,7,.96,'②   공항철도   AREX   ↑')
  box(0,4.57,14.1,8,.98,.15,blue)
  sign(0,11.32,-15.9,10,1.05,'← 인천공항     타는 곳     서울역 →')

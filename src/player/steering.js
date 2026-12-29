@@ -1,12 +1,14 @@
+import {driveGround} from '../transport/station-levels.js'
 import {heightAt} from '../airport/airport-roads.js'
 import {wrap} from '../map/graph.js'
 import {funnel} from '../transport/toll-plaza.js'
 import {terrainHeight} from '../terrain/elevation.js'
 
 // The elevated decks have their own absolute profile above the surrounding ground.
+const surfaceHeight=(x,z)=>driveGround(x,z)||terrainHeight(x,z)
 const deck=e=>e&&(e.crossing||e.a.level||e.b.level)
 export function roadHeight(e,s,x,z){
- return deck(e)?heightAt(e,s):terrainHeight(x,z)
+ return deck(e)?heightAt(e,s):surfaceHeight(x,z)
 }
 
 // Local -Z is the bonnet and +X the right wheel. Sample in the car's
@@ -19,8 +21,8 @@ export function alignVehicle(o,yaw,e){
   grade=slope*Math.cos(e.angle-yaw)
   bank=slope*Math.sin(e.angle-yaw)
  }else{
-  grade=(terrainHeight(x+1.43*c,z+1.43*s)-terrainHeight(x-1.43*c,z-1.43*s))/2.86
-  bank=(terrainHeight(x-.96*s,z+.96*c)-terrainHeight(x+.96*s,z-.96*c))/1.92
+  grade=(surfaceHeight(x+1.43*c,z+1.43*s)-surfaceHeight(x-1.43*c,z-1.43*s))/2.86
+  bank=(surfaceHeight(x-.96*s,z+.96*c)-surfaceHeight(x+.96*s,z-.96*c))/1.92
  }
  const pitch=Math.atan(grade)
  o.rotation.set(pitch,-yaw-Math.PI/2,Math.atan(bank*Math.cos(pitch)),'YXZ')

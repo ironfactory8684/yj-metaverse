@@ -6,6 +6,12 @@
 
 [영종역 앞 광장](http://127.0.0.1:8092/?yeongjong-station)에서 중앙 계단을 따라 3층 대합실과 연결통로를 지나 반대편 출구로 갈 수 있다. [공항철도 역 안내](https://www.airportrailroad.com/train/normal/info/077/0)와 [국가철도공단 역사 소개](https://www.kr.or.kr/boardCnts/view.do?boardID=52&boardSeq=1104247)를 참고했다. 치수와 배치는 게임용으로 조정했다.
 
+[네이버 지도 거리뷰](https://map.naver.com/p/search/영종역)에서 본 역사 사선 외벽과 금산IC 연결로, 승강장 캐노피를 반영했다. V로 [역사 정면](http://127.0.0.1:8092/?yeongjong-station&view=front), [2번 출입구](http://127.0.0.1:8092/?yeongjong-station&view=entry), [버스 정류장](http://127.0.0.1:8092/?yeongjong-station&view=stop), [고가도로](http://127.0.0.1:8092/?yeongjong-station&view=ramp), [주차장 전경](http://127.0.0.1:8092/?yeongjong-station&view=parking)을 순서대로 살펴볼 수 있다. Esc로 도보 시점에 돌아간다. 고가도로의 높이와 주차 구획 수는 시뮬레이션용이다.
+
+버스 정류장 뒤 옹벽을 따라 [주차장 계단 아래](http://127.0.0.1:8092/?yeongjong-station&view=stairs)와 [상단 주차장](http://127.0.0.1:8092/?yeongjong-station&view=upper)이 연결된다. 각 링크에서 W를 누르면 계단을 향해 걸을 수 있다. 사용자가 표시한 옹벽선을 따라 계단을 벽 안쪽에 넣고 양쪽 주차열 사이로 횡단보도를 연결했다. 사진을 기준으로 9단, 높이 약 1.53m로 추정했다.
+
+[주차장 진입로 주행](http://127.0.0.1:8092/?yeongjong-station&view=incline&drive)에서 붉은 포장 경사로를 따라 [상부 주차열](http://127.0.0.1:8092/?yeongjong-station&view=lot)로 올라갈 수 있다. [고가 아래 주차 구역](http://127.0.0.1:8092/?yeongjong-station&view=lower)은 낮은 쪽에 있다.
+
 ## 공항철도 승강장
 
 [영종](http://127.0.0.1:8092/?arex=yeongjong) ↔ [운서](http://127.0.0.1:8092/?arex=unseo) ↔ [공항화물청사](http://127.0.0.1:8092/?arex=cargo) ↔ [인천공항1터미널](http://127.0.0.1:8092/?arex=t1) ↔ [인천공항2터미널](http://127.0.0.1:8092/?arex=t2)
