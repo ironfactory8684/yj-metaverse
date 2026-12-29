@@ -113,7 +113,7 @@ body.in-museum #poses [data-pose="sit"]{display:block}
 .driver-view #actions,.passenger #actions{bottom:9%}
 @media(max-width:750px),(pointer:coarse){.driver-view #actions{bottom:22%;flex-wrap:wrap;max-width:62%;justify-content:center}}
 
-#pedals,.driving #poses,.driving #touch{display:none}
+.viewing.driving #pedals,#pedals,.driving #poses,.driving #touch{display:none}
 .driving #pedals{position:absolute;left:5%;bottom:var(--bottom);display:grid;justify-items:center;gap:12px}
 #pedals #brake{width:clamp(74px,12vh,94px);aspect-ratio:1;background:linear-gradient(#de4d55,#ac2434);border:3px solid #fff6db;font-size:16px}
 #pedals #brake.pressed{transform:scale(.92);background:#8c1b2c}

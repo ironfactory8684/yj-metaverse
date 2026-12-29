@@ -99,7 +99,10 @@ import {network,point,wrap,distance} from './map/graph.js'
 import {atlas} from './map/atlas.js'
 import {scenery,roadSigns} from './map/scenery.js'
 import {avatar} from './player/avatar.js'
-import {seaBridges,crossings} from './transport/sea-bridges.js'
+import {seaBridges,bridgeApproach,crossings} from './transport/sea-bridges.js'
+import {skyPass} from './transport/cheongna-bridge.js'
+import {airportPlaza,airportView,restStop,restView} from './transport/yeongjong-bridge.js'
+import {tollBodies,tollNear,tollController} from './transport/toll-plaza.js'
 import {locations} from './map/places.js'
 async function loadingStage(message){
  const status=document.getElementById('loadStatus')
@@ -146,7 +149,21 @@ const terminalEdges=new Set(net.edges.filter(e=>terminalRoad(e)||e.name===trackN
 gradeAirport(net.edges)
 const platforms=bridges(scene,net.edges,lotCar)
 seaBridges(scene,net)
+const airportGate=airportPlaza(scene)
+const skyGate=skyPass(),skyBridge=crossings.find(c=>c.key==='sky')
+const skyRoadAt=v=>net.nearest(v[0],v[2],e=>e.crossing===skyBridge&&e.b.x>e.a.x)
+const yjBridge=crossings.find(c=>c.key==='yeongjong')
+restStop(scene)
+yjBridge.views.push(airportView,restView)
+let railPreviewStart=null
+function deckStart(view){
+ const [x,,z]=view
+ if(view===restView)return net.nearest(9550,-7065,e=>e.name===yjBridge.road&&e.width<10&&e.b.x<e.a.x)
+ return net.nearest(x,z,e=>e.b.x>e.a.x&&(view===airportView?e.name===yjBridge.road:e.crossing===yjBridge&&(e.width>10)===(view===yjBridge.deckViews[0])))
+}
+const tollControl=tollController(scene.getObjectByName("toll-plaza"),announce)
 initTerrain(data,net)
+bridgeApproach(scene,net)
 const projectRoad=withParkParking(roadSurface(net.edges),net)
 const projectTrack=roadSurface(net.edges.filter(e=>e.name===trackName))
 const terrain=scenery(scene,data,net,quality),signs=roadSigns(scene)
@@ -242,7 +259,8 @@ function canDrive(){
 const trackDay=trackDrive(player)
 const zipline=zipRide(scene),gravity=gravityRide(scene)
 let zip=zipline
-const pad=controls(()=>busTrip?!salon.state.seat:onFoot(),()=>canDrive()||gravity.racing)
+const skyPathActive=()=>driver.e?.crossing===skyBridge&&skyBridge.pathView(skyBridge.views[panorama])&&!paused&&$('atlas').hidden
+const pad=controls(()=>busTrip?!salon.state.seat:onFoot(),()=>canDrive()||gravity.racing||skyPathActive())
 $('recover').onclick=()=>{if(canDrive()){key('r',true);key('r',false)}}
 const drawBalls=balls(scene)
 const lantern=new T.PointLight(0xffcb79,5,4,1.7)
@@ -258,6 +276,7 @@ function setFoot({x,z},yaw){
 }
 let pierStage='',pierIndex=0
 function jump(p,carMode=false){
+ tollControl.reset();airportGate.reset();skyGate.reset()
  pierStage=''
  if(!p.trackDay)trackDay.stop()
  zip.reset()
@@ -326,7 +345,14 @@ const initialPitch=query.has('soccer')?0:query.has('futsal')?1:-1
 const stationBus=query.get('bus')==='station'
 const start=query.has('981')?park981Label:query.has('bmw')?bmwLabel:stationBus?'영종역':query.has('bus')?'영종하늘도서관':initialPitch>=0?'하늘체육공원':railStart>=0?(railStart<3?railStops[railStart][0]:sites[railStart-3].label):query.has('yeongjong-station')?'영종역':query.has('unseo')?'운서역':crossings.find(c=>query.has(c.key))?.label??(query.has('walk')?'영종하늘도시':null)??southern.find(q=>query.has(q.key))?.label??mountainSites.find(q=>query.has(q.key))?.label??waterfront.find(q=>query.has(q.key))?.label??(requestedSite&&query.has("arrival")?places.find(p=>p.arrival&&p.label.includes(requestedSite.key[1]+"터미널")).label:requestedSite?.label??(query.has('sammok')?'삼목항':query.has('wangsan-beach')?'왕산해수욕장':query.has('masian')?'마시안해변':query.has('wangsan')?'왕산마리나항':query.has('eulwang')?'을왕리해수욕장':query.has('church')?'영종중앙교회':query.has('jin')?'영종진':query.has('seaside')?'씨사이드파크':query.has('port')?'구읍뱃터':query.has('drive')||query.has('city')?'영종하늘도시':'씨사이드파크'))
 const trackStart=query.has('bmw')&&query.has('drive')?net.nearest(-1092,3087,e=>e.name===trackName):null
-jump(trackStart??places.find(p=>p.label===start),query.has('drive')||query.has('city'))
+const yjStart=query.has('yeongjong')&&({upper:yjBridge.deckViews[0],lower:yjBridge.deckViews[1],toll:airportView,rest:restView})[query.get('deck')]
+const skyStart=query.has('sky')&&skyBridge.skyViews[query.get('view')]
+if(Array.isArray(skyStart)){
+ jump(skyRoadAt(skyStart),true)
+ if(skyStart!==skyBridge.skyViews.toll&&skyStart!==skyBridge.skyViews.road)panorama=skyBridge.views.indexOf(skyStart)
+}
+else if(Array.isArray(yjStart))jump(deckStart(yjStart),true)
+else jump(trackStart??places.find(p=>p.label===start),query.has('drive')||query.has('city'))
 if(start==='백운산'&&mode==='walk'&&hikingStarts.has(query.get('hike'))){
  const [[x,z],[u,v]]=hikingStarts.get(query.get('hike'))
  setFoot({x,z},Math.atan2(v-z,u-x))
@@ -1916,6 +1942,12 @@ function key(k,b){
   else if(k==='e'&&(waiting||mode==='ride'||station()||passingBike()))interact()
   else if(k==='b'&&mode==='walk'&&!indoor&&!panorama&&!paused)portrait=!portrait
   else if(k==='c')switchMode()
+  else if(panorama&&driver.e.crossing===skyBridge&&['w','s','arrowup','arrowdown'].includes(k)){
+   const selected=skyBridge.views[panorama]
+   if(selected===skyBridge.skyViews.toll||selected===skyBridge.skyViews.road)jump(skyRoadAt(selected),true)
+   else if(!skyBridge.pathView(selected))panorama=0
+  }
+  else if(panorama&&['w','arrowup'].includes(k)&&driver.e.crossing===yjBridge&&panorama>=3)jump(deckStart(yjBridge.views[panorama]),true)
   else if(panorama&&['w','s','arrowup','arrowdown','escape'].includes(k))panorama=0
   else if(k==='p'&&!panorama&&!waiting&&mode!=='ride')paused=!paused
   else if(k==='r'&&!platformWalk&&mode!=='ride')recover()
@@ -1971,6 +2003,8 @@ const frontWheels=player.children.filter(m=>m.geometry?.type==='CylinderGeometry
 function obstacles(){
  const fixed=lotCars.filter(t=>t.o.visible&&t.o.parent.visible&&t.position.distanceToSquared(player.position)<600**2).map(t=>t.body)
  if(mode==='walk'&&parkedRoad)fixed.push(carBody(parkedCar))
+ if(airportGate.near(player.position))fixed.push(...airportGate.islands)
+ if(tollNear(player.position.x,player.position.z))fixed.push(...tollBodies)
  for(const p of live.cars())fixed.push(body(p,p.yaw))
  for(const p of buses.positions){
   if(Math.abs(p.x-player.position.x)<600&&Math.abs(p.z-player.position.z)<600)
@@ -1996,6 +2030,10 @@ function driveSafely(dt,gas=0){
   }
  }
  }
+ const fromX=player.position.x
+ if(driver.e.crossing===skyBridge)speed=Math.min(speed,60/3.6)
+ speed=airportGate.limit(player.position,speed,dt,announce)
+ speed=tollControl.limit(player.position,speed,dt)
  // Limit motion between tests so a fast car cannot cross a narrow obstacle.
  const steps=Math.max(1,Math.ceil(Math.abs(speed)*dt/.32))
  for(let i=0;i<steps;i++){
@@ -2013,6 +2051,7 @@ function driveSafely(dt,gas=0){
   }
   travel+=Math.abs(speed)*dt/steps
  }
+ skyGate.cross(driver.e,fromX,player.position.x,announce)
  if(guided&&driver.target&&guide.step(dt,speed,gas,others,player.position.y))announce('막힌 길을 비켜 갑니다')
 }
 const advanceTraffic=trafficFlow({cars:traffic,net,player,driver,terminalEdges,move,obstacles,rand,state:()=>({mode,clock})})
@@ -2319,6 +2358,10 @@ function tick(dt){
   ?[-9180,144,9650,.42,-.78,streetViews[panorama][5]]:streetViews[panorama]
  const fov=view&&streetViews===jinViews&&panorama>=40?Math.min(94,Math.max(44,2*Math.atan(.76/cam.aspect)*180/PI)):view&&streetViews===portViews&&panorama>=5?Math.min(106,Math.max(62,2*Math.atan(.77/cam.aspect)*180/PI)):view&&streetViews===jinViews?Math.min(102,Math.max(62,2*Math.atan(.59/cam.aspect)*180/PI)):view&&(gateway||streetViews===churchViews)?Math.min(105,Math.max(70,2*Math.atan(.72/cam.aspect)*180/PI)):62
  // A distant near plane keeps road layers apart in the driving centre's aerial view.
+ if(skyBridge.pathView(view))skyBridge.movePath(view,pad.throttle||keyboard,dt)
+ if(view===yjBridge.deckViews[2])railPreviewStart??=clock
+ else railPreviewStart=null
+ if(yjBridge.group.visible)yjBridge.updateRail(railPreviewStart===null?clock:clock-railPreviewStart+.9)
  const near=view&&streetViews===bmwViews&&view[1]>100?3:.08
  if(cam.fov!==fov||cam.near!==near){cam.fov=fov;cam.near=near;cam.updateProjectionMatrix()}
  $('pan').textContent=view?view[5]+' · 다음 V':'거리 보기 V'
@@ -2339,6 +2382,7 @@ function tick(dt){
  arex.visible=Math.hypot(center.x-2144,center.z+2448)<950
  buses.update(busTime,center,busTrip?.room)
  terrain(center.x,center.z,clock);signs(driver.e)
+ if(skyBridge.group.visible)skyBridge.updateUsers(clock,center)
  advanceTraffic(dt,view,busTime/1000)
  if(mode==='car')heading+=wrap((driver.pose?.yaw??driver.e.angle)-heading)*(1-Math.exp(-dt*7))
  const back=new V(-cos(heading),0,-sin(heading))
@@ -2489,7 +2533,7 @@ function hud(){
  towerButton.textContent=touring||indoor?.watching==='tower'?'관람 종료 Q':indoor?.site.key==='t2'?'미디어아트 투어':'미디어 타워'
  cultureButton.hidden=touring||indoor?.watching==='tower'||!indoor?.hall.event||!!indoor.stair||!!seatOrigin
  if(!cultureButton.hidden) cultureButton.textContent=indoor.watching?'관람 종료 Q':indoor.hall.event.show?'♫ 공연 관람 Q':'전시 관람 Q'
- pad.setDriving(canDrive()||gravity.racing)
+ pad.setDriving(canDrive()||gravity.racing||skyPathActive())
  luggageButton.hidden=true
  timetableButton.hidden=true
  $('goal').classList.remove('all-arrivals')
@@ -2558,6 +2602,7 @@ function hud(){
  $('goal').textContent=goal
  $('msg').textContent=paused?'일시정지 · P':panorama?(matchMedia('(pointer:coarse)').matches?'드래그로 둘러보기 · 가속으로 복귀':'드래그로 둘러보기 · W 주행 복귀'):noticeTime>0?notice:''
  const riding=mode==='ride',walking=mode==='walk'
+ if(skyPathActive())$('msg').textContent=matchMedia('(max-width:750px),(pointer:coarse)').matches?'조이스틱으로 이동 · 드래그로 둘러보기':'W / S 이동 · 드래그로 둘러보기 · Esc 주행 복귀'
  const jin=streetViews===jinViews
  const available=nearbyCar()
  $('mode').hidden=riding||walking&&!available||!!panorama
