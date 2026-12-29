@@ -1,3 +1,4 @@
+import {tollRoad} from '../transport/toll-plaza.js'
 import {cityNight,streetLights} from '../environment/city-lights.js'
 import {architecture,housingBlock} from './architecture.js'
 import {districtAt,verifiedName,nameFaces} from './commerce.js'
@@ -315,7 +316,7 @@ export function scenery(scene,data,net){
    const {a,b,width:w,one,length:l,bridge,angle}=e
    const start=[a.x,a.z],end=[b.x,b.z]
    const pt=(d,r=0)=>[a.x+Math.cos(angle)*d-Math.sin(angle)*r,a.z+Math.sin(angle)*d+Math.cos(angle)*r]
-   if(w<6||harborRoad(e)||avenue(e))continue
+   if(w<6||harborRoad(e)||avenue(e)||tollRoad(e))continue
    if(a.x===5306.8&&a.z===-41.8||a.x===5364.3&&a.z===6.2&&b.x===5497.9)continue
    if([a,b].some(q=>q.x>7100&&q.x<7280&&q.z< -145&&q.z> -275))continue
    if(!one)for(const r of [-.145,.145])solid.strip(start,end,.125,.018,0xf6b82a,r)

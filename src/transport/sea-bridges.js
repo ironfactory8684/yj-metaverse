@@ -2,6 +2,9 @@ import * as T from '../../node_modules/three/build/three.module.js'
 import {spans} from './incheon-span.js'
 import {heightAt,section} from '../airport/airport-roads.js'
 import {point} from '../map/graph.js'
+import {bridgeKit} from './bridge-kit.js'
+import {incheonBridge} from './incheon-bridge.js'
+import {tollRoads,tollPlaza,tollViews} from './toll-plaza.js'
 const {hypot,abs,sin,cos}=Math
 export const crossings=[
  {key:'incheon',label:'인천대교',road:'인천대교고속도로',x:5890,z:8460,top:78,span:800},
@@ -25,6 +28,7 @@ export function seaRoads(data){
   }
   r[5]=path
  }
+ tollRoads(data)
 }
 function profile(c,x,z,lower){
  const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
@@ -32,11 +36,12 @@ function profile(c,x,z,lower){
  if(c.key==='incheon')ramp=Math.min((z-2374)/1350,(11960-x)/1380)
  else if(c.key==='yeongjong')ramp=Math.min((x-5760)/1350,((lower?8655:9410)-x)/1050)
  else ramp=Math.min((x-6515)/1550,(9554-x)/1030)
- const crest=smooth((hypot(x-c.x,z-c.z)-c.span*.54)/(c.key==='incheon'?2950:900))
- return smooth(ramp)*(c.top-(lower?10:0)-(c.top*.44)*crest)
+ const ic=c.key==='incheon',d=hypot(x-c.x,z-c.z)
+ // Incheon Bridge crowns over the channel, then runs low across the tidal flats.
+ const crest=ic?smooth((d-60)/3500):smooth((d-c.span*.54)/900)
+ return smooth(ramp)*(c.top-(lower?10:0)-c.top*(ic?.78:.44)*crest)
 }
 export function seaBridges(scene,net){
- const anchor=new T.Object3D(),up=new T.Vector3(0,1,0)
  for(const c of crossings){
   const ic=c.key==='incheon',yj=c.key==='yeongjong',sky=c.key==='sky'
   const edges=net.edges.filter(e=>e.name===c.road&&e.bridge&&e.width>=7&&(ic?e.a.z>=2362&&e.a.x>=1230:yj?e.a.x>5400&&e.a.x<9500:e.a.x>=6490&&e.a.x<9700))
@@ -44,21 +49,11 @@ export function seaBridges(scene,net){
    e.crossing=e.reverse.crossing=c
    for(const v of [e.a,e.b])v.level=profile(c,v.x,v.z,yj&&e.width<10)
   }
-  const group=new T.Group(),verts=[],col=[],beams=[],boxes=[]
+  const group=new T.Group(),kit=bridgeKit(),{bar,quad,boxes,beams}=kit
   scene.add(group)
   const white=0xe9e9e3,gray=0x939ea7,steel=0x556779
-  function bar(a,b,r,color,list=beams){
-   const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A)
-   anchor.position.copy(A).lerp(B,.5);anchor.scale.set(r,v.length(),r)
-   anchor.quaternion.setFromUnitVectors(up,v.normalize());anchor.updateMatrix()
-   list.push([anchor.matrix.clone(),new T.Color(color)])
-  }
-  function quad(a,b,d,f,t){
-   const rgb=new T.Color(t)
-   for(const p of [a,b,d,a,d,f]){verts.push(...p);col.push(rgb.r,rgb.g,rgb.b)}
-  }
   let offset=0
-  for(const e of edges){
+  if(!ic)for(const e of edges){
    const l=e.length,w=e.width/2,low=yj&&e.width<10
    const [ax,az]=section(e),[bx,bz]=section(e.reverse)
    function pos(s,y=0,r=0){
@@ -67,7 +62,7 @@ export function seaBridges(scene,net){
    }
    function strip(a,y,b,h,color,i=0,j=l){quad(pos(i,y,a),pos(j,y,a),pos(j,h,b),pos(i,h,b),color)}
    const outer=w+(sky&&e.b.x>e.a.x?4.6:.45)
-   strip(outer,0,-w-.45,0,ic?0x918e85:0x464d54)
+   strip(outer,0,-w-.45,0,0x464d54)
    strip(-w-.45,-2,outer,-2,gray)
    for(const s of [-1,1]){
     const r=s<0?-w-.45:outer
@@ -115,26 +110,27 @@ export function seaBridges(scene,net){
   const x=(a.x+b.x)/2,z=(a.z+b.z)/2
   const pos=(d,h,r)=>[x+d*cos(angle)-r*sin(angle),h,z+d*sin(angle)+r*cos(angle)]
   // Anchor each stay on its own curved carriageway instead of a straight tower axis.
-  function attachment(d,s){
+  const lanes=net.edges.filter(e=>e.crossing===c&&e.width>10)
+  function attachment(d,s,out=.12){
    const [px,,pz]=pos(d,0,s*11)
-   const lane=net.nearest(px,pz,e=>e.crossing===c&&e.width>10&&(e.b.x-e.a.x)*s>0)
-   const q=point(lane),r=lane.e.width/2+.12
+   const lane=net.nearest(px,pz,e=>(e.b.x-e.a.x)*s>0,lanes)
+   const q=point(lane),r=lane.e.width/2+out
    return [q.x-r*sin(lane.e.angle),heightAt(lane.e,lane.s)+.3,q.z+r*cos(lane.e.angle)]
   }
-  const side=sky?20:ic?18:17
-  for(const dir of [-1,1]){
-   const d=dir*c.span/2,top=ic?238:sky?185:118
+  const side=sky?20:17
+  if(!ic)for(const dir of [-1,1]){
+   const d=dir*c.span/2,top=sky?185:118
    for(const s of [-1,1]){
     const foot=s*side
     bar(pos(d,-4,foot),pos(d,c.top,foot),3.4,white,boxes)
-    bar(pos(d,c.top,foot),pos(d,top,ic?s*2:foot),ic?5:4,white,boxes)
+    bar(pos(d,c.top,foot),pos(d,top,foot),4,white,boxes)
     if(!yj)for(let i=1;i<=22;i++)for(const sign of [-1,1]){
      const f=i/22,m=d+sign*f*(c.span/2-12)
      const end=attachment(m,s)
-     bar(pos(d,c.top+22+f*(top-c.top-29),ic?foot*(1-f*.83):foot),end,.16,white)
+     bar(pos(d,c.top+22+f*(top-c.top-29),foot),end,.16,white)
     }
    }
-   bar(pos(d,top-4,ic?-3:-side),pos(d,top-4,ic?3:side),4.7,white,boxes)
+   bar(pos(d,top-4,-side),pos(d,top-4,side),4.7,white,boxes)
    bar(pos(d,c.top-4,-side),pos(d,c.top-4,side),4,gray,boxes)
    if(sky&&dir>0)bar(pos(d,top-6,0),pos(d,top,0),9,steel)
    if(yj)bar(pos(d,top-16,-side),pos(d,top-16,side),2,white,boxes)
@@ -149,17 +145,14 @@ export function seaBridges(scene,net){
     last=p
    }
   }
-  const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(verts,3))
-  geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.computeVertexNormals()
-  const deck=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));deck.receiveShadow=true;group.add(deck)
-  for(const items of [beams,boxes]){
-   const mesh=new T.InstancedMesh(items===boxes?new T.BoxGeometry():new T.CylinderGeometry(1,1,1,8),new T.MeshStandardMaterial(),items.length)
-   items.forEach(([m,t],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,t)})
-   group.add(mesh)
+  if(ic){
+   incheonBridge({kit,group,net,crossing:c,edges,frame:{pos,attachment,angle}})
+   tollPlaza(group,net)
   }
+  kit.finish(group)
   c.group=group
   const view=(d,h,r,target,name)=>{const p=pos(d,h,r),t=pos(target,c.top,0);return [...p,Math.atan2(t[2]-p[2],t[0]-p[0]),.045+(c.top-h)/hypot(target-d,r),name]}
   c.views=[null,view(-c.span*.52,c.top+76,c.span*.74,0,c.label+' 해상 전경'),view(-c.span*.7,10,120,-c.span*.5,'해수면에서 보기')]
+  if(ic)c.views.push(...tollViews)
  }
 }

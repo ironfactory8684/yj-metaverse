@@ -1,5 +1,6 @@
 import {heightAt} from '../airport/airport-roads.js'
 import {wrap} from '../map/graph.js'
+import {funnel} from '../transport/toll-plaza.js'
 import {terrainHeight} from '../terrain/elevation.js'
 
 // The elevated decks have their own absolute profile above the surrounding ground.
@@ -49,7 +50,8 @@ export function roadSurface(edges){
    const rx=u-s*dx,rz=v-s*dz
    const d=Math.hypot(rx,rz)
    const edge=Math.max(0,d-(e.width/2-.95))
-   const cost=edge*10+d*.18+3*(1-Math.abs(Math.cos(yaw-e.angle)))
+   // The outer lanes of the wide toll plaza belong to it, not to a slip road beneath.
+   const cost=edge*10+d*(e.toll?.04:.18)+3*(1-Math.abs(Math.cos(yaw-e.angle)))
    if(cost<score){
     const px=edge?x-rx*edge/d:x,pz=edge?z-rz*edge/d:z
     const level=roadHeight(e,s,px,pz)
@@ -58,6 +60,7 @@ export function roadSurface(edges){
     best={e,s,level,edge,x:px,z:pz}
    }
   }
+  if(best?.e.toll)[best.x,best.z]=funnel(best.x,best.z)
   return best
  }
 }

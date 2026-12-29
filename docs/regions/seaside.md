@@ -25,6 +25,14 @@
 - [인천대교 기념관](http://127.0.0.1:8092/?memorial)은 [네이버 지도](https://map.naver.com/p/search/인천대교기념관/place/13341745)와 OSM 건물 윤곽, [기념관 안내](https://www.incheonbridge.com/company/memorial), [영종구청 시설 설명](https://www.yeongjong.go.kr/tour/theme_tour/view.do?trspt_sn=216)을 참고했다. 곡면 유리 외관과 금속 상부의 형태·치수는 추정했다. V로 4층 높이에서 바라보는 전망을 볼 수 있다. 정문으로 걸어 들어가거나 E를 누르면 1층에서 관람을 시작한다.
 - M에서 각각 선택할 수 있다. 바로 이동은 도보 관람 지점으로, 자동차 길안내는 인접 도로로 연결된다. 서버를 실행하고 `node tests/browser/coast-test.cjs`로 세 목적지와 관람 시점을 확인할 수 있다.
 
+## 인천대교와 요금소
+
+[인천대교](http://127.0.0.1:8092/?incheon)에서 V를 누르면 해상 전경, 해수면, 요금소, 하이패스 진입 시점을 차례로 본다.
+
+- 사장교는 80+260+800+260+80m 경간, 높이 238.5m 역Y형 주탑, 케이블 208개로 구성했다. 접속교는 145m, 고가교는 50m 간격이다. 주탑과 교각 단면, 충돌방지공 배치, 상판 높이는 [위키미디어 공용 사진](https://commons.wikimedia.org/wiki/Category:Incheon_Bridge)을 보고 추정했다.
+- 요금소 위치와 지붕 범위는 OSM, 차로 구성(하이패스 1·2·5·7, 일반 3·4·6)과 요금은 [나무위키](https://namu.wiki/w/인천대교TG)를 따랐다. 외관은 [2009년 요금소 사진](https://commons.wikimedia.org/wiki/File:Incheon_bridge_toll_gate_20091031.jpg)을 참고해 현재 모습과 다를 수 있다. 전광판 문구와 도로 시설의 위치는 게임용이다.
+- 부스 앞에서는 차가 가까운 차로 안쪽으로 유도된다. 서버를 켜고 `node tests/browser/incheon-bridge-test.cjs`로 양방향 통과를 확인한다.
+
 ## 인천대교 기념관 실내 관람
 
 [기념관 앞](http://127.0.0.1:8092/?memorial)에서 정문으로 걷거나 E를 누른다. [실내 바로 입장](http://127.0.0.1:8092/?memorial&inside)은 1층 안내 공간에서 시작한다.

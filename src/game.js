@@ -173,6 +173,7 @@ import {atlas} from './map/atlas.js'
 import {scenery,roadSigns} from './map/scenery.js'
 import {avatar} from './player/avatar.js'
 import {seaBridges,crossings} from './transport/sea-bridges.js'
+import {tollBodies,tollNear} from './transport/toll-plaza.js'
 import {locations} from './map/places.js'
 async function loadingStage(message){
  const status=document.getElementById('loadStatus')
@@ -2050,6 +2051,7 @@ function carBody(o){
 function obstacles(){
  const fixed=lotCars.filter(t=>t.o.visible&&t.o.parent.visible&&t.position.distanceToSquared(player.position)<600**2).map(t=>t.body)
  if(mode==='walk'&&parkedRoad)fixed.push(carBody(parkedCar))
+ if(tollNear(player.position.x,player.position.z))fixed.push(...tollBodies)
  for(const p of live.cars())fixed.push(body(p,p.yaw))
  for(const p of buses.positions){
   if(Math.abs(p.x-player.position.x)<600&&Math.abs(p.z-player.position.z)<600)

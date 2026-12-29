@@ -21,9 +21,9 @@ export function network(roads){
    a.links.push(e);b.links.push(reverse);edges.push(e);a=b
   }
  }
- function nearest(x,z,filter=()=>true){
+ function nearest(x,z,filter=()=>true,among=edges){
   let best=Infinity,result
-  for(const e of edges){
+  for(const e of among){
    if(!filter(e))continue
    const {a,b,length}=e
    const f=Math.max(0,Math.min(1,((x-a.x)*(b.x-a.x)+(z-a.z)*(b.z-a.z))/(length*length)))
