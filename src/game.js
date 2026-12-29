@@ -175,7 +175,8 @@ function deckStart(view){
 const tollControl=tollController(scene.getObjectByName("toll-plaza"),announce)
 initTerrain(data,net)
 bridgeApproach(scene,net)
-const projectRoad=withParkParking(roadSurface(net.edges),net)
+const parkingLot=arex.parking
+const projectRoad=parkingLot.project(withParkParking(roadSurface(net.edges),net),net)
 const projectTrack=roadSurface(net.edges.filter(e=>e.name===trackName))
 const terrain=scenery(scene,data,net,quality),signs=roadSigns(scene)
 
@@ -222,7 +223,7 @@ function beginTransfer(entering,destination){
   if(entering){
    const road=parkedRoad
    jump(road,true)
-   const parking=inParkLot(parkedCar.position)
+   const parking=inParkLot(parkedCar.position)||parkingLot.contains(parkedCar.position)
    if(!road.lot||parking){
     player.position.copy(parkedCar.position);player.rotation.copy(parkedCar.rotation)
     if(parking){
@@ -377,6 +378,12 @@ if(Array.isArray(skyStart)){
  if(skyStart!==skyBridge.skyViews.toll&&skyStart!==skyBridge.skyViews.road)panorama=skyBridge.views.indexOf(skyStart)
 }
 else if(Array.isArray(yjStart))jump(deckStart(yjStart),true)
+else if(query.has('yeongjong-station')&&query.has('drive')&&query.get('view')==='gate'){
+ const {x,z,yaw}=parkingLot.start
+ jump(net.nearest(x,z,e=>!e.bridge&&!e.platform),true)
+ player.position.set(x,0,z);heading=yaw;player.rotation.y=-yaw-PI/2
+ driver.pose={x,z,yaw,level:0,wheel:0}
+}
 else if(query.has('yeongjong-station')&&query.has('drive')&&query.get('view')==='incline'){
  const [x,,z]=stationViews[8]
  jump(net.nearest(x,z,e=>e.type==='service'&&stationLocal(e.b.x,e.b.z)[0]<stationLocal(e.a.x,e.a.z)[0]),true)
@@ -1906,6 +1913,7 @@ function key(k,b){
   }else if(b&&k==='e'&&mealTime>=4.5)mealTime=0
   return
  }
+ if(b&&k==='e'&&mode==='car'&&parkingLot.pay())return
  if(b&&k==='e'&&pierStage==='enter'){pierAction();return}
  if(b&&k==='e'&&nearDining()&&pierStage!=='entering'){startDining();return}
  if(b&&zip.active){
@@ -2033,6 +2041,7 @@ const frontWheels=player.children.filter(m=>m.geometry?.type==='CylinderGeometry
 function obstacles(){
  const fixed=lotCars.filter(t=>t.o.visible&&t.o.parent.visible&&t.position.distanceToSquared(player.position)<600**2).map(t=>t.body)
  if(mode==='walk'&&parkedRoad)fixed.push(carBody(parkedCar))
+ if(parkingLot.contains(player.position))fixed.push(...parkingLot.obstacles())
  if(airportGate.near(player.position))fixed.push(...airportGate.islands)
  if(tollNear(player.position.x,player.position.z))fixed.push(...tollBodies)
  for(const p of live.cars())fixed.push(body(p,p.yaw))
@@ -2063,6 +2072,7 @@ function driveSafely(dt,gas=0){
  const fromX=player.position.x
  if(driver.e.crossing===skyBridge)speed=Math.min(speed,60/3.6)
  speed=airportGate.limit(player.position,speed,dt,announce)
+ if(parkingLot.contains(player.position))speed=T.MathUtils.clamp(speed,-3,4)
  speed=tollControl.limit(player.position,speed,dt)
  // Limit motion between tests so a fast car cannot cross a narrow obstacle.
  const steps=Math.max(1,Math.ceil(Math.abs(speed)*dt/.32))
@@ -2295,6 +2305,7 @@ function explore(dt,gas){
 const showTide=tideDisplay($('tide'))
 let tide=tideAt(Date.now())
 function tick(dt){
+ parkingLot.update(player.position,-player.rotation.y-PI/2,speed,dt,mode==='car')
  advanceSun(dt)
  climate.light()
  clock+=dt;noticeTime-=dt

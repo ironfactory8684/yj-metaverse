@@ -1,3 +1,4 @@
+import {stationParking} from './station-parking.js'
 import {stationTerrace} from './station-terrace.js'
 import {height,wall} from './station-levels.js'
 import * as T from 'three'
@@ -190,6 +191,7 @@ export function stationPlaza(group,box,sign,lotCar){
  row(-16.6,60.58,5,1,height)
  row(3.2,60.58,16,1,height)
  // Lower parking court below the flyover.
+ group.parking=stationParking(group,box,sign,row)
  for(const x of [-22,23,47,60]){
   box(x,4.02,45.4,.14,8,.14,steel)
   box(x,8.02,44.4,.2,.12,2.13,steel)
