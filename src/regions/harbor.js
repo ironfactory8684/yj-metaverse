@@ -3,6 +3,7 @@ import {entrance} from './port-entrance.js'
 import {shops,vacantLot,approach,pier,quayStart,quaySlope,rampLength,portAngle,portOrigin,portWorld} from './port-layout.js'
 import {gangway} from '../ocean/floating.js'
 import {portShore} from './port-shore.js'
+import {terraceCafe,wall} from './terrace-cafe.js'
 import {glazing,portSurface,pavement,kerbs,visitors,storefrontDetails} from './port-detail.js'
 import {cityNight,streetLights} from '../environment/city-lights.js'
 import {carFerry} from './port-ferry.js'
@@ -126,7 +127,9 @@ export function harbor(scene,car){
  box((la+lb)/2,.03,(lc+ld)/2,lb-la,.06,ld-lc,0x9c9384)
  box(22,1.28,38,12.2,2.5,2.45,0x3b6c8c)
  for(let j=0;j<26;j++)box(la+1+j*1.08,.3,12.4+.3*Math.sin(j*2.7),.95,.45+.2*Math.sin(j*5),.8,j%3?0x6f6149:0x5f6a45,j)
- row(shops.coffee,[['메가MGC커피',gold,'#392310'],['CU','#543486','#b9ec69'],['자연도소금빵','#ecdfc1','#522c17','然島   SALT BREAD'],['달임빵',cream,navy]],0xd7d3c7,'glass')
+ const cafe=shops.coffee
+ terraceCafe(group,box,sign,windowRow,cafe)
+ row([cafe[0],cafe[1],wall,cafe[3],cafe[4]],[['메가MGC커피',gold,'#392310'],['CU','#543486','#b9ec69'],['자연도소금빵','#ecdfc1','#522c17','然島   SALT BREAD'],['달임빵',cream,navy]],0xd7d3c7,'glass')
  sign('바다앞테라스',75,12.1,-11.44,10,.86,'#d8d4cb','#4b5052',0)
  for(let i=0;i<4;i++){
   const y=6.28+i*3.55

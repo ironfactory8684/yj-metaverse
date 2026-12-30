@@ -92,6 +92,8 @@ src/regions/district.js의 상세 모델은 자연대로 약 250m 구간과 인�
 
 은하수로 모서리의 델마르 건물은 [매표소 맞은편 상가](https://map.naver.com/p/search/구읍뱃터선착장?c=17.69,0,0,2,adh&isMini=true&p=NVlvtDR7lWYUNNlidqm96A,104.56,10.38,80,Float) 거리뷰를 보고 src/regions/del-mar.js로 다시 만들었다. 7층, 둥근 유리 모서리, 짙은 석재의 은하수로 쪽 벽, 밝은 석재와 발코니가 있는 선착장 쪽 벽을 옮겼다. 건물 평면과 모서리 반지름, 가려진 뒷면은 추정이며 일부 작은 간판은 업종명으로 바꿨다.
 
+바다앞테라스 건물의 바다 쪽은 [선착장 진입로](https://map.naver.com/p/search/인천%20은하수로%2012?c=17.68,0,0,2,adh&p=oJ7JVnCCefMktLJwWXASkQ,100,10,80,Float) 거리뷰를 보고 src/regions/terrace-cafe.js로 만들었다. 층마다 길이가 다른 데크, 판재 마감 띠, 유리 난간, 옥상 파라솔을 옮겼다. 데크 깊이와 탁자, 화분 배치는 추정이며 테라스에는 올라갈 수 없다.
+
 ### 시장 두 곳과 은하수광장
 
 [은하수로 12의 구읍뱃터어시장](https://map.naver.com/p/search/인천%20은하수로%2012)과 [은하수로 3의 영종관광어시장](https://map.naver.com/p/search/인천%20은하수로%203)을 분리했다. 두 시장 모두 각자 실내로 연결된다. [선착장 진입로](https://map.naver.com/p/search/인천%20은하수로%2012?c=17.68,0,0,2,adh&p=oJ7JVnCCefMktLJwWXASkQ,23.58,10,80,Float), [메가커피와 CU](https://map.naver.com/p/search/구읍뱃터어시장?c=17.66,0,0,2,adh&p=aQPY0gdjCtJZVaPHS1o0PA,-7.54,10,80,Float), [광장에서 본 영종관광어시장](https://map.naver.com/p/search/구읍뱃터어시장?c=15.00,0,0,0,adh&p=UgW5WgRbUZibwCVYvybP2w,-143.9,10,80,Float)을 참고했다. 간판은 촬영 당시 읽히는 글자를 중심으로 다시 그렸다. 작은 글씨와 배색, 문 위치와 보도 폭은 근사값이다.
