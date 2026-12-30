@@ -1,10 +1,11 @@
+import {delMar} from './del-mar.js'
 import {market} from './port-detail.js'
 import {approach,entranceBlocks} from './port-layout.js'
 
 // Building fronts use the same street frame as the collision and atlas rings.
 export function entrance(box,sign,windowRow){
  const yaw=approach.yaw,front=yaw+Math.PI/2,street=yaw+Math.PI
- const charcoal=0x292933,stone=0xb9b1a6,steel=0x697681,white=0xe4e0d7
+ const charcoal=0x292933,stone=0xb9b1a6,steel=0x697681
  function put(d,r,y,w,h,depth,color){
   const [x,z]=approach.at(d,r)
   box(x,y,z,w,h,depth,color,yaw)
@@ -55,24 +56,14 @@ export function entrance(box,sign,windowRow){
    for(let j=0;j<=5;j++)put(b+j,l,.54,.07,1,.07,steel)
    continue
   }
-  const far=a>50
-  if(far){
-   put(d,s,(h+4.4)/2,w,h-4.4,depth,0xb5b6b5)
-   put(d,s+3.5,2.2,w,4.4,depth-7,charcoal)
-   for(const edge of [a+1.05,b-1.05])put(edge,l+3.5,2.2,2.1,4.4,7,charcoal)
-   market(put,label,glass)
-  }else put(d,s,h/2,w,h,depth,stone)
+  if(a<50){delMar(box,sign,windowRow,[a,b,l,r,h]);continue}
+  put(d,s,(h+4.4)/2,w,h-4.4,depth,0xb5b6b5)
+  put(d,s+3.5,2.2,w,4.4,depth-7,charcoal)
+  for(const edge of [a+1.05,b-1.05])put(edge,l+3.5,2.2,2.1,4.4,7,charcoal)
+  market(put,label,glass)
   put(d,s,h,w+.4,.33,depth+.4,charcoal)
   put(d,s,h+.24,w-.5,.24,depth-.5,0x959894)
   put(d+3,s,h+1.46,6.4,3,5.8,stone)
-  if(!far)put(d,l-.07,2.24,w,4.48,.17,charcoal)
-  if(!far)for(let i=0;i<4;i++){
-   const t=a+w*(i+.5)/4
-   glass(t,l-.2,1.77,w/4-.28,3.25,street,i%2)
-   put(t,l-.18,.2,w/4,.35,.3,0x33343b)
-   put(t,l-.29,3.17,w/4,.12,.66,steel)
-   for(let j=-1;j<2;j++)put(t+j*1.36,l-.26,1.67,.07,3.12,.08,steel)
-  }
   for(const side of [-1,1]){
    const face=side<0?a:b,angle=side<0?yaw-Math.PI/2:front
    glass(face+side*.11,s,1.8,depth-1.6,3.25,angle,1,3)
@@ -81,50 +72,26 @@ export function entrance(box,sign,windowRow){
    for(let j=0;j<depth;j+=1.32)put(face+side*.035,l+j,h/2+2,.085,h-4,.025,steel)
    for(let y=4.4;y<h;y+=.89)put(face+side*.03,s,y,.085,.025,depth,steel)
   }
-  if(!far)label(a-.23,s,3.98,'Del Mar    COFFEE',11,1.08,'#e8e5dc','#2e2a29',yaw-Math.PI/2)
   for(let y=5.95;y<h-1;y+=3.55){
-   glass(d,l-.1,y,w-2.6,far?2.91:2.46,street,2,3)
+   glass(d,l-.1,y,w-2.6,2.91,street,2,3)
    glass(a-.11,s,y,depth-3,2.28,yaw-Math.PI/2,2,3)
    glass(b+.11,s,y,depth-3,2.28,front,2,3)
-   put(d,l-.22,y-1.35,w-1,.22,.48,far?charcoal:stone)
-   if(far)put(d,l-.4,y+1.46,w,.37,.94,0x434251)
+   put(d,l-.22,y-1.35,w-1,.22,.48,charcoal)
+   put(d,l-.4,y+1.46,w,.37,.94,0x434251)
   }
   for(let j=0;j<=w;j+=1.25)put(a+j,l-.035,h/2+2,.024,h-4,.08,0x736e6c)
   for(let y=4.4;y<h;y+=.89)put(d,l-.046,y,w,.018,.05,0x736e6c)
-  for(const t of far?[a+.55,b-.55]:[a+.55,b-.55,d])put(t,l-.28,h/2+.1,1.12,h,.59,far?0xbdbdb9:0xaca295)
+  for(const t of [a+.55,b-.55])put(t,l-.28,h/2+.1,1.12,h,.59,0xbdbdb9)
   for(let j=0;j<9;j++)put(d+(j-4)*(w-3)/8,l-.19,h/2+2,.065,h-4,.13,charcoal)
-  put(b-2,l-.37,far?h/2+2.5:h/2,2.15,far?h-5:h,.18,0x1b3451)
+  put(b-2,l-.37,h/2+2.5,2.15,h-5,.18,0x1b3451)
   put(d,7,.035,w,.09,2,0x9c928a)
-  if(far){
-   glass(d,r+.12,1.8,w-1,3.31,yaw,1,3)
-   label(d,r+.22,3.8,'구읍뱃터어시장',13,1.23,'#dddcd5','#164278',yaw)
-   label(a-.42,22,3.82,'주차장입구',7,1.02,'#343943','#efeee7',yaw-Math.PI/2)
-   for(let y=6;y<h-1;y+=3.55){
-    glass(d,r+.13,y,w-1,2.83,yaw,2,3)
-    put(d,r+.3,y-1.48,w,.32,.68,charcoal)
-   }
-   label(d,7.05,6.49,'바다내음',9,1.3,'#343740','#eee7cf')
-  }else{
-   label(a+5.2,7.21,3.87,'Del Mar',8.9,1.16,'#efece0','#272631')
-   put(a+5.2,7.27,3.16,8.8,.14,1.16,0xd4ac5e)
-   label(d+3,7.23,3.89,'영 종 수 산',7,1.02,'#202632','#f9eed7')
-   label(d-1,7.24,6.35,'탕 수 육    육 개 장    칼 국 수',19,1.39,'#253753','#ff5c53')
-   label(b-2,7.18,8.5,'김치찌개',3.25,1.69,'#ffca36','#931c20',street,'생선구이')
-   label(b-2,7.18,6.5,'오션뷰',3.25,1.4,'#38293e','#ff76ae')
-   for(let i=0;i<4;i++){
-    const t=d+.9+i*1.67
-    put(t,6.97,.53,1.62,.99,1.1,0x236399)
-    put(t,6.97,.81,1.58,.43,1.13,0x4d9798)
-    for(const y of [.52,1.06])put(t,6.97,y,1.66,.064,1.16,white)
-    put(t,6.96,1.09,1.51,.03,.97,0x327a86)
-   }
+  glass(d,r+.12,1.8,w-1,3.31,yaw,1,3)
+  label(d,r+.22,3.8,'구읍뱃터어시장',13,1.23,'#dddcd5','#164278',yaw)
+  label(a-.42,22,3.82,'주차장입구',7,1.02,'#343943','#efeee7',yaw-Math.PI/2)
+  for(let y=6;y<h-1;y+=3.55){
+   glass(d,r+.13,y,w-1,2.83,yaw,2,3)
+   put(d,r+.3,y-1.48,w,.32,.68,charcoal)
   }
+  label(d,7.05,6.49,'바다내음',9,1.3,'#343740','#eee7cf')
  }
- // Sign across the approach, with clearance for the chase camera.
- for(const side of [-1,1]){
-  put(82,side*5.85,3.76,.54,7.52,.54,steel)
-  put(82,side*5.85,.69,.84,1.38,.84,stone)
- }
- put(82,0,7.15,.64,1.1,13,0x663e31)
- label(81.61,0,7.15,'구 읍 뱃 터',9,1.04,'#673f32','#ffe3a2',yaw-Math.PI/2)
 }

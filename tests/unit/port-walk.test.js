@@ -68,3 +68,24 @@ test('The fair opens at Korean Saturday midnight and closes on Monday',()=>{
  for(let x=88;x<=116;x++)assert.equal(fairBlocked(x,-19,start),false)
  for(let z=-12;z>=-25;z--)assert.equal(fairBlocked(102,z,start),false)
 })
+import {vacantLot,craneBase,slipways,shops} from '../../src/regions/port-layout.js'
+test('The 7-Eleven tower stands on its mapped plot beside a fenced lot',()=>{
+ const clear=(u,v)=>walk(...portWorld(u,v),0)
+ const [a,b,l]=shops.seven
+ assert.equal(clear((a+b)/2,l+5),false)
+ assert.equal(clear((vacantLot[0]+vacantLot[1])/2,25),false)
+ for(let u=8;u<66;u+=.5)assert.ok(clear(u,9.8),'pavement at '+u)
+ assert.equal(clear(...craneBase),false)
+ // Slipways are scenery below the quay railing.
+ for(const [,end] of slipways)assert.equal(clear(...end),false)
+ assert.equal(data.buildings.filter(([,[[x,z]]])=>x===7168.3&&z===-183.7).length,0)
+})
+import {cornerArc} from '../../src/regions/port-layout.js'
+test('The Del Mar corner is round for walkers too',()=>{
+ const clear=(t,w)=>walk(...portWorld(...approach.at(t,w)),0)
+ for(let f=.4;f<1.2;f+=.1){
+  assert.equal(clear(...cornerArc(f,-.4)),false)
+  assert.ok(clear(...cornerArc(f,.8)))
+ }
+ assert.ok(clear(20.3,8.3))
+})

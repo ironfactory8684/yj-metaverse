@@ -49,13 +49,15 @@ export function portSurface(){
  return mat
 }
 
+// The lane at x=41 only leaves the north kerb.
+export const kerbs=s=>[[-54,-5,7.89],...(s>0?[[6,67,7.89]]:[[6,35,7.89],[47,67,7.89]]),[81,140,6.22]]
 export function pavement(group,box,trees){
  const pavers=new T.TextureLoader().load('assets/textures/coast/concrete_pavers_02.webp')
  pavers.wrapS=pavers.wrapT=T.RepeatWrapping
  pavers.colorSpace=T.SRGBColorSpace
  pavers.anisotropy=8
  const paving=new T.MeshStandardMaterial({map:pavers,bumpMap:pavers,bumpScale:.016,roughness:.92})
- for(const s of [-1,1])for(const [a,b,w] of [[-54,-5,7.89],[6,35,7.89],[47,67,7.89],[81,140,6.22]]){
+ for(const s of [-1,1])for(const [a,b,w] of kerbs(s)){
   const g=new T.PlaneGeometry(b-a,3.5)
   const uv=g.attributes.uv
   for(let i=0;i<4;i++)uv.setX(i,uv.getX(i)*(b-a)/3.5)

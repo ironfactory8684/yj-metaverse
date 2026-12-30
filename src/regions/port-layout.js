@@ -30,6 +30,10 @@ export function boardingZone(x,z){
  return d>=pier.length-7&&d<=pier.length+rampLength&&Math.abs(r)<(d>pier.length?2.85:5.6)
 }
 export function pierSurface(x,z){
+ if(x>7100&&x<7250&&z> -260&&z< -155){
+  const [u,v]=portLocal(x,z),[a,b,c,d]=vacantLot
+  if(u>a&&u<b&&v>c&&v<d||Math.hypot(u-craneBase[0],v-craneBase[1])<1.8)return false
+ }
  if(x>7210&&x<7320&&z> -215&&z< -150){
   const [u,v]=portLocal(x,z)
   if(Math.abs(u-164.6)<.68&&v> -12.5&&v<1.6)return false
@@ -48,7 +52,7 @@ export function pierSurface(x,z){
  if(t>33&&t<38.2&&w> -15.4&&w< -14.65)return false
  if(t>=0&&t<=approach.length+.5&&Math.abs(w)<6)return true
  if(t>58.1&&t<74.9&&w>=6&&w<15)return w<6.65||marketGates.some(g=>Math.abs(g-t)<.7)&&w<14.5
- if(entranceBlocks.some(([a,b,l,r])=>t>a-.25&&t<b+.25&&w>l-.25&&w<r+.25))return false
+ if(entranceBlocks.some(([a,b,l,r])=>t>a-.25&&t<b+.25&&w>l-.25&&w<r+.25)&&!insideCorner(t,w))return false
  if(t>33&&t<38&&w> -15&&w< -6)return true
  if(u>quayStart[0]&&u<141&&Math.abs(v-quayStart[1]-(u-quayStart[0])*quaySlope)<.62)return false
 }
@@ -71,11 +75,22 @@ export const entranceBlocks=[
  [20,45,8,25,25],
  [56,77,8,30,36.55]
 ]
+// Del Mar turns the Eunhasu-ro corner on a quarter circle.
+export const cornerRadius=3.2
+export function cornerArc(f,out=0){
+ const [a,,l]=entranceBlocks[1],R=cornerRadius
+ return [a+R-(R+out)*Math.cos(f),l+R-(R+out)*Math.sin(f)]
+}
+function insideCorner(t,w){
+ const [a,,l]=entranceBlocks[1],R=cornerRadius
+ return t<a+R&&w<l+R&&w>0&&t>a-1&&Math.hypot(t-a-R,w-l-R)>R+.25
+}
 // Eunhasu-ro blocks, in street metres. The arcade is recessed 7 m.
 export const marketGates=[73.1,59.9]
 export const marketDoors=marketGates.map(t=>approach.at(t,5.25))
 export const marketHeading=Math.PI/2-approach.yaw+portAngle
 export const shops={
+ seven:[36,60,13,41,45],
  coffee:[60,87,-37,-12,18.8],
  hotel:[80,106,12,39,8.15],
  market:[116,152,10,35,8.15],
@@ -83,7 +98,7 @@ export const shops={
  kiosk:[119,126,-32,-16,3.8]
 }
 export function registerEntrance(data){
- data.buildings=data.buildings.filter(([,[[x,z]],kind])=>kind!=='port-entry'&&kind!=='port-shops'&&(x!==7277.9||z!==-162.8)&&(x!==7178.1||z!==-263.4))
+ data.buildings=data.buildings.filter(([,[[x,z]],kind])=>kind!=='port-entry'&&kind!=='port-shops'&&(x!==7277.9||z!==-162.8)&&(x!==7178.1||z!==-263.4)&&(x!==7168.3||z!==-183.7))
  for(const block of Object.values(shops)){
   const [a,b,l,r,h]=block
   const outline=[[a,l],[b,l],[b,r],[a,r]]
@@ -92,10 +107,17 @@ export function registerEntrance(data){
  for(const [a,b,l,r,h] of entranceBlocks){
   const outline=[[a,l],[b,l],[b,r],[a,r]]
   if(a===56)outline.splice(1,0,[58.1,l],[58.1,15],[74.9,15],[74.9,l])
+  if(a===20)outline.splice(0,1,...[0,1,2,3,4,5,6].map(i=>cornerArc(i*Math.PI/12)))
   const ring=outline.map(p=>portWorld(...approach.at(...p)))
   data.buildings.push([h,ring,'port-entry'])
  }
 }
+
+// Mapped slipways east of the ferry pier: quay end, sea end and width.
+export const slipways=[[[110.4,-56],[128.6,-94.6],7.5],[[134.7,-46.5],[155.8,-73.3],13]]
+export const craneBase=[125,-44.2]
+// Fenced gravel lot between the crossroads and the 7-Eleven tower.
+export const vacantLot=[6,35.4,11.7,40]
 
 export const stalls=[91,95,99,105,109,113]
 export function weekend(ms=Date.now()){

@@ -79,6 +79,23 @@ src/regions/district.js의 상세 모델은 자연대로 약 250m 구간과 인�
 [매표소 도로변](https://map.naver.com/p/search/구읍뱃터선착장?c=17.69,0,0,2,adh&isMini=true&p=NVlvtDR7lWYUNNlidqm96A,-100.58,8.86,80,Float), [선착장 쪽 창구](https://map.naver.com/p/search/구읍뱃터선착장?c=17.69,0,0,2,adh&isMini=true&p=A-W9y2PpNUELhqVnwkURAw,-112.6,-5.6,80,Float), [맞은편 상가](https://map.naver.com/p/search/구읍뱃터선착장?c=17.69,0,0,2,adh&isMini=true&p=NVlvtDR7lWYUNNlidqm96A,104.56,10.38,80,Float)의 네이버 거리뷰와 위성지도 축척을 참고했다. 매표소와 상가 두 동의 평면은 port-layout.js에서 지도, 보행 판정, 외관에 공통으로 적용한다. 건물 높이와 가려진 면, 일부 점포 간판은 추정해 재구성했다.
 
 
+### 갯벌과 물양장, 세븐일레븐 건물
+
+2026년 12월 30일에 OpenStreetMap 건물·부두 윤곽, 네이버 위성지도, 2026년 3월 촬영 거리뷰를 다시 대조했다.
+
+- 세븐일레븐 건물(13층, 45m)을 은하수로29번길 쪽 실제 자리로 옮기고, 서쪽은 울타리를 친 자갈 공터로 바꿨다. 건물 앞면의 도로 이격은 거리뷰로 추정했다.
+- 선착장 양쪽 만은 게임 조석에 따라 갯벌이 드러나고 잠긴다. 갯벌 높이와 경사는 추정이다. 간조에는 가까운 어선이 갯벌에 얹힌다.
+- 동쪽 물양장 두 곳은 OpenStreetMap 윤곽의 위치와 폭을 쓴다. 보행은 할 수 없다. 파란 크레인과 어선의 위치, 크기, 척수는 근사값이다.
+- 선착장 난간은 하늘색 아치와 물결형 윗난간으로 바꿨다.
+
+모델은 src/regions/port-shore.js, 좌표는 port-layout.js에 있다.
+
+은하수로 모서리의 델마르 건물은 [매표소 맞은편 상가](https://map.naver.com/p/search/구읍뱃터선착장?c=17.69,0,0,2,adh&isMini=true&p=NVlvtDR7lWYUNNlidqm96A,104.56,10.38,80,Float) 거리뷰를 보고 src/regions/del-mar.js로 다시 만들었다. 7층, 둥근 유리 모서리, 짙은 석재의 은하수로 쪽 벽, 밝은 석재와 발코니가 있는 선착장 쪽 벽을 옮겼다. 건물 평면과 모서리 반지름, 가려진 뒷면은 추정이며 일부 작은 간판은 업종명으로 바꿨다.
+
+바다앞테라스 건물의 바다 쪽은 [선착장 진입로](https://map.naver.com/p/search/인천%20은하수로%2012?c=17.68,0,0,2,adh&p=oJ7JVnCCefMktLJwWXASkQ,100,10,80,Float) 거리뷰를 보고 src/regions/terrace-cafe.js로 만들었다. 층마다 길이가 다른 데크, 판재 마감 띠, 유리 난간, 옥상 파라솔을 옮겼다. 데크 깊이와 탁자, 화분 배치는 추정이며 테라스에는 올라갈 수 없다.
+
+선착장 입구 간판은 같은 진입로 거리뷰를 보고 src/regions/port-gate.js로 만들었다. 붉은 바닥과 남색 선체, 노란 선실과 WELCOME 글자, 갑판의 가로살, 초록 판의 노란 '구읍뱃터' 글자, 기둥 두 개를 옮겼다. 글자는 도로 양쪽에서 모두 바로 읽힌다. 크기와 곡선은 사진으로 어림한 값이다.
+
 ### 시장 두 곳과 은하수광장
 
 [은하수로 12의 구읍뱃터어시장](https://map.naver.com/p/search/인천%20은하수로%2012)과 [은하수로 3의 영종관광어시장](https://map.naver.com/p/search/인천%20은하수로%203)을 분리했다. 두 시장 모두 각자 실내로 연결된다. [선착장 진입로](https://map.naver.com/p/search/인천%20은하수로%2012?c=17.68,0,0,2,adh&p=oJ7JVnCCefMktLJwWXASkQ,23.58,10,80,Float), [메가커피와 CU](https://map.naver.com/p/search/구읍뱃터어시장?c=17.66,0,0,2,adh&p=aQPY0gdjCtJZVaPHS1o0PA,-7.54,10,80,Float), [광장에서 본 영종관광어시장](https://map.naver.com/p/search/구읍뱃터어시장?c=15.00,0,0,0,adh&p=UgW5WgRbUZibwCVYvybP2w,-143.9,10,80,Float)을 참고했다. 간판은 촬영 당시 읽히는 글자를 중심으로 다시 그렸다. 작은 글씨와 배색, 문 위치와 보도 폭은 근사값이다.
