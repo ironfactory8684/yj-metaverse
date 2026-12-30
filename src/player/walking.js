@@ -1,3 +1,4 @@
+import {onBreakwater,plazaBlocked} from '../regions/sky-plaza-layout.js'
 import {fallsFloor} from '../regions/falls-layout.js'
 import {platformShift} from '../landmarks/rail-layout.js'
 import {lowWater,tideUniform} from '../ocean/tide.js'
@@ -23,6 +24,7 @@ export const hill=jinHill
 export function floorAt(x,z,previous){
  const falls=fallsFloor(x,z)
  if(falls!=null)return falls
+ if(onBreakwater(x,z))return .04
  if(pierSurface(x,z)===true){
   const d=rampDistance(x,z)
   if(d>0)return .04+(.515+tideUniform.value-lowWater)*d/rampLength
@@ -68,6 +70,8 @@ export function walkable(data){
   const u=x-7102,v=z-23,[a,b]=railCoords(x,z)
   const falls=fallsFloor(x,z)
   if(falls!==undefined)return falls!==null&&abs(falls-y)<.82
+  if(onBreakwater(x,z))return true
+  if(plazaBlocked(x,z))return false
   const pier=pierSurface(x,z)
   if(pier!==undefined)return pier
   const tidal=tidalGround(x,z)

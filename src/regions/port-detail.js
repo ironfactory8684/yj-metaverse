@@ -1,3 +1,4 @@
+import {finish} from '../environment/finishes.js'
 import {marketGates} from './port-layout.js'
 import * as T from 'three'
 import {cityNight} from '../environment/city-lights.js'
@@ -5,7 +6,7 @@ import {createTrees} from '../nature/trees.js'
 import {avatar} from '../player/avatar.js'
 
 export function glazing(sheet){
- const glass=new T.MeshStandardMaterial({map:sheet,roughness:.21,metalness:.24})
+ const glass=new T.MeshStandardMaterial({map:sheet,roughness:.21,metalness:0})
  glass.onBeforeCompile=s=>{
   s.uniforms.night=cityNight
   s.fragmentShader='uniform float night;\n'+s.fragmentShader.replace('#include <map_fragment>',`
@@ -23,27 +24,37 @@ export function glazing(sheet){
 }
 
 export function portSurface(){
- const mat=new T.MeshStandardMaterial({roughness:.76})
+ const mat=new T.MeshStandardMaterial({roughness:1,...finish('alloy',.22)})
  const stone=new T.TextureLoader().load('assets/textures/coast/concrete_floor_02.webp')
  stone.wrapS=stone.wrapT=T.RepeatWrapping
  mat.onBeforeCompile=s=>{
   s.uniforms.stone={value:stone}
-  s.vertexShader='varying vec3 localPoint;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+  s.vertexShader='attribute float isSteel; varying float steelMask; varying vec3 localPoint;\n'+s.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
+   steelMask=isSteel;
+   vec3 sizeM=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+   vec2 span=abs(normal.x)>.5?sizeM.zy:abs(normal.y)>.5?sizeM.xz:sizeM.xy;
+   vNormalMapUv=uv*span;
+   vRoughnessMapUv=vNormalMapUv;
    localPoint=(instanceMatrix*vec4(position,1.)).xyz;
   `)
-  s.fragmentShader='uniform sampler2D stone; varying vec3 localPoint;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>',`
+  s.fragmentShader='uniform sampler2D stone; varying float steelMask; varying vec3 localPoint;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
    vec2 stoneUV=vec2(localPoint.x+localPoint.z,localPoint.y)*.32;
    float textureTone=texture2D(stone,stoneUV).r;
    float wall=(1.-abs((vec4(normalize(vNormal),0.)*viewMatrix).y))*smoothstep(.25,1.,localPoint.y);
+   wall*=1.-steelMask;
    wall*=1.-smoothstep(.06,.25,max(diffuseColor.r,diffuseColor.b)-diffuseColor.g);
    diffuseColor.rgb*=1.+wall*(textureTone-.55)*.65;
+   roughnessFactor=mix(.68+.24*roughnessFactor,.63*roughnessFactor,steelMask);
    roughnessFactor+=wall*(textureTone-.5)*.22;
    float grain=fract(dot(fract(floor(localPoint*24.)*.1031),vec3(37.,91.,57.)));
    float closeUp=1.-smoothstep(8.,34.,length(vViewPosition));
    diffuseColor.rgb*=mix(.6,1.,smoothstep(0.,.48,localPoint.y))*(1.+.14*closeUp*(grain-.5));
-   roughnessFactor+=.16*closeUp*(grain-.5);
+   roughnessFactor=clamp(roughnessFactor+.12*closeUp*(grain-.5),.2,1.);
+  `).replace('#include <metalnessmap_fragment>',`
+   #include <metalnessmap_fragment>
+   metalnessFactor=.94*steelMask;
   `)
  }
  return mat
@@ -106,7 +117,7 @@ export function visitors(group){
 }
 
 export function storefrontDetails(box,sign){
- for(const x of [89,95,102,130]){
+ for(const x of [89,95,102,128.9]){
   for(let i=0;i<3;i++){
    const y=.17+i*.33
    box(x,y,9.31,.91,.31,.69,i===1?0x35677d:0xe0ddd1)

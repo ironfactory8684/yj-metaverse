@@ -78,8 +78,8 @@ function ribbon(group,o,start,end,b,width,kind,y){
  const m=new T.Mesh(geo,finish(kind));m.receiveShadow=true;group.add(m)
 }
 const markers=[
- [32,'영종진  ·  레일바이크'],[386,'수목터널'],[838,'하늘구름광장'],[1046,'물놀이장  ·  카페'],
- [1190,'경관폭포'],[1690,'해안 산책로'],[2480,'송산공원'],[2805,'수변데크'],
+ [32,'영종진  ·  레일바이크'],[386,'수목터널'],[838,'하늘구름광장'],[1072,'물놀이장  ·  카페'],
+ [1240,'경관폭포'],[1690,'해안 산책로'],[2480,'송산공원'],[2805,'수변데크'],
  [3460,'염전 산책길'],[4260,'스카이데크'],[5131,'텐트캠핑장'],[6041,'인천대교 기념관']
 ]
 export function promenade(site,segments){
@@ -127,7 +127,7 @@ export function promenade(site,segments){
        band(d,-4,4.65,.86,.14,.38,0x39444a)
        band(d,-3.89,4.57,.54,.034,.27,0xffebbd)
       }
-     }else if(d>22&&!(d>=1194&&d<1245)){
+     }else if(d>22&&Math.abs(d-1062)>4){
       // Colour bands and stylised flowers on the retaining wall.
       band(d,3.36,.5,.023,.12,3.03,0x6998a5)
       if(d%12===0){

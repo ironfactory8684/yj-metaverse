@@ -154,8 +154,15 @@ export function fishMarket(tourist=false){
    add(x+face*.68,1.61,u+.57,.13,.073,.07,0x496282)
    add(x+face*.68,1.66,u+.57,.045,.043,.11,0xce3123)
    for(let j=-3;j<=3;j++)add(x+face*.73,1.52,u+.17*j,.009,.16,.012,0xabe4e4)
-   for(const q of [-1,1])add(x+face*.745,1.18,u+q*.676,.042,.68,.042,steel)
-   add(x,.84,u,1.56,.1,1.44,tourist?0x176ce1:ivory)
+   for(const q of [-1,1])add(x+face*.745,1.18,u+q*.676,.05,.68,.05,tourist?steel:yellow)
+   add(x,.84,u,1.56,.1,1.44,tourist?0x176ce1:yellow)
+   if(!tourist){
+    // Yellow-edged pools, an air hose and the vendors' red bowls and blue crates.
+    for(const q of [-1,1])add(lip,.8,u+q*.68,.6,.06,.06,yellow)
+    add(lip+face*.27,.84,u,.06,.06,1.42,yellow)
+    for(let j=0;j<7;j++)add(x+face*(.78+.11*Math.sin(j*.52)),1.62-j*.13,u-.6+.02*j,.045,.15,.045,0x2f7fc4)
+    if(k)add(lip+face*.05,.87,u+.33,.36,.13,.36,k>0?0xd0343a:0x2867c9,0,0,k>0?round:undefined)
+   }
    add(x-face*.69,1.18,u,.06,.72,1.42,0x166c76)
    if(!tourist)add(x,1.53,u,1.55,.081,1.44,yellow)
    else add(x-face*.71,1.52,u,.09,.12,1.41,yellow)

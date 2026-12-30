@@ -1,3 +1,4 @@
+import {finish} from '../environment/finishes.js'
 import {addresses} from './commerce.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 export const names=await (await fetch('assets/data/names.json')).json()
@@ -11,7 +12,7 @@ export const walls=[0,1,2,3].map(i=>{
  const c=document.createElement('canvas');c.width=c.height=768
  const n=page.image.width/2
  c.getContext('2d').drawImage(page.image,i%2*n+2,Math.floor(i/2)*n+2,n-4,n-4,0,0,768,768)
- return new T.MeshStandardMaterial({map:texture(c),side:T.DoubleSide,vertexColors:true,roughness:.68})
+ return new T.MeshStandardMaterial({map:texture(c),side:T.DoubleSide,vertexColors:true,roughness:.95,...finish('stone',.24)})
 })
 const shops=['약 국','공인중개사','커피 · 베이커리','치과의원','헤어살롱','한식당','편의점','세탁소','내과의원','영어학원','필라테스','수학학원']
 

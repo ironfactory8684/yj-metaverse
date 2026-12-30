@@ -153,6 +153,7 @@ import {bmwViews,drivingCenter} from './landmarks/bmw.js'
 bmwSite(data)
 const bmw=drivingCenter(scene,lotCar,data)
 park981Site(data)
+data.cityTrees.push(...plazaTrees())
 const gravityPark=park981(scene,lotCar)
 const net=network(data.roads),places=locations(net)
 const terminalEdges=new Set(net.edges.filter(e=>terminalRoad(e)||e.name===trackName).flatMap(e=>[e,e.reverse]))
@@ -194,7 +195,8 @@ function westViews(x,z){
  }
  return west?.views(x,z)
 }
-import {section,track,shorePoint} from './transport/rail.js'
+import {onBreakwater,plazaTrees} from './regions/sky-plaza-layout.js'
+import {section,shore as shoreAt,track,shorePoint} from './transport/rail.js'
 const coast=parks(scene,lotCar)
 const updateHabitat=habitats(scene)
 import {harborReflection} from './ocean/harbor-reflection.js'
@@ -435,7 +437,9 @@ function clearBooking(){
 function dismount(){
  const returning=rideDistance>leg
  const d=Math.max(0,Math.min(leg,rideDistance,total-rideDistance))
- const point=track(d,returning?-6:7)
+ let point=track(d,returning?-6:7)
+ // Rock stands on both sides of the rails between the falls.
+ if(!canWalk(point.x,point.z,0))point={...fallsEntrance,yaw:point.yaw}
  clearBooking()
  setFoot(point,point.yaw+(returning?PI:0))
  announce('하차 완료 · 산책로')
@@ -739,7 +743,7 @@ if(query.has('trail')){
  setFoot(p,p.yaw+turn)
 }
 if(query.has('seawall')){
- const p=track(320,10);setFoot(p,p.yaw-PI/2)
+ const p=shoreAt(320,10);setFoot(p,p.yaw-PI/2)
 }
 if(start==='씨사이드파크'&&query.has('railview'))panorama=Math.max(0,railViews.findIndex(v=>v?.[5]===query.get('railview')?.replace('하늘구름광장 전망대','하늘구름광장 전경')))
 if(start==='영종진'){
@@ -1594,8 +1598,8 @@ function restOnShore(){
  if(paused||!$('atlas').hidden||!shoreAction())return
  const {d,b}=shorePoint(player.position.x,player.position.z)
  walkVelocity=speed=0;portrait=false
- if(sitting){setFoot(track(d,b),heading+PI);return}
- const p=track(d,b)
+ if(sitting){setFoot(shoreAt(d,b),heading+PI);return}
+ const p=shoreAt(d,b)
  setFoot(p,p.yaw-PI/2);sitting=true
 }
 shoreButton.onclick=restOnShore
@@ -2242,7 +2246,7 @@ function explore(dt,gas){
   heading+=turn*dt*1.85
   walkVelocity=T.MathUtils.damp(walkVelocity,gas*((keys.shift||fastWalk||pad.power>.78)?5.45:1.82),gas?10:18,dt)
   if(Math.abs(walkVelocity)<.012)walkVelocity=0
-  const shore=!platformWalk&&shorePoint(p.x,p.z)
+  const shore=!platformWalk&&!onBreakwater(p.x,p.z)&&shorePoint(p.x,p.z)
   const jumping=pad.air>0&&shore&&shore.b>8&&shore.b<16
   if(jumping)pad.air*=1+.72*T.MathUtils.smoothstep(shore.b,8,10)*(1-T.MathUtils.smoothstep(shore.b,13,16))
   const stride=jumping&&gas?Math.sign(gas)*Math.max(Math.abs(walkVelocity),4.45*Math.abs(gas)):walkVelocity
@@ -2253,12 +2257,12 @@ function explore(dt,gas){
    const h=platformWalk.platform.floor(x,z)
    if(h!==undefined&&!blockedByCar(x,z,h))p.set(x,h,z)
   }else{
-  const next=shore&&shore.b>8&&shorePoint(x,z)
+  const next=shore&&shore.b>8&&!onBreakwater(x,z)&&shorePoint(x,z)
   if(next&&next.b>11.16&&(step||shore.b<12.04&&shore.b>11.16)){
    // Keep tangential movement along the wall. Only clear the cap at jump height.
    let b=Math.min(next.b,16.25)
    if(p.y+pad.air<wallHeight&&b<12.04)b=shore.b<11.6?11.16:12.04
-   const edge=b===next.b?{x,z}:track(next.d,b)
+   const edge=b===next.b?{x,z}:shoreAt(next.d,b)
    if(!blockedByCar(edge.x,edge.z,p.y))p.set(edge.x,0,edge.z)
   }else{
    if(step&&canWalk(x,p.z,p.y)&&!blockedByCar(x,p.z,p.y))p.x=x

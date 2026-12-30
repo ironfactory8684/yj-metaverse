@@ -29,6 +29,8 @@ export function boardingZone(x,z){
  const [d,r]=pier.project(...portLocal(x,z))
  return d>=pier.length-7&&d<=pier.length+rampLength&&Math.abs(r)<(d>pier.length?2.85:5.6)
 }
+// Tables on the deck of the hotteok shop.
+export const hotteokTables=[[137.08,8.28],[134.22,8.22]]
 export function pierSurface(x,z){
  if(x>7100&&x<7250&&z> -260&&z< -155){
   const [u,v]=portLocal(x,z),[a,b,c,d]=vacantLot
@@ -38,10 +40,11 @@ export function pierSurface(x,z){
   const [u,v]=portLocal(x,z)
   if(Math.abs(u-164.6)<.68&&v> -12.5&&v<1.6)return false
   if(u>116&&u<120&&v>8.6&&v<10)return false
+  if(hotteokTables.some(([a,b])=>Math.hypot(u-a,v-b)<.5))return false
  }
  if(x<7090||x>7260||z< -435||z> -206)return
  const [u,v]=portLocal(x,z),[d,r]=pier.project(u,v)
- if(fairBlocked(u,v)||u>74.1&&u<79.7&&v< -10.63&&v> -12.1)return false
+ if(fairBlocked(u,v)||u>67.35&&u<72.95&&v< -10.63&&v> -12.1)return false
  if(d>=0&&Math.abs(r)<10){
   if(d>pier.length)return d<=pier.length+rampLength&&Math.abs(r)<2.85
   return Math.abs(r)<5.85
@@ -95,10 +98,11 @@ export const shops={
  hotel:[80,106,12,39,8.15],
  market:[116,152,10,35,8.15],
  plaza:[171,198,10,29,40.1],
- kiosk:[119,126,-32,-16,3.8]
+ kiosk:[119,126,-32,-16,3.8],
+ skyHotel:[-22.9,56.8,108.2,129.3,66]
 }
 export function registerEntrance(data){
- data.buildings=data.buildings.filter(([,[[x,z]],kind])=>kind!=='port-entry'&&kind!=='port-shops'&&(x!==7277.9||z!==-162.8)&&(x!==7178.1||z!==-263.4)&&(x!==7168.3||z!==-183.7))
+ data.buildings=data.buildings.filter(([,[[x,z]],kind])=>kind!=='port-entry'&&kind!=='port-shops'&&(x!==7277.9||z!==-162.8)&&(x!==7178.1||z!==-263.4)&&(x!==7168.3||z!==-183.7)&&(x!==7150.2||z!==-77.9))
  for(const block of Object.values(shops)){
   const [a,b,l,r,h]=block
   const outline=[[a,l],[b,l],[b,r],[a,r]]

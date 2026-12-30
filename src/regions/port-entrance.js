@@ -3,7 +3,8 @@ import {market} from './port-detail.js'
 import {approach,entranceBlocks} from './port-layout.js'
 
 // Building fronts use the same street frame as the collision and atlas rings.
-export function entrance(box,sign,windowRow){
+export function entrance(box,sign,windowRow,mural,kit){
+ const prop=(name,d,r,y,rot,o)=>{const [x,z]=approach.at(d,r);kit.place(name,x,y,z,rot,o)}
  const yaw=approach.yaw,front=yaw+Math.PI/2,street=yaw+Math.PI
  const charcoal=0x292933,stone=0xb9b1a6,steel=0x697681
  function put(d,r,y,w,h,depth,color){
@@ -34,6 +35,9 @@ export function entrance(box,sign,windowRow){
     put(t,r+.16,y,.052,1,.055,steel)
     put(t,r+.13,y-.58,1.94,.065,.29,steel)
    }
+   // Plant and pipes on the shore side, away from the road.
+   for(const [name,t,y] of [['door',23.5,0],['louver',26,2.4],['ac',26,.4],['ac',27.3,.4],['meter',30,0],['pipe',21.4,0],['pipe',32.6,0]])prop(name,t,l-.02,y,street)
+   prop('cooler',25,s,h+.18,yaw)
    label(d,r+.15,4.99,'영 종 도   여 객 터 미 널',10,.88,'#504341','#ebdeba',yaw)
    label(b+.16,s,4.94,'여 객 터 미 널',7.55,1,'#504341','#f4eee4',front)
    label(b+.16,s,3.82,'매  표  소',3.4,.75,'#504341','#fff',front)
@@ -56,42 +60,64 @@ export function entrance(box,sign,windowRow){
    for(let j=0;j<=5;j++)put(b+j,l,.54,.07,1,.07,steel)
    continue
   }
-  if(a<50){delMar(box,sign,windowRow,[a,b,l,r,h]);continue}
-  put(d,s,(h+4.4)/2,w,h-4.4,depth,0xb5b6b5)
+  if(a<50){delMar(box,sign,windowRow,[a,b,l,r,h],kit);continue}
+  // Dark stone up to the third floor, then teal glass between white bands.
+  const base=11.3,white=0xe3e8e6,rock=0x46444a
+  put(d,s,(base+4.4)/2,w,base-4.4,depth,rock)
+  put(d,s,(h+base)/2,w,h-base,depth,0x2b5b6d)
   put(d,s+3.5,2.2,w,4.4,depth-7,charcoal)
   for(const edge of [a+1.05,b-1.05])put(edge,l+3.5,2.2,2.1,4.4,7,charcoal)
   market(put,label,glass)
   put(d,s,h,w+.4,.33,depth+.4,charcoal)
   put(d,s,h+.24,w-.5,.24,depth-.5,0x959894)
   put(d+3,s,h+1.46,6.4,3,5.8,stone)
+  {const [x,z]=approach.at(d,s);kit.roof(x,h+.36,z,w-.6,depth-.6,yaw,0x8d8f8e,white)}
+  for(const t of [a+4,a+8])prop('cooler',t,r-4,h+.4,yaw)
   for(const side of [-1,1]){
    const face=side<0?a:b,angle=side<0?yaw-Math.PI/2:front
-   glass(face+side*.11,s,1.8,depth-1.6,3.25,angle,1,3)
+   if(side>0)glass(face+.11,s,1.8,depth-1.6,3.25,angle,1,3)
+   else{
+    // Car park mouth under its sign, with warning stripes and a barrier.
+    glass(a-.11,13.4,1.8,9.2,3.25,angle,1,1)
+    put(a-.02,22,1.62,.1,3.2,6.6,0x0d0f12)
+    for(const e of [-1,1])for(let k=0;k<8;k++)put(a-.16,22+e*3.42,.2+k*.4,.34,.4,.34,k%2?0x1b1c1f:0xe9b621)
+    for(let k=0;k<14;k++)put(a-.2,18.8+k*.49,3.34,.3,.22,.49,k%2?0x1b1c1f:0xe9b621)
+    put(a-.75,18.7,.55,.36,1.1,.36,0xd7862a)
+    for(let k=0;k<11;k++)put(a-.75,19.1+k*.5,1.02,.07,.11,.5,k%2?0xc93a30:0xf1f1ee)
+    prop('door',a-.03,27.6,0,angle,{frame:0x5b6f78});prop('louver',a-.03,29.1,2.2,angle)
+   }
    put(face+side*.24,s,3.36,.58,.14,depth-1.4,charcoal)
-   for(let j=1;j<depth;j+=2.55)put(face+side*.22,l+j,2,.32,4,.19,steel)
-   for(let j=0;j<depth;j+=1.32)put(face+side*.035,l+j,h/2+2,.085,h-4,.025,steel)
-   for(let y=4.4;y<h;y+=.89)put(face+side*.03,s,y,.085,.025,depth,steel)
+   for(let j=1;j<depth;j+=2.55)if(side>0||j<10.5)put(face+side*.22,l+j,2,.32,4,.19,steel)
+   for(let y=4.4;y<base;y+=.89)put(face+side*.03,s,y,.085,.025,depth,0x2f2e33)
   }
   for(let y=5.95;y<h-1;y+=3.55){
    glass(d,l-.1,y,w-2.6,2.91,street,2,3)
    glass(a-.11,s,y,depth-3,2.28,yaw-Math.PI/2,2,3)
    glass(b+.11,s,y,depth-3,2.28,front,2,3)
-   put(d,l-.22,y-1.35,w-1,.22,.48,charcoal)
-   put(d,l-.4,y+1.46,w,.37,.94,0x434251)
+   if(y<base)continue
+   // A white band sits at every floor line, with slim dark louvres above it.
+   put(d,s,y-1.77,w+.7,1.3,depth+.7,white)
+   for(const e of [-1.05,1.3])put(d,s,y+e,w+.95,.07,depth+.95,0x39434c)
   }
-  for(let j=0;j<=w;j+=1.25)put(a+j,l-.035,h/2+2,.024,h-4,.08,0x736e6c)
-  for(let y=4.4;y<h;y+=.89)put(d,l-.046,y,w,.018,.05,0x736e6c)
-  for(const t of [a+.55,b-.55])put(t,l-.28,h/2+.1,1.12,h,.59,0xbdbdb9)
-  for(let j=0;j<9;j++)put(d+(j-4)*(w-3)/8,l-.19,h/2+2,.065,h-4,.13,charcoal)
-  put(b-2,l-.37,h/2+2.5,2.15,h-5,.18,0x1b3451)
+  for(let y=4.4;y<base;y+=.89)put(d,l-.046,y,w,.018,.05,0x2f2e33)
+  for(const t of [a+.55,b-.55])put(t,l-.28,base/2,1.12,base,.59,rock)
+  // Mural and restaurant bands facing the pier.
+  const [mx,mz]=approach.at(b+.62,s)
+  put(b+.34,s,4.05,.5,2.9,depth-1.6,0xd5dcd9)
+  mural(mx,4.05,mz,depth-1.8,2.8,front)
+  for(const r of [13.5,23.5]){put(b+.75,r,1.45,.9,2.9,2.5,0x2c2622);label(b+1.22,r,2.5,'어 시 장',2.1,.6,'#2c2622','#e8c27a',front)}
+  label(b+.45,24,11.28,'진로횟집 수산',8.4,1.15,'#e6ebea','#c8322f',front)
+  label(b+.45,13.8,11.28,'바다내음 식당  3F',10.6,1.15,'#e6ebea','#22499a',front)
+  label(b+.45,24.4,14.83,'하늘샤브 & 편백찜',6.4,1,'#e6ebea','#2b2d33',front)
+  label(b+.45,14.2,14.83,'amongst. 브런치 & 디너',7.4,1,'#e6ebea','#2b2d33',front)
+  label(d,l-.46,11.28,'바다내음 식당  3F',11,1.1,'#e6ebea','#22499a')
+  label(d,l-.46,14.83,'하늘샤브 & 편백찜',8,.95,'#e6ebea','#2b2d33')
   put(d,7,.035,w,.09,2,0x9c928a)
   glass(d,r+.12,1.8,w-1,3.31,yaw,1,3)
   label(d,r+.22,3.8,'구읍뱃터어시장',13,1.23,'#dddcd5','#164278',yaw)
   label(a-.42,22,3.82,'주차장입구',7,1.02,'#343943','#efeee7',yaw-Math.PI/2)
   for(let y=6;y<h-1;y+=3.55){
    glass(d,r+.13,y,w-1,2.83,yaw,2,3)
-   put(d,r+.3,y-1.48,w,.32,.68,charcoal)
   }
-  label(d,7.05,6.49,'바다내음',9,1.3,'#343740','#eee7cf')
  }
 }

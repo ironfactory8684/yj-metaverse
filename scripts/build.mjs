@@ -20,8 +20,8 @@ function copy(file,data=readFileSync(file),dest='dist/'+file){
  mkdirSync(dirname(dest),{recursive:true})
  writeFileSync(dest,data)
 }
-for(const folder of ['assets/data','assets/textures'])for(const file of readdirSync(folder,{recursive:true})){
- if(/\.(json|jpg|webp)$/.test(file))copy(folder+'/'+file)
+for(const folder of ['assets/data','assets/textures','assets/models'])for(const file of readdirSync(folder,{recursive:true})){
+ if(/\.(json|jpg|webp|glb)$/.test(file))copy(folder+'/'+file)
 }
 copy('pedestrian/fallback.js')
 if(existsSync('pedestrian/actor.glb'))copy('pedestrian/actor.glb')

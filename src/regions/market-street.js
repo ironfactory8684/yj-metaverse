@@ -2,10 +2,12 @@ import * as T from 'three'
 import {board,fittings} from './quay-kit.js'
 import {avatar} from '../player/avatar.js'
 import {weekend,stalls} from './port-layout.js'
+import {terraceShops} from './shop-layout.js'
+import {art} from './wharf-fronts.js'
 
 export function marketStreet(port){
  const bakery=fittings(port),wood=0x784828,linen=0xf6e4bc
- const x=76.875
+ const {x}=terraceShops.find(s=>s.key==='bakery')
  for(const a of [-2.71,2.71])bakery.add(x+a,1.57,-11.48,.21,3.16,.67,wood)
  bakery.add(x,.49,-11.26,5.32,.97,.84,wood)
  for(let i=0;i<30;i++)bakery.add(x-2.5+i*.17,.49,-10.81,.15,.9,.05,0x9b633c)
@@ -21,6 +23,22 @@ export function marketStreet(port){
    for(let n=-1;n<=1;n++)bakery.add(a+n*.03,1.212,b,.011,.009,.012,0xfff4db)
   }
  }
+ // Granite front with a driftwood name board, as in visitor photos.
+ for(const [dx,y,w,h,c] of [[0,.02,1.75,.42,0x8a6743],[-.5,.2,.7,.09,0x74532f],[.55,-.2,.6,.08,0x74532f]])bakery.add(x+dx,3.86+y,-11.52,w*1.7,h*1.25,.1,c,0,dx*.05)
+ art(port,x,3.88,-11.45,2.8,.42,0,(g,w,h)=>{g.fillStyle='#c39a63';g.fillRect(0,0,w,h);g.fillStyle='#3a2414';g.font='900 32px serif';g.fillText('자연도 소금빵',w/2,h/2)})
+ // Belt queue with direction boards, leaving the doorway clear.
+ for(const [s,text,arrow] of [[-1,'결제','←'],[1,'픽업','→']]){
+  for(const d of [1.1,2.6]){bakery.add(x+s*d,.5,-9.3,.07,1,.07,0x17181a);bakery.add(x+s*d,.07,-9.3,.36,.05,.36,0x17181a,0,0,bakery.round)}
+  bakery.add(x+s*1.85,.92,-9.3,1.5,.06,.02,0x17181a)
+  bakery.add(x+s*1.1,1.27,-9.3,.42,.56,.04,0x17181a)
+  art(port,x+s*1.1,1.27,-9.27,.37,.5,0,(g,w,h)=>{g.fillStyle='#f4f1ea';g.fillRect(0,0,w,h);g.fillStyle='#222';g.font='900 9px sans-serif';g.fillText('소금빵 '+text,w/2,h*.3);g.fillText('대기줄',w/2,h*.52);g.font='900 15px sans-serif';g.fillText(arrow,w/2,h*.8)})
+ }
+ // Pyramid patio heater and the caged paraffin stove beside the queue.
+ const hx=x+3.05
+ bakery.add(hx,.35,-10.3,.46,.7,.46,0xa9adaf);bakery.add(hx,1.35,-10.3,.14,1.4,.14,0xf08a35)
+ for(const dx of [-.16,.16])for(const dz of [-.16,.16])bakery.add(hx+dx,1.4,-10.3+dz,.03,1.5,.03,0xc4c8ca)
+ bakery.add(hx,2.2,-10.3,.72,.07,.72,0xb4b8ba)
+ bakery.add(x-3.05,.32,-9.9,.42,.6,.42,0xe9e4d6,0,0,bakery.round);bakery.add(x-3.05,.6,-9.9,.3,.14,.3,0x25211f,0,0,bakery.round)
  bakery.finish()
  const fair=new T.Group()
  port.add(fair)

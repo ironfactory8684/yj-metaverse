@@ -28,13 +28,13 @@ for(const wall of walls)wall.onBeforeCompile=shader=>{
   float glassMask=smoothstep(.004,.05,diffuseColor.b-diffuseColor.r);
  `).replace('#include <roughnessmap_fragment>',`
   #include <roughnessmap_fragment>
-  roughnessFactor=mix(.81,.29,glassMask);
+  roughnessFactor=mix(roughnessFactor,.19,glassMask);
+ `).replace('#include <normal_fragment_maps>',`
+  vec3 smoothPane=normal;
+  #include <normal_fragment_maps>
+  normal=normalize(mix(normal,smoothPane,glassMask));
  `).replace('#include <opaque_fragment>',`
   vec3 sight=normalize(vViewPosition);
-  vec3 reflected=inverseTransformDirection(reflect(-sight,normal),viewMatrix);
-  float grazing=1.-abs(dot(normal,sight));
-  float skyLight=smoothstep(-.06,.42,reflected.y);
-  outgoingLight=mix(outgoingLight,vec3(.41,.58,.71),glassMask*skyLight*(.13+.38*grazing*grazing));
   float altitude=cameraPosition.y-inverseTransformDirection(sight,viewMatrix).y*length(vViewPosition);
   outgoingLight*=mix(.67,1.,smoothstep(0.,3.5,altitude));
   // Four bays and four floors per atlas repeat. Keep occupancy stable
