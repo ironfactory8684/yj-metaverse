@@ -1,3 +1,4 @@
+import {finish} from '../environment/finishes.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 
 // Poly Haven CC0 scans, https://polyhaven.com/a/{name}
@@ -17,7 +18,7 @@ export function paving(parent,x,y,z,w,d,angle,pier=false){
  const g=new T.PlaneGeometry(w,d)
  const uv=g.attributes.uv
  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/4,uv.getY(i)*d/4)
- const mesh=new T.Mesh(g,new T.MeshStandardMaterial({map,color:pier?0xadaba6:0xbeb6a9,roughness:.81}))
+ const mesh=new T.Mesh(g,new T.MeshStandardMaterial({map,color:pier?0xadaba6:0xbeb6a9,roughness:.94,...finish('stone',.46)}))
  mesh.position.set(x,y,z)
  mesh.rotation.set(-Math.PI/2,angle,0,'YXZ')
  mesh.receiveShadow=true

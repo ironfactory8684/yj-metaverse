@@ -26,7 +26,7 @@ export function harbor(scene,car){
  const steel=0x52575b,ivory=0xe5e0d6,black=0x1b232d,blue=0x244b74
  function box(x,y,z,w,h,d,c,ry=0,rz=0){
   obj.position.set(x,y,z);obj.rotation.set(0,ry,rz);obj.scale.set(w,h,d);obj.updateMatrix()
-  parts.push([obj.matrix.clone(),new T.Color(c)])
+  parts.push([obj.matrix.clone(),new T.Color(c),c===steel?1:0])
  }
  const glass=glazing(sheet)
  function plane(x,y,z,w,h,rot,mat){
@@ -297,6 +297,7 @@ export function harbor(scene,car){
  const visit=visitors(group)
  group.userData.visit=(t,dt,range)=>{visit(t,dt,range);fair(t,dt,range)}
  waterfront(group,box,sign)
+ unit.setAttribute('isSteel',new T.InstancedBufferAttribute(new Float32Array(parts.map(p=>p[2])),1))
  const batch=new T.InstancedMesh(unit,portSurface(),parts.length)
  parts.forEach(([m,c],i)=>{batch.setMatrixAt(i,m);batch.setColorAt(i,c)})
  batch.castShadow=batch.receiveShadow=true;group.add(batch)
