@@ -2,7 +2,7 @@ import * as T from '../../node_modules/three/build/three.module.js'
 
 // All graded tiles share the main road material. Preserve its existing lane,
 // wear and shoulder shaders while adding a shallow reflective film.
-function wetRoads(scene,rainAmount,rainNight){
+function wetRoads(scene,rainAmount,rainNight,elapsed){
  const materials=new Set()
  scene.traverse(o=>{
   if(o.geometry?.attributes.roadSection&&o.material?.isMeshStandardMaterial)materials.add(o.material)
@@ -11,18 +11,33 @@ function wetRoads(scene,rainAmount,rainNight){
   const compile=road.onBeforeCompile
   road.onBeforeCompile=function(shader,renderer){
    compile.call(this,shader,renderer)
-   Object.assign(shader.uniforms,{rainAmount,rainNight})
-   shader.fragmentShader='uniform float rainAmount,rainNight;\n'+shader.fragmentShader
+   Object.assign(shader.uniforms,{rainAmount,rainNight,rainTime:elapsed})
+   shader.fragmentShader='uniform float rainAmount,rainNight,rainTime;\n'+shader.fragmentShader
     .replace('#include <metalnessmap_fragment>',`
      #include <metalnessmap_fragment>
      float waterFilm=rainAmount*smoothstep(.01,.13,texture2D(map,vMapUv*.18).r+.032);
-     diffuseColor.rgb*=1.-.48*waterFilm;
-     roughnessFactor=mix(roughnessFactor,.26,waterFilm);
+     // Water stands in the low patches of the surface.
+     float puddle=rainAmount*smoothstep(.078,.112,texture2D(map,vMapUv*.041+vec2(.31,.17)).r);
+     diffuseColor.rgb*=1.-.48*waterFilm-.2*puddle;
+     roughnessFactor=mix(mix(roughnessFactor,.26,waterFilm),.07,puddle);
+    `)
+    .replace('#include <normal_fragment_maps>',`
+     #include <normal_fragment_maps>
+     if(puddle>.01){
+      // Drops open one ring per cell, each at its own moment.
+      vec2 drops=vMapUv*9.,cell=floor(drops);
+      float when=fract(sin(dot(cell,vec2(127.1,311.7)))*43758.5);
+      vec2 from=fract(drops)-.5;
+      float age=fract(rainTime*1.3+when),d=length(from);
+      float ring=sin((d-age*.5)*60.)*exp(-90.*(d-age*.5)*(d-age*.5))*(1.-age);
+      vec3 ripple=vec3(from/max(d,.01)*ring*.16,0.);
+      normal=normalize(mix(normal,nonPerturbedNormal+ripple,puddle));
+     }
     `)
     .replace('#include <opaque_fragment>',`
      float grazingRain=1.-abs(dot(normal,normalize(vViewPosition)));
      vec3 rainSky=mix(vec3(.25,.31,.38),vec3(.026,.044,.082),rainNight);
-     outgoingLight+=rainSky*waterFilm*.48*pow(grazingRain,3.);
+     outgoingLight+=rainSky*(waterFilm*.48+puddle*.42)*pow(grazingRain,3.);
      #include <opaque_fragment>
     `)
   }
@@ -32,7 +47,7 @@ function wetRoads(scene,rainAmount,rainNight){
 
 export function rainfall(scene){
  const rainAmount={value:0},rainNight={value:0},elapsed={value:0}
- wetRoads(scene,rainAmount,rainNight)
+ wetRoads(scene,rainAmount,rainNight,elapsed)
  // Fixed seeds keep rain independent of the world generator. Each pair is
  // advected together, so wrapping cannot draw a line across the screen.
  const count=6200,positions=new Float32Array(count*6)
