@@ -2,6 +2,7 @@ import {marketStreet} from './market-street.js'
 import {entrance} from './port-entrance.js'
 import {shops,vacantLot,approach,pier,quayStart,quaySlope,rampLength,portAngle,portOrigin,portWorld} from './port-layout.js'
 import {gangway} from '../ocean/floating.js'
+import {pierGate} from './port-gate.js'
 import {portShore} from './port-shore.js'
 import {terraceCafe,wall} from './terrace-cafe.js'
 import {glazing,portSurface,pavement,kerbs,visitors,storefrontDetails} from './port-detail.js'
@@ -104,6 +105,7 @@ export function harbor(scene,car){
  }
  const red='#aa2633',cream='#f4ecdb',navy='#18283c',gold='#fad050'
  entrance(box,sign,windowRow)
+ pierGate(group,box,sign)
  for(let i=0;i<11;i++){
   const y=4.6+i*3.55
   box(58.6,y,12.36,3.1,.24,1.65,0xada59d)

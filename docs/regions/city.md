@@ -94,6 +94,8 @@ src/regions/district.js의 상세 모델은 자연대로 약 250m 구간과 인�
 
 바다앞테라스 건물의 바다 쪽은 [선착장 진입로](https://map.naver.com/p/search/인천%20은하수로%2012?c=17.68,0,0,2,adh&p=oJ7JVnCCefMktLJwWXASkQ,100,10,80,Float) 거리뷰를 보고 src/regions/terrace-cafe.js로 만들었다. 층마다 길이가 다른 데크, 판재 마감 띠, 유리 난간, 옥상 파라솔을 옮겼다. 데크 깊이와 탁자, 화분 배치는 추정이며 테라스에는 올라갈 수 없다.
 
+선착장 입구 간판은 같은 진입로 거리뷰를 보고 src/regions/port-gate.js로 만들었다. 붉은 바닥과 남색 선체, 노란 선실과 WELCOME 글자, 갑판의 가로살, 초록 판의 노란 '구읍뱃터' 글자, 기둥 두 개를 옮겼다. 글자는 도로 양쪽에서 모두 바로 읽힌다. 크기와 곡선은 사진으로 어림한 값이다.
+
 ### 시장 두 곳과 은하수광장
 
 [은하수로 12의 구읍뱃터어시장](https://map.naver.com/p/search/인천%20은하수로%2012)과 [은하수로 3의 영종관광어시장](https://map.naver.com/p/search/인천%20은하수로%203)을 분리했다. 두 시장 모두 각자 실내로 연결된다. [선착장 진입로](https://map.naver.com/p/search/인천%20은하수로%2012?c=17.68,0,0,2,adh&p=oJ7JVnCCefMktLJwWXASkQ,23.58,10,80,Float), [메가커피와 CU](https://map.naver.com/p/search/구읍뱃터어시장?c=17.66,0,0,2,adh&p=aQPY0gdjCtJZVaPHS1o0PA,-7.54,10,80,Float), [광장에서 본 영종관광어시장](https://map.naver.com/p/search/구읍뱃터어시장?c=15.00,0,0,0,adh&p=UgW5WgRbUZibwCVYvybP2w,-143.9,10,80,Float)을 참고했다. 간판은 촬영 당시 읽히는 글자를 중심으로 다시 그렸다. 작은 글씨와 배색, 문 위치와 보도 폭은 근사값이다.

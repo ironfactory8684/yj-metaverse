@@ -94,11 +94,4 @@ export function entrance(box,sign,windowRow){
   }
   label(d,7.05,6.49,'바다내음',9,1.3,'#343740','#eee7cf')
  }
- // Sign across the approach, with clearance for the chase camera.
- for(const side of [-1,1]){
-  put(82,side*5.85,3.76,.54,7.52,.54,steel)
-  put(82,side*5.85,.69,.84,1.38,.84,stone)
- }
- put(82,0,7.15,.64,1.1,13,0x663e31)
- label(81.61,0,7.15,'구 읍 뱃 터',9,1.04,'#673f32','#ffe3a2',yaw-Math.PI/2)
 }
