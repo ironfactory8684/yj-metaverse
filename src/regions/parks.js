@@ -8,24 +8,22 @@ import {yongyuExterior} from '../landmarks/yongyu.js'
 import {duration,bikeMotion} from '../transport/timetable.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 
-import {angle,hill as height,rideAt} from '../player/walking.js'
+import {angle,hill as height,rideAt,total} from '../player/walking.js'
+import {crossing} from './sky-plaza-layout.js'
 import {seaside} from './seaside.js'
-import {cloud,yongyu} from './coast-sites.js'
+import {cloud,shoreView,yongyu} from './coast-sites.js'
 import {track} from '../transport/rail.js'
 function railView(x,y,z,a,t,label){
  return [6780+x*Math.cos(angle)+z*Math.sin(angle),y,171-x*Math.sin(angle)+z*Math.cos(angle),a-angle,t,label]
 }
-function lookoutView(d,b,y,target,offset,h,label){
- const p=track(d,b),q=track(target,offset)
- return [p.x,y,p.z,Math.atan2(q.z-p.z,q.x-p.x),.045+(h-y)/Math.hypot(q.x-p.x,q.z-p.z),label]
-}
 export const railViews=[null,railView(-13,2.1,11,-.66,0,'레일바이크 승강장'),railView(-95,2,2,3.27,-.06,'해안 선로'),railView(-245,1.8,10,.42,-.02,'바닷길'),
  cloud.views[1],
- lookoutView(1014,-6,3,1032,-36,5,'CAFE GEON'),
- lookoutView(1114,-165,82,1110,-56,0,'물놀이장과 야외무대'),
- lookoutView(1196,-8,3.1,1225,-8,6,'경관폭포'),
- lookoutView(2490,14,23,2530,-48,0,'송산공원 테니스장'),
- lookoutView(2755,-18,12,2796,0,0,'회차장')]
+ shoreView(1146,-49,3.4,1090,-44,6,'CAFE GEON'),
+ shoreView(1236,-58,24,1150,-70,0,'물놀이장과 야외무대'),
+ shoreView(1284,0,2.6,1258,.5,7,'경관폭포',track),
+ shoreView(2490,14,23,2530,-48,0,'송산공원 테니스장'),
+ shoreView(2755,-18,12,2796,0,0,'회차장',track),
+ shoreView(1052,17,3.4,1030,70,0,'방파제')]
 export {jinViews} from '../landmarks/jin-park.js'
 import {jinPark} from '../landmarks/jin-park.js'
 import {nearPath,pavilionWall,nearLine} from '../landmarks/jin-layout.js'
@@ -127,7 +125,7 @@ export function parks(scene,lotCar){
   tint.setXYZ(i,tint.getX(i)*f,tint.getY(i)*f,tint.getZ(i)*f)
  }
  site(6780+platformShift*Math.cos(angle),171-platformShift*Math.sin(angle),angle,railway)
- root.update=seaside(site)
+ root.update=seaside(site,()=>root.crossingClosed)
  // The west-side annex is outside the eastern coast visibility bounds.
  root.yongyu=site(yongyu.x,yongyu.z,yongyu.r,yongyuExterior,scene)
  const bike=site(0,0,0,({box,pole})=>{
@@ -140,8 +138,9 @@ export function parks(scene,lotCar){
  })
  const fleet=[bike]
  root.updateFleet=(now,cx,cz,departures,motions)=>{
-  let used=0
+  let used=0,near=false
   function place(d){
+   if(Math.abs(Math.min(d,total-d)-crossing)<24)near=true
    const {x,z,yaw}=rideAt(d)
    if(Math.hypot(x-cx,z-cz)>350)return
    if(!fleet[used]){
@@ -160,6 +159,7 @@ export function parks(scene,lotCar){
    place(d)
   }
   if(parked)place(0)
+  root.crossingClosed=near
   for(let i=used;i<fleet.length;i++)fleet[i].visible=false
  }
  return root

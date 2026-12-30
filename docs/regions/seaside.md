@@ -20,7 +20,8 @@
 
 ## 하늘구름광장과 영종해안남로
 
-- [하늘구름광장](http://127.0.0.1:8092/?cloud)은 제공된 시설 배치도를 따라 레일바이크 선로 시내 쪽에 두었다. 구름 조형물, 분수, 파도 벤치, 낮은 광장전망대를 배치했다.
+- [하늘구름광장](http://127.0.0.1:8092/?cloud)은 방문 사진과 항공사진, OSM 선로를 참고해 배치했다. 두 인공 절벽 사이로 선로가 굽어 지나가고, 아치 야외무대, 광장전망대, CAFE GEON, 천막 원형극장, 정자가 이어진다. 카페 앞 건널목을 건너면 방파제 끝까지 걸을 수 있다. 치수, 벽돌 무늬와 배의 위치는 추정했다.
+- 광장의 위치는 `src/regions/sky-plaza-layout.js`에서 바꾼다. 모델은 `blender -b --factory-startup -P scripts/sky-plaza-kit.py`로 `assets/models/sky-plaza.glb`에 다시 만들고, `node --test tests/unit/sky-plaza.test.js`로 보행로와 선로 간격을 확인한다. [텍스처 출처](../../assets/textures/plaza/credits.md)
 - [씨사이드파크 스카이데크](http://127.0.0.1:8092/?skydeck)는 해맞이길 남쪽 영종해안남로가 굽는 지점의 [네이버 거리뷰](https://map.naver.com/p/search/영종둘레길3코스?c=16.00,0,0,0,adh&p=zDQMtwZVkAu_MSDes_VJpg,160,10,80,Float)를 참고했다. 쌍아치와 굽은 보행 데크는 레일바이크 노선 밖에 있다.
 - [인천대교 기념관](http://127.0.0.1:8092/?memorial)은 [네이버 지도](https://map.naver.com/p/search/인천대교기념관/place/13341745)와 OSM 건물 윤곽, [기념관 안내](https://www.incheonbridge.com/company/memorial), [영종구청 시설 설명](https://www.yeongjong.go.kr/tour/theme_tour/view.do?trspt_sn=216)을 참고했다. 곡면 유리 외관과 금속 상부의 형태·치수는 추정했다. V로 4층 높이에서 바라보는 전망을 볼 수 있다. 정문으로 걸어 들어가거나 E를 누르면 1층에서 관람을 시작한다.
 - M에서 각각 선택할 수 있다. 바로 이동은 도보 관람 지점으로, 자동차 길안내는 인접 도로로 연결된다. 서버를 실행하고 `node tests/browser/coast-test.cjs`로 세 목적지와 관람 시점을 확인할 수 있다.

@@ -2,7 +2,7 @@ import {deckOutline,portWorld,pierPath} from '../regions/port-layout.js'
 import {seaWalk} from '../regions/south.js'
 import {trailLine} from '../regions/coast-trail.js'
 import {jinCoast,jinPaths,jinPoints} from '../landmarks/jin-layout.js'
-import {leg,track,stops} from '../transport/rail.js'
+import {leg,shore,track,stops} from '../transport/rail.js'
 import {point,project} from './graph.js'
 const $=id=>document.getElementById(id)
 export function atlas(data,net,driver,places,jump,navigate,buses=[]){
@@ -82,7 +82,7 @@ export function atlas(data,net,driver,places,jump,navigate,buses=[]){
    stroke('coastTrail','#46a77e',Math.max(3,1.5/k))
    stroke('rail','#ffb34b',Math.max(4,2/k))
    for(const [d,name,b] of stops){
-    const p=track(d,b)
+    const p=b?shore(d,b):track(d)
     c.beginPath();c.arc(p.x,p.z,3/k,0,Math.PI*2);c.fillStyle='#ffda88';c.fill()
     if(k>1&&name!=='야외무대'){
      c.font='bold '+12/k+'px sans-serif';c.strokeStyle='#16273b';c.lineWidth=3/k

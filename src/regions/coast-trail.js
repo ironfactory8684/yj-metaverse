@@ -1,9 +1,9 @@
 import {CatmullRomCurve3,Vector3} from '../../node_modules/three/build/three.module.js'
-import {leg,track} from '../transport/rail.js'
+import {leg,shore} from '../transport/rail.js'
 
 // Same east/south metre grid as the island shoreline. The walkway continues
 // past the rail turnaround, inland of the mudflats and the elevated sky deck.
-const end=track(leg,8)
+const end=shore(leg,8)
 const west=new CatmullRomCurve3([[end.x,end.z],[4320,1520],[4170,1539],[3990,1548],
  [3760,1549],[3560,1549],[3360,1565],[3170,1590],[3030,1622],[2939,1619],
  [2820,1689],[2690,1758],[2510,1852],[2310,1958],[2140,2049],[1950,2149],
@@ -16,7 +16,7 @@ export function coastPoint(d,b=0){
   const delta=Math.abs(d-center)
   if(delta<40)b-=shift*(1+Math.cos(Math.PI*delta/40))/2
  }
- if(d<=leg)return track(d,8+b)
+ if(d<=leg)return shore(d,8+b)
  const t=Math.min(1,(d-leg)/(trailLength-leg))
  const p=west.getPointAt(t),v=west.getTangentAt(t)
  return {x:p.x+b*v.z,z:p.z-b*v.x,yaw:Math.atan2(v.z,v.x)}
