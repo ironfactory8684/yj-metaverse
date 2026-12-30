@@ -1,8 +1,9 @@
 import {marketStreet} from './market-street.js'
 import {entrance} from './port-entrance.js'
-import {shops,approach,pier,quayStart,quaySlope,rampLength,portAngle,portOrigin,portWorld} from './port-layout.js'
+import {shops,vacantLot,approach,pier,quayStart,quaySlope,rampLength,portAngle,portOrigin,portWorld} from './port-layout.js'
 import {gangway} from '../ocean/floating.js'
-import {glazing,portSurface,pavement,visitors,storefrontDetails} from './port-detail.js'
+import {portShore} from './port-shore.js'
+import {glazing,portSurface,pavement,kerbs,visitors,storefrontDetails} from './port-detail.js'
 import {cityNight,streetLights} from '../environment/city-lights.js'
 import {carFerry} from './port-ferry.js'
 import * as T from '../../node_modules/three/build/three.module.js'
@@ -27,12 +28,12 @@ export function harbor(scene,car){
   const o=new T.Mesh(new T.PlaneGeometry(w,h),mat)
   o.position.set(x,y,z);o.rotation.y=rot;o.receiveShadow=true;group.add(o);return o
  }
- function windowRow(x,y,z,w,h,rot,index,copies=1){
+ function windowRow(x,y,z,w,h,rot,index,copies=1,from=0,to=1){
   for(let i=0;i<copies;i++){
    const a=((i+.5)/copies-.5)*w
    const o=plane(x+a*Math.cos(rot),y,z-a*Math.sin(rot),w/copies,h,rot,glass)
    const uv=o.geometry.attributes.uv
-   for(let j=0;j<4;j++)uv.setY(j,1-rows[index+(uv.getY(j)?0:1)]+(uv.getY(j)?-.003:.003))
+   for(let j=0;j<4;j++)uv.setXY(j,from+uv.getX(j)*(to-from),1-rows[index+(uv.getY(j)?0:1)]+(uv.getY(j)?-.003:.003))
   }
  }
  function sign(text,x,y,z,w,h,bg,fg='#fff',rot=Math.PI,sub=''){
@@ -91,6 +92,7 @@ export function harbor(scene,car){
    const k=i===1||style==='glass'?2:3
    windowRow(x,y,at(.04),w-.35,k===2?3.17:3.54,rot,k,Math.ceil(w/17))
    for(const s of [-1,1])windowRow(x+s*(w/2+.04),y,z+dir*depth/2,depth-.4,3.28,s*Math.PI/2,k,Math.ceil(depth/17))
+   windowRow(x,y,z+dir*(depth+.04),w-.35,k===2?3.17:3.54,rot+Math.PI,k,Math.ceil(w/17))
    if(k===2)box(x,y-1.67,at(.15),w,.26,.37,tone)
   }
   box(x,height+.47,z+dir*.28,w,.56,.34,tone)
@@ -101,20 +103,29 @@ export function harbor(scene,car){
  }
  const red='#aa2633',cream='#f4ecdb',navy='#18283c',gold='#fad050'
  entrance(box,sign,windowRow)
- building(6,35,13,24,12,[['7-ELEVEN',navy],['낚시용품 · 매점',red],['두바이',navy,gold]],0x9e9b94)
- sign('7-ELEVEN',5.65,5.4,18,9,1.6,navy,cream,-Math.PI/2)
  for(let i=0;i<11;i++){
   const y=4.6+i*3.55
-  box(33.6,y,12.36,3.1,.24,1.65,0xada59d)
-  box(33.6,y+.57,11.58,3.1,.96,.09,0x434853)
-  for(let j=-1.35;j<1.5;j+=.26)box(33.6+j,y+.6,11.52,.025,1,.045,0x9da0a3)
+  box(58.6,y,12.36,3.1,.24,1.65,0xada59d)
+  box(58.6,y+.57,11.58,3.1,.96,.09,0x434853)
+  for(let j=-1.35;j<1.5;j+=.26)box(58.6+j,y+.6,11.52,.025,1,.045,0x9da0a3)
  }
- box(35.1,21,12.26,.22,40,1.8,0x888780)
+ box(60.1,21,12.26,.22,40,1.8,0x888780)
  // The shopfronts face across the street, so the sign order reverses
  // between the CU corner and the market side.
  function row([a,b,l,r,h],tenants,tone,style){
   building(a,b,l<0?r:l,r-l,1+Math.round((h-4.6)/3.55),tenants,tone,style)
  }
+ row(shops.seven,[['7-ELEVEN',navy],['낚시용품 · 매점',red],['두바이',navy,gold]],0x5b5d63)
+ // Ribbed pale panels on the west wall, with one column of small windows.
+ box(35.84,26,27,.2,37.6,28,0xb4b8ba)
+ for(let j=0;j<20;j++)box(35.7,26,13.7+j*1.4,.05,37.6,.05,0x9ba0a3)
+ for(let j=0;j<10;j++)box(35.7,9.6+j*3.55,35,.08,1.5,1.1,0x26313c)
+ sign('7-ELEVEN',35.6,6,17,7,1.3,navy,cream,-Math.PI/2)
+ sign('낚시용품 · 매점',35.6,4.5,17,7,1.3,red,cream,-Math.PI/2)
+ const [la,lb,lc,ld]=vacantLot
+ box((la+lb)/2,.03,(lc+ld)/2,lb-la,.06,ld-lc,0x9c9384)
+ box(22,1.28,38,12.2,2.5,2.45,0x3b6c8c)
+ for(let j=0;j<26;j++)box(la+1+j*1.08,.3,12.4+.3*Math.sin(j*2.7),.95,.45+.2*Math.sin(j*5),.8,j%3?0x6f6149:0x5f6a45,j)
  row(shops.coffee,[['메가MGC커피',gold,'#392310'],['CU','#543486','#b9ec69'],['자연도소금빵','#ecdfc1','#522c17','然島   SALT BREAD'],['달임빵',cream,navy]],0xd7d3c7,'glass')
  sign('바다앞테라스',75,12.1,-11.44,10,.86,'#d8d4cb','#4b5052',0)
  for(let i=0;i<4;i++){
@@ -190,8 +201,9 @@ export function harbor(scene,car){
  box(122.5,kh,-24,7.5,.21,16.5,0x707c84)
  windowRow(118.92,1.73,-24,15,3,-Math.PI/2,1,2)
  for(let j=0;j<8;j++)box(94+j*3,-.015,-31,.12,.018,6,ivory)
- for(let j=0;j<15;j++){
+ for(let j=0;j<24;j++){
   const x=-46+j*3.32
+  if(x>1&&x<6)continue
   box(x,.85,10.9,.068,1.8,.068,0x35654b)
   for(let k=0;k<8;k++)box(x+1.66,.16+k*.21,10.9,3.32,.016,.014,0x436e57)
  }
@@ -206,7 +218,7 @@ export function harbor(scene,car){
   for(let x=-53;x<65;x+=8)line(x,x+3.2,4.14*s,.14)
  }
  for(const z of [-1,1]){
-  for(const [a,b,w] of [[-54,-5,7.89],[6,35,7.89],[47,67,7.89],[81,140,6.22]]){
+  for(const [a,b,w] of kerbs(z)){
    box((a+b)/2,.056,w*z,b-a,.156,.25,0x9b9996)
    box((a+b)/2,.037,(w+1.31)*z,b-a,.08,.29,0xd4a744)
   }
@@ -326,6 +338,7 @@ function waterfront(group,box,sign){
  }
  for(let i=0;i<7;i++)box(158,.48,-16+i*2,.16,.96,.16,metal)
  terminal(box,sign)
+ portShore(group,box)
  const ramp=group.userData.ramp=new T.Group()
  group.add(ramp)
  const [x,z]=pier.at(pier.length),[u,v]=pier.at(pier.length+rampLength)
@@ -360,18 +373,6 @@ function terminal(box,sign){
   line(0,.063,.013,.12,gold)
   line(4.95,.052,.018,2.23,0xb2aaa2)
   line(3.84,.073,.012,.13,cream)
-  for(const side of [-1,1]){
-   if(frame===approach&&side<0){
-    for(let d=39;d<end;d+=2){
-     beam(frame,d,-6.2,.55,.09,1.1,.09,metal)
-     for(const y of [.28,.52,.76,1.04])beam(frame,d,-6.2,y,2,.06,.07,0x427799)
-    }
-    continue
-   }
-   if(frame===approach)continue
-   for(const y of [.29,.58,1.05])line(side*6.2,y,.065,.08,0x427799)
-   for(let d=start;d<end;d+=2.5)beam(frame,d,side*6.2,.55,.09,1.1,.09,metal)
-  }
   for(let d=start+8;d<end-8;d+=28){
    beam(frame,d,5.96,3.2,.14,6.4,.14,metal)
    beam(frame,d,5.25,6.35,.24,.13,1.6,metal)
