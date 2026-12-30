@@ -9,8 +9,7 @@ export function fittings(parent){
   if(!shapes.has(g))shapes.set(g,[])
   shapes.get(g).push([tmp.matrix.clone(),new T.Color(c)])
  }
- function finish(){
-  const material=new T.MeshStandardMaterial({roughness:.66})
+ function finish(material=new T.MeshStandardMaterial({roughness:.66})){
   for(const [g,items] of shapes){
    const mesh=new T.InstancedMesh(g,material,items.length)
    items.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})

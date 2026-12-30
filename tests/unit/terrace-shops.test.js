@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {terraceShops,shopAt,shopPlan} from '../../src/regions/shop-layout.js'
 test('Each terrace entrance targets only its own store from the pavement',()=>{
- assert.deepEqual(terraceShops.map(s=>s.name),['CU','자연도소금빵','달임빵'])
+ assert.deepEqual(terraceShops.map(s=>s.name),['자연도소금빵','CU','달임빵'])
  for(const s of terraceShops){
   assert.equal(shopAt(s.x,-8.6),s)
   assert.equal(shopAt(s.x,-4),undefined)

@@ -3,6 +3,9 @@ import {entrance} from './port-entrance.js'
 import {shops,vacantLot,approach,pier,quayStart,quaySlope,rampLength,portAngle,portOrigin,portWorld} from './port-layout.js'
 import {gangway} from '../ocean/floating.js'
 import {pierGate} from './port-gate.js'
+import {wharfFronts,art,fishMural} from './wharf-fronts.js'
+import {skyHotel} from './sky-hotel.js'
+import {facadeKit} from './facade-kit.js'
 import {portShore} from './port-shore.js'
 import {terraceCafe,wall} from './terrace-cafe.js'
 import {glazing,portSurface,pavement,kerbs,visitors,storefrontDetails} from './port-detail.js'
@@ -30,14 +33,14 @@ export function harbor(scene,car){
   const o=new T.Mesh(new T.PlaneGeometry(w,h),mat)
   o.position.set(x,y,z);o.rotation.y=rot;o.receiveShadow=true;group.add(o);return o
  }
- function windowRow(x,y,z,w,h,rot,index,copies=1,from=0,to=1){
-  for(let i=0;i<copies;i++){
-   const a=((i+.5)/copies-.5)*w
-   const o=plane(x+a*Math.cos(rot),y,z-a*Math.sin(rot),w/copies,h,rot,glass)
-   const uv=o.geometry.attributes.uv
-   for(let j=0;j<4;j++)uv.setXY(j,from+uv.getX(j)*(to-from),1-rows[index+(uv.getY(j)?0:1)]+(uv.getY(j)?-.003:.003))
-  }
+ const kit=facadeKit(glass,sheet)
+ const windowRow=(x,y,z,w,h,rot,index,copies)=>kit.bays(x,y,z,w,h,rot,index,copies)
+ // Large boxes are walls and take a scanned surface; trim stays in the box batch.
+ const walls=pick=>(x,y,z,w,h,d,c,ry=0,rz=0)=>{
+  if(rz||h<1||Math.max(w,d)*h<9)return box(x,y,z,w,h,d,c,ry,rz)
+  kit.skin(pick||(tint.set(c).getHSL(hsl).l>.36?'stucco':'stone'),x,y,z,w,h,d,c,ry)
  }
+ const tint=new T.Color(),hsl={},clad=walls()
  function sign(text,x,y,z,w,h,bg,fg='#fff',rot=Math.PI,sub=''){
   const c=document.createElement('canvas');c.width=1024;c.height=192
   const ctx=c.getContext('2d')
@@ -60,51 +63,60 @@ export function harbor(scene,car){
   if(bg!=='transparent')box(x-.08*Math.sin(rot),y,z-.08*Math.cos(rot),w+.1,h+.1,.14,steel,rot)
   return o
  }
- function building(start,end,z,depth,floors,stores,tone,style){
+ function flat(x,y,z,w,h,rot){
+  const o=plane(x,y,z,w,h,rot,glass),uv=o.geometry.attributes.uv
+  for(let j=0;j<4;j++)uv.setY(j,1-rows[1]-(uv.getY(j)?.003:rows[2]-rows[1]-.003))
+ }
+ function building(start,end,z,depth,floors,stores,tone,style,kind='stucco'){
   const dir=Math.sign(z),rot=dir>0?Math.PI:0,w=end-start,x=(start+end)/2
   const height=4.6+(floors-1)*3.55
-  const at=d=>z-dir*d
-  box(x,height/2-.15,z+dir*depth/2,w,height+.3,depth,tone)
+  const at=d=>z-dir*d,back=d=>z+dir*(depth+d)
+  kit.skin(kind,x,height/2-.15,z+dir*depth/2,w,height+.3,depth,tone)
   box(x,height,z+dir*depth/2,w+.34,.38,depth+.36,ivory)
   for(let j=0;j<stores.length;j++){
    const [text,bg,fg,sub]=stores[j],sw=w/stores.length,u=start+sw*(j+.5)
-   windowRow(u,1.72,at(.06),sw-.2,3.56,rot,/7-ELEVEN|커피|COFFEE|뽑기|Del|DOG/.test(text)?0:1)
+   if(!text.trim())flat(u,1.72,at(.06),sw-.2,3.56,rot)
+   else kit.bays(u,1.72,at(.04),sw-.3,3.4,rot,/7-ELEVEN|커피|CU|뽑기|DOG/.test(text)?0:1)
+   if(!text)continue // drawn in wharf-fronts.js
    sign(text,u,3.77,at(.36),sw-.26,1.28,bg,fg,rot,sub)
    box(u,3.04,at(.58),sw-.09,.14,1.24,black)
    box(u-sw/2+.12,2,at(.13),.27,4.3,.35,steel)
-   // Recessed display bays under the canopy.
-   for(const d of [-.43,-.28,-.13])box(u+sw*d,1.53,at(.18),.054,2.95,.21,black)
-   box(u-sw*.28,.39,at(.2),sw*.32,.16,.36,steel)
-   box(u-sw*.28,2.29,at(.19),sw*.32,.065,.26,steel)
-   const door=u+sw*.21
-   for(const dx of [-.82,0,.82])box(door+dx,1.32,at(.16),.065,2.64,.11,black)
-   box(door,2.58,at(.16),1.72,.09,.12,steel)
-   for(const dx of [-.11,.11])box(door+dx,1.23,at(.25),.044,.54,.09,ivory)
-   box(u,.14,at(.14),sw-.2,.28,.28,steel)
    box(u,2.82,at(.82),sw*.83,.055,.1,0xffe3aa)
+   if(/조개|횟집|바다뷰|치킨|어시장/.test(text)){
+    kit.place('tank',u+sw*.31,0,at(.24),rot,{index:1});kit.place('stools',u-sw*.36,0,at(.3),rot)
+   }
   }
   for(const side of [-1,1]){
    const edge=x+side*(w/2+.07),facing=side*Math.PI/2
-   windowRow(edge,1.68,z+dir*depth/2,depth-.22,3.63,facing,1,2)
+   // wharf-fronts.js fills the side street front of the hotel.
+   if(start!==shops.hotel[0]||side>0)windowRow(edge,1.76,z+dir*depth/2,depth-.6,3.5,facing,1)
    box(edge,3.95,z+dir*depth/2,.12,1.04,depth,0x393b41)
-   for(let j=1;j<depth;j+=3.2)box(edge,2.05,z+dir*j,.24,4.1,.19,steel)
+   for(let j=1;j<depth;j+=6.4)box(edge,2.05,z+dir*j,.24,4.1,.19,steel)
   }
   for(let i=1;i<floors;i++){
    const y=6.27+(i-1)*3.55
    const k=i===1||style==='glass'?2:3
-   windowRow(x,y,at(.04),w-.35,k===2?3.17:3.54,rot,k,Math.ceil(w/17))
-   for(const s of [-1,1])windowRow(x+s*(w/2+.04),y,z+dir*depth/2,depth-.4,3.28,s*Math.PI/2,k,Math.ceil(depth/17))
-   windowRow(x,y,z+dir*(depth+.04),w-.35,k===2?3.17:3.54,rot+Math.PI,k,Math.ceil(w/17))
+   const strip=(...a)=>kit.bays(...a,k,1,{tone,kind})
+   strip(x,y,at(.04),w-.35,k===2?3.1:3.54,rot)
+   for(const s of [-1,1])strip(x+s*(w/2+.04),y,z+dir*depth/2,depth-.4,k===2?3.1:3.54,s*Math.PI/2)
+   strip(x,y,back(.04),w-.35,k===2?3.1:3.54,rot+Math.PI)
    if(k===2)box(x,y-1.67,at(.15),w,.26,.37,tone)
+   for(let u=start+3+i%2*2,j=i;u<end-2;u+=6.7,j++)if(j*j%5<2)kit.place('ac',u,y-1.6,back(.24),rot+Math.PI)
   }
-  box(x,height+.47,z+dir*.28,w,.56,.34,tone)
+  kit.service(x,back(.02),rot+Math.PI,w-1,height)
+  kit.roof(x,height+.19,z+dir*depth/2,w+.3,depth+.3,rot,floors<4?0x5f7d68:0x8d8f8e,tone,kind)
+  for(let y=0;y<height-2;y+=3)kit.place('duct',end-1.6,y,back(.2),rot+Math.PI)
+  for(let u=start+4;u<end-3;u+=6)kit.place('cooler',u,height+.2,z+dir*depth*.84,rot)
+  clad(x,height+.47,z+dir*.28,w,.56,.34,tone)
   box(x,height+.78,z+dir*.28,w+.12,.1,.51,steel)
-  box(x-w*.17,height+1.18,z+dir*depth*.56,w*.23,2.44,depth*.34,tone)
-  for(let bay=1;bay<w/4;bay++)box(start+bay*4,2.3+height/2,at(.14),.13,height-4.6,.28,steel)
-  for(const s of [-1,1])box(x+s*(w/2-.2),height/2,at(.09),.47,height,.36,tone)
+  clad(x-w*.17,height+1.18,z+dir*depth*.56,w*.23,2.44,depth*.34,tone)
+  for(const s of [-1,1])clad(x+s*(w/2-.2),height/2,at(.09),.47,height,.36,tone)
  }
  const red='#aa2633',cream='#f4ecdb',navy='#18283c',gold='#fad050'
- entrance(box,sign,windowRow)
+ entrance(clad,sign,windowRow,(...a)=>art(group,...a,fishMural),kit)
+ wharfFronts(group,box)
+ skyHotel(clad,sign,kit)
+ for(let j=0;j<40;j++)box(35.47,26,13.35+j*.7,.07,37.6,.1,0xa9aeb0)
  pierGate(group,box,sign)
  for(let i=0;i<11;i++){
   const y=4.6+i*3.55
@@ -115,14 +127,13 @@ export function harbor(scene,car){
  box(60.1,21,12.26,.22,40,1.8,0x888780)
  // The shopfronts face across the street, so the sign order reverses
  // between the CU corner and the market side.
- function row([a,b,l,r,h],tenants,tone,style){
-  building(a,b,l<0?r:l,r-l,1+Math.round((h-4.6)/3.55),tenants,tone,style)
+ function row([a,b,l,r,h],tenants,tone,style,kind){
+  building(a,b,l<0?r:l,r-l,1+Math.round((h-4.6)/3.55),tenants,tone,style,kind)
  }
- row(shops.seven,[['7-ELEVEN',navy],['낚시용품 · 매점',red],['두바이',navy,gold]],0x5b5d63)
+ row(shops.seven,[['7-ELEVEN',navy],['낚시용품 · 매점',red],['WESTERN','#33363d','#c9ccd2'],['']],0x5b5d63,'','stone')
  // Ribbed pale panels on the west wall, with one column of small windows.
- box(35.84,26,27,.2,37.6,28,0xb4b8ba)
- for(let j=0;j<20;j++)box(35.7,26,13.7+j*1.4,.05,37.6,.05,0x9ba0a3)
- for(let j=0;j<10;j++)box(35.7,9.6+j*3.55,35,.08,1.5,1.1,0x26313c)
+ kit.skin('metal',35.7,26,27,.4,37.6,28,0xb4b8ba)
+ for(let j=0;j<10;j++)kit.bays(35.49,9.6+j*3.55,35,1.1,1.5,-Math.PI/2,2)
  sign('7-ELEVEN',35.6,6,17,7,1.3,navy,cream,-Math.PI/2)
  sign('낚시용품 · 매점',35.6,4.5,17,7,1.3,red,cream,-Math.PI/2)
  const [la,lb,lc,ld]=vacantLot
@@ -130,13 +141,12 @@ export function harbor(scene,car){
  box(22,1.28,38,12.2,2.5,2.45,0x3b6c8c)
  for(let j=0;j<26;j++)box(la+1+j*1.08,.3,12.4+.3*Math.sin(j*2.7),.95,.45+.2*Math.sin(j*5),.8,j%3?0x6f6149:0x5f6a45,j)
  const cafe=shops.coffee
- terraceCafe(group,box,sign,windowRow,cafe)
- row([cafe[0],cafe[1],wall,cafe[3],cafe[4]],[['메가MGC커피',gold,'#392310'],['CU','#543486','#b9ec69'],['자연도소금빵','#ecdfc1','#522c17','然島   SALT BREAD'],['달임빵',cream,navy]],0xd7d3c7,'glass')
+ terraceCafe(group,clad,sign,windowRow,cafe)
+ row([cafe[0],cafe[1],wall,cafe[3],cafe[4]],[['메가MGC커피',gold,'#392310'],[' ','#a39f99'],['Nice to CU','#543486','#f3f7e8'],['달임빵',cream,navy]],0xd7d3c7,'glass')
  sign('바다앞테라스',75,12.1,-11.44,10,.86,'#d8d4cb','#4b5052',0)
  for(let i=0;i<4;i++){
   const y=6.28+i*3.55
   box(73.5,y-1.36,-11.8,27.3,.76,.46,ivory)
-  for(let j=0;j<=18;j++)box(60+j*1.5,y,-11.78,.075,2.88,.14,steel)
  }
  for(const x of [62,66]){
   box(x,1.15,-10,.07,2.3,.07,black)
@@ -144,19 +154,17 @@ export function harbor(scene,car){
   const shade=new T.Mesh(new T.ConeGeometry(1.63,.53,10),new T.MeshStandardMaterial({color:0xe6bc37}))
   shade.position.set(x,2.44,-10);group.add(shade)
  }
- row(shops.hotel,[['왕새우튀김',cream,red],['9coco','#221e1b','#e7cf98'],['PANDORA.DOG',cream,navy],['대한치킨',cream,red]],0xd9d0c2,'glass')
+ row(shops.hotel,[['타겟 헌터','#a4a9a9','#fff'],['9coco','#221e1b','#e7cf98'],['PANDORA.DOG',cream,navy],['대한치킨',cream,red]],0xd9d0c2,'glass')
  sign('INTERNATIONAL HOTEL',98,7.64,11.5,15.7,1.36,'#863437',cream,Math.PI,'Yeong-Jong')
  sign('콘서트  ♫  노래연습장',85,7.64,11.5,9.8,1.36,'#ded4cd','#763563')
  sign('♪    ♫    ♩',85,5.77,11.75,9.6,1.85,'#394355','#bbc6cc')
  sign('슈바인학센',98,5.87,11.75,9,1.23,cream,red)
  sign('Lucky Plaza',101,9.03,11.54,9,.93,'#c4b7aa','#303146')
  sign('INTERNATIONAL HOTEL',79.69,7.4,22,18,1.8,red,cream,-Math.PI/2)
- for(let i=0;i<13;i++)box(80.32+i*2.11,5.92,11.8,.065,3.35,.13,steel)
 
- row(shops.market,[['뽑기왕','#d53383'],['라면공방',cream,red,'무인라면전문점'],['점핑트리',gold,navy],['영종관광어시장','#153d60',cream,'1F   활어회센터'],['조개92',navy,gold]],0x49464b,'glass')
+ row(shops.market,[['뽑기왕','#d53383'],['라면공방',cream,red,'무인라면전문점'],[''],['영종관광어시장','#153d60',cream,'1F   활어회센터'],['조개92',navy,gold]],0x49464b,'glass','stone')
  for(let j=0;j<=24;j++){
   const x=116+j*1.5
-  box(x,6.35,9.79,.068,3.22,.16,0x252936)
   box(x,8.67,9.88,.065,1.82,.13,steel)
  }
  for(const y of [5.02,7.69,9.48])box(134,y,9.79,36,.105,.19,steel)
@@ -185,26 +193,35 @@ export function harbor(scene,car){
   box(x,.56,8.78,.5,.21,.08,0x282430)
  }
  // Split glazed and stone elevations on the west face of the plaza tower.
- row(shops.plaza,[['88 조개구이',cream,red],['타워 횟집',navy,gold],['바다뷰',navy,'#76cef6']],0x556071,'glass')
- box(170.54,20.1,24.44,1.12,40.2,9.22,0xbcb4a8)
+ row(shops.plaza,[['88 조개구이',cream,red],['타워 횟집',navy,gold],['바다뷰',navy,'#76cef6']],0x556071,'glass','siding')
+ kit.skin('stone',170.54,20.1,24.44,1.12,40.2,9.22,0xbcb4a8)
  for(let j=0;j<10;j++){
   const y=6.25+j*3.55
-  box(170.68,y-1.5,14.9,.71,.46,9.98,j%3?0x383949:0x989ba4)
-  for(let k=0;k<3;k++)box(169.93,y,22.3+k*2.15,.16,1.94,1.03,0x222938)
-  for(let k=0;k<3;k++)box(169.93,y-1.37+k*1.18,24.44,.14,.028,9.18,0x746f68)
+  box(170.68,y-1.5,14.9,.71,.46,9.98,j%3?0xcfd6d8:0x5d6a75)
+  for(let k=0;k<3;k++)kit.bays(169.96,y,22.3+k*2.15,1.1,1.94,-Math.PI/2,2)
  }
- for(let i=0;i<=8;i++)box(170.81,20,10+i*1.21,.29,40,.066,steel)
- for(let i=0;i<19;i++)box(171+i*1.5,20,9.87,.057,40,.18,steel)
- for(const [name,y,z,w,bg,fg] of [
-  ['88 조개구이',3.7,15,9.6,cream,red],['바다뷰',9.67,14.95,9.5,'#192746','#82ddec'],
-  ['조개구이',13.3,14.95,9.5,gold,red],['cafe ULT',16.5,24.4,8.8,cream,red],
-  ['RENDEZVOUS',26,14.9,9.6,'#202632',cream],['bread&co.',34,24.5,8.67,'#a8a097',cream]
- ])sign(name,z>20?169.74:170.22,y,z,w,1.47,bg,fg,-Math.PI/2)
+ for(const [name,y,z,w,bg,fg,sub] of [
+  ['88 조개구이',3.7,15,9.6,cream,red],['오션뷰 횟집',7.9,12.6,4.6,'#e9edf2','#2a4fae'],['해물찜 칼국수',7.9,17.4,4.6,'#1d1a17','#e3b45a'],
+  ['와인BAR',11.8,12.4,4,'#1b1410','#ff8a2b'],['뷰노래연습장',15.35,14.95,9,'#20232b','#7fb4ff'],['영해식당 활어회',18.9,14.95,9,'#1f2c3a','#ff8d70'],
+  ['puzzle.withme',26,14.9,9.3,'#1d2f66',cream],['RENDÉJÀ-VOUS',29.55,14.9,9.3,'#16181d',cream],['바다를 품은 카페',33.1,14.9,9.3,'#8fd0dc','#1d3b55'],['bread&co.',36.65,14.9,8.4,'#d6dadb','#6d7376','BAKERY CAFE'],
+  ['어시장횟집',9.7,24.4,8.8,'#2f86b5',cream,'오션뷰 3F'],['cafe ULT',13.25,24.4,6.4,'#7d8084',cream],['대한수산 조개구이',16.8,24.4,8.8,gold,'#7c1f4e','전체 바다가 보이는'],
+  ['Cafe Baetteo',23.9,24.4,7.6,'#1a1b20','#ff8a5c'],['RENDÉJÀ-VOUS',27.45,24.4,8.4,'#7d8084',cream],['카페아테라토 9F',31,24.4,8,'#26282d',cream],['bread&co.',34.55,24.5,8.2,'#7d8084',cream,'BAKERY CAFE']
+ ])sign(name,z>20?169.74:170.22,y,z,w,1.15,bg,fg,-Math.PI/2,sub)
+ // The stone shaft ends in an open frame above the roof.
+ for(const z of [20.3,28.6])box(172.5,42.2,z,5,4,.9,0xa9a49b)
+ box(172.5,44.6,24.44,5,.9,9.2,0xa9a49b)
  sign('은하수로',173.9,10.6,9.22,5.6,1.11,'#17568d',cream,Math.PI,'Eunhasu-ro')
  const [ka,kb,kl,kr,kh]=shops.kiosk
- box((ka+kb)/2,kh/2,(kl+kr)/2,kb-ka,kh,kr-kl,0xc1c1b7)
- box(122.5,kh,-24,7.5,.21,16.5,0x707c84)
- windowRow(118.92,1.73,-24,15,3,-Math.PI/2,1,2)
+ const kx=(ka+kb)/2,kz=(kl+kr)/2
+ kit.skin('siding',kx,kh/2,kz,kb-ka,kh,kr-kl,0xc1c1b7)
+ box(kx,kh,kz,kb-ka+.9,.21,kr-kl+.9,0x707c84)
+ windowRow(ka-.02,1.73,kz,kr-kl-1,3,-Math.PI/2,0,2)
+ // Shopfront towards the street, service side towards the square.
+ windowRow(kx,1.73,kr+.02,kb-ka-.6,3,0,0,1)
+ box(kx,3.32,kr+.6,kb-ka-.2,.1,1.3,blue);box(ka-.6,3.32,kz,1.3,.1,kr-kl-.4,blue)
+ kit.service(kb+.02,kz,Math.PI/2,kr-kl-1,3)
+ for(const s of [-1,1]){kit.place('louver',kx+s*1.6,1.9,kl-.02,Math.PI);kit.place('ac',kx+s*1.6,.1,kl-.02,Math.PI)}
+ kit.place('cooler',kx,kh+.1,kz+4,Math.PI/2)
  for(let j=0;j<8;j++)box(94+j*3,-.015,-31,.12,.018,6,ivory)
  for(let j=0;j<24;j++){
   const x=-46+j*3.32
@@ -283,6 +300,7 @@ export function harbor(scene,car){
  const batch=new T.InstancedMesh(unit,portSurface(),parts.length)
  parts.forEach(([m,c],i)=>{batch.setMatrixAt(i,m);batch.setColorAt(i,c)})
  batch.castShadow=batch.receiveShadow=true;group.add(batch)
+ kit.finish(group)
  return group
 }
 
@@ -366,7 +384,7 @@ function waterfront(group,box,sign){
  }
 }
 function terminal(box,sign){
- const metal=0x557381,cream=0xece8dc,gold=0xefba42
+ const cream=0xece8dc,gold=0xefba42
  function beam(frame,d,r,y,length,h,width,color){
   const [x,z]=frame.at(d,r)
   box(x,y,z,length,h,width,color,frame.yaw)
@@ -378,11 +396,6 @@ function terminal(box,sign){
   line(0,.063,.013,.12,gold)
   line(4.95,.052,.018,2.23,0xb2aaa2)
   line(3.84,.073,.012,.13,cream)
-  for(let d=start+8;d<end-8;d+=28){
-   beam(frame,d,5.96,3.2,.14,6.4,.14,metal)
-   beam(frame,d,5.25,6.35,.24,.13,1.6,metal)
-   beam(frame,d,4.6,6.26,.37,.09,.72,cream)
-  }
  }
 }
 export function makeSea(sun){

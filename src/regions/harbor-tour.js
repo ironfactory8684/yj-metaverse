@@ -141,7 +141,7 @@ export function harborTour({port,sea,cam,keys,reset,leave,visit}){
  function nearby(p,walk,pan){
   kind=''
   if(state)return
-  shop=pan===9?terraceShops[1]:!pan&&walk?shopAt(...portLocal(p.x,p.z)):null
+  shop=pan===9?terraceShops[0]:!pan&&walk?shopAt(...portLocal(p.x,p.z)):null
   if(shop)kind='shop'
   else if(walk||pan){
    gate=distance(p,gates[0])<distance(p,gates[1])?0:1

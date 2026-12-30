@@ -106,7 +106,7 @@ export function visitors(group){
 }
 
 export function storefrontDetails(box,sign){
- for(const x of [89,95,102,130]){
+ for(const x of [89,95,102,128.9]){
   for(let i=0;i<3;i++){
    const y=.17+i*.33
    box(x,y,9.31,.91,.31,.69,i===1?0x35677d:0xe0ddd1)

@@ -1,7 +1,7 @@
 // Equal frontage bays in the 27 m terrace. The order follows increasing street x.
 export const terraceShops=[
- {key:'cu',name:'CU',x:70.125},
- {key:'bakery',name:'자연도소금빵',x:76.875},
+ {key:'bakery',name:'자연도소금빵',x:70.125},
+ {key:'cu',name:'CU',x:76.875},
  {key:'dalim',name:'달임빵',x:83.625}
 ]
 export const shopFacing=-Math.PI/2+.136
