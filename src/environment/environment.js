@@ -21,6 +21,7 @@ export function environment({scene,ambient,sky,sea,sun}){
  }
  return {
   get isNight(){return !!night},
+  get cloud(){return cloud},
   select(time,weather){
    night=time==='night'?1:0
    dusk=time==='sunset'

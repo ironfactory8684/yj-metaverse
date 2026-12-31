@@ -746,12 +746,32 @@ if(query.has('seawall')){
  const p=shoreAt(320,10);setFoot(p,p.yaw-PI/2)
 }
 if(start==='씨사이드파크'&&query.has('railview'))panorama=Math.max(0,railViews.findIndex(v=>v?.[5]===query.get('railview')?.replace('하늘구름광장 전망대','하늘구름광장 전경')))
+// New Year fireworks: automatically on 31 December and 1 January, or any day with ?fireworks.
+const festive=()=>query.has('fireworks')||onSeason(live?.now()??Date.now())
+const fire=festive()?fireworks(scene,{touch:matchMedia('(pointer:coarse)').matches,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,sea:sea.material.uniforms}):null
+if(fire)sea.material.uniforms.glowFrom.value.copy(fireworks.source)
+const fireButton=recreationButton('fireworks','🎆 불꽃놀이 보러 가기',()=>{
+ if(canWatchFire())watchFire()
+ else if(nearFire())fire.toggleSound()
+})
+const nearFire=()=>climate.isNight&&distanceTo(player.position.x,player.position.z)<900
+const canWatchFire=()=>!nearFire()&&!indoor&&!busTrip&&!passenger&&!waiting&&!accessMotion&&!zip.active&&!gravity.racing&&stayStep<0&&!meal&&['walk','car'].includes(mode)
+function watchFire(){
+ jump(places.find(p=>p.label==='하늘구름광장'))
+ const spot=viewpoint();setFoot(spot,spot.yaw);pitch=.33;panorama=0
+ advanceSun.night();climate.select('night','clear')
+}
+function drawFire(){
+ if(!fire)return
+ fire.update(cam,live.now(),{night:climate.isNight?1:0,cloud:climate.cloud,running:festive()&&!indoor})
+}
 if(start==='영종진'){
  const stop=['','pavilion','monument','stage','museum','pottery','wall','sea','beach','forest','coast','toilet','parking','ticket','bike','approach','portico','steps','rail-plaza','rail-entry','stage-walk','parking-map','rail-map','roof','garden','overview','stage-map','plaza-map','garden-map','paths-map','monument-entry','taepyeong-front','coast-deck','sea-west','plaza-deck','stage-west','stage-east','stage-bank','beach-east','beach-rail','sky-forest','sky-pavilion'].indexOf(query.get('jin'))
  if(stop>0)panorama=stop
 }
 let streetViews=cityViews
 import {t1Flights,t1Routes,flights,t2Routes,t2Flights,rise,floorName} from './airport/escalators.js'
+import {fireworks,onSeason,viewpoint,distanceTo} from './landmarks/fireworks.js'
 import {firstView,firstStops} from './airport/t1-art.js'
 import {artView,stops as artStops} from './airport/t2-art.js'
 import {terminalHall} from './airport/terminal-hall.js'
@@ -2598,6 +2618,8 @@ function hud(){
  document.body.classList.toggle('rail-trip',!!indoor?.hall.updateRail)
  document.body.classList.toggle('aboard',!!indoor?.aboard)
  railButton.hidden=byRail()<0
+ fireButton.hidden=!fire||!festive()||!!indoor||!nearFire()&&!canWatchFire()
+ if(!fireButton.hidden)fireButton.textContent=nearFire()?(fire.sounding?'🔇 불꽃 소리 끄기':'🔊 불꽃 소리 켜기'):'🎆 불꽃놀이 보러 가기'
  if(!onFoot()&&pad.power)pad.reset()
  document.body.classList.toggle('onfoot',onFoot())
  const action=shoreAction()
@@ -2791,6 +2813,8 @@ if(live)together({live,visit:visitPerson,placeName:p=>places.reduce((best,q)=>{
  return d<best.d?{d,label:q.label}:best
 },{d:Infinity}).label})
 await loadingStage('첫 장면을 그리고 있어요')
+// A plain visit opens on the fireworks. Links to other places keep their own view and daylight.
+if(fire&&festive()&&(query.has('fireworks')||!location.search)){watchFire();announce('씨사이드파크 앞바다에서 새해 불꽃놀이가 한창이에요')}
 const music=showMusic($('hud'))
 let last=performance.now()
 function frame(now){
@@ -2817,7 +2841,7 @@ function frame(now){
     sun.target.position.set(cam.position.x,0,cam.position.z)
     sun.position.copy(sun.target.position).add(sunOffset)
     terrain(cam.position.x,cam.position.z,clock)
-    climate.render(cam,clock)
+    climate.render(cam,clock);drawFire()
     reflectPort(cam,now)
     renderer.render(scene,cam)
    }
@@ -2864,6 +2888,7 @@ function frame(now){
   // Several lookAt calls can leave the intermediate pose in the cached matrix.
   cam.updateMatrix()
   if(!indoor)climate.render(cam,clock)
+  drawFire()
   if(inCarView()&&dashboard)dashboard.rearView(renderer,scene,now)
   if(!indoor)reflectPort(cam,now)
   renderWorld(indoor?.hall.scene??scene,cam,!indoor&&climate.isNight&&quality.level===0)
