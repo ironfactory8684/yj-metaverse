@@ -34,6 +34,12 @@ const assert=require('node:assert/strict')
      }
      keys.shift=false;tick(0);hud()
      return {mode,y:player.position.y,x:player.position.x,rideDistance}
+    }
+    window.climb=()=>{
+     setFoot({x:7095.95,z:16},Math.PI/2)
+     for(let i=0;i<400&&player.position.z<24.8;i++)explore(.05,1)
+     tick(0);hud()
+     return {y:player.position.y,z:player.position.z}
     }`})
   })
   await p.goto(BASE+'/?jin')
@@ -46,9 +52,13 @@ const assert=require('node:assert/strict')
    if(i)assert.ok(await p.locator('body.viewing').count())
   }
   await p.keyboard.press('Escape')
-  const top=await p.evaluate(()=>window.advance(1400))
+  // Walk up to the pavilion, then climb the western stair under its end bay.
+  const near=await p.evaluate(()=>window.advance(1400))
+  console.log(near)
+  assert.ok(near.x>7090&&near.y>16&&near.y<16.2)
+  const top=await p.evaluate(()=>window.climb())
   console.log(top)
-  assert.ok(top.x>7100&&top.y>=19)
+  assert.ok(Math.abs(top.y-19.2)<.01&&top.z>24)
   await p.screenshot({path:'/tmp/yjjintop.png'})
   await p.setViewportSize({width:390,height:844})
   await p.click('#pan')

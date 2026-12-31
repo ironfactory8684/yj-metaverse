@@ -218,8 +218,12 @@ export function jinFloor(x,z,previous){
  const stair=gateFloor(x,z)
  if(stair!==undefined)return stair
  if(Math.abs(x)<16&&z>=-31&&z< -7)return 16.075
- if(Math.abs(x)<7.4&&Math.abs(z)<4.3)return previous<18?16.08:19.2
- if(x>=-14&&x<=-7.4&&Math.abs(z)<1.5)return 16.08+Math.floor((x+14)/.33)*.156
+ if(Math.abs(x)<8.6&&Math.abs(z)<5.6){
+  const {x:middle,half,start,end,tread,open}=pavilionStair
+  if(Math.abs(Math.abs(x)-middle)<half&&z>=start&&z<end&&(z>=open||previous<18))
+   return 16.08+Math.min(18,Math.floor((z-start)/tread)+1)*3.12/18
+  return previous<18?16.08:19.2
+ }
  if(Math.hypot(x+51,z+40)<16)return 15.14
  const d=Math.hypot(x+157,z-52),a=Math.atan2(-(z-52),-(x+157))
  if(d<8)return stageBase+stageLip
@@ -239,11 +243,23 @@ export function jinBlocked(x,z,y){
  if(x< -190&&z>52&&nearLine(museumWall,x,z,.68))return true
  if(z>90&&x< -191&&nearLine(seawardRail,x,z,.49))return true
  if(x< -305&&z>110&&plazaBlocked(x,z))return true
- if(Math.abs(x)<7.5&&Math.abs(z)<4.5){
-  for(const col of [-6,-2,2,6])if(Math.abs(x-col)<.62&&Math.abs(Math.abs(z)-3.4)<.62)return true
-  if(y>=18&&Math.abs(z)>3.55)return true
+ return pavilionBlocked(x,z,y)
+}
+// Two stairs climb towards the sea under the end bays, as in scripts/taepyeongnu-kit.py.
+const pavilionStair={x:6.05,half:.6,start:-3.4,end:1.46,tread:.27,open:-2.5}
+function pavilionBlocked(x,z,y){
+ const u=Math.abs(x),v=Math.abs(z),up=y>=18
+ if(u>9||v>6)return false
+ if(up&&(u>8.25&&u<9||v>5.25&&v<6))return true
+ // Granite posts below, timber columns above.
+ const gap=up?.36:.55
+ for(const a of [1.65,4.95,7.2])for(const b of [0,2.1,4.2]){
+  const outer=a===7.2||b===4.2
+  if((outer||!up&&b===2.1)&&Math.abs(u-a)<(outer?gap:.42)&&Math.abs(v-b)<(outer?gap:.42))return true
  }
- return false
+ const {x:middle,half,start,end,open}=pavilionStair,side=Math.abs(u-middle)
+ if(side>=half&&side<half+.16&&z>start&&z<end)return true
+ return side<half&&(up?z>open-.2&&z<open&&y>19:z>=end&&z<end+.16)
 }
 
 // Approximate terrace above the parking approach, in local metres.

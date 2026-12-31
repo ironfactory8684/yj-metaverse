@@ -27,6 +27,7 @@ export const railViews=[null,railView(-13,2.1,11,-.66,0,'레일바이크 승강�
 export {jinViews} from '../landmarks/jin-park.js'
 import {jinPark} from '../landmarks/jin-park.js'
 import {nearPath,pavilionWall,nearLine} from '../landmarks/jin-layout.js'
+import {taepyeongnu} from '../landmarks/taepyeongnu.js'
 export function parks(scene,lotCar){
  const root=new T.Group()
  scene.add(root)
@@ -230,84 +231,10 @@ function terrace({box,tree,pole,sign,group,rand}){
    box(a,y+1.15,b,w+.035,.18,.86,0xcfc6b3,yaw)
   }
  }
- const red=0x792c23,jade=0x214e40,tile=0x252830
- for(const x of [-6,-2,2,6])for(const z of [-3.4,3.4]){
-  box(x,17.51,z,.83,2.96,.83,0xc2beb4)
-  box(x,16.25,z,1.05,.35,1.05,0xa8a59e)
-  box(x,18.79,z,1.05,.4,1.05,0xb0afa7)
- }
- for(let i=0;i<20;i++){
-  const x=-13.84+i*.33,y=16.08+.156*i
-  box(x,y-.08,0,.35,.16,3,0x894930)
-  for(const s of [-1,1]){
-   box(x,y+.84,s*1.53,.41,.1,.11,red,0,.44)
-   if(i%3===0)box(x,y+.4,s*1.53,.1,.9,.1,red)
-  }
- }
- box(0,18.92,0,15.1,.46,8.65,0x693b28)
- const baseBox=box
- function upper(x,y,z,...args){baseBox(x,y+2.51,z,...args)}
- for(let i=-24;i<=24;i++)upper(i*.29,16.64,0,.28,.1,8,0x995d39)
- for(const x of [-6,-2,2,6])for(const z of [-3.4,3.4]){
-  upper(x,16.9,z,.86,.5,.86,0x99978e,0,0,pole)
-  upper(x,18.86,z,.54,3.6,.54,red,0,0,pole)
-  for(let i=0;i<4;i++)upper(x,20.2+i*.22,z,.8+i*.32,.23,.85+i*.49,[jade,red,0x58927d,jade][i])
- }
- for(const z of [-3.4,3.4]){
-  for(let i=0;i<4;i++)upper(0,20.45+i*.19,z,15,.19,.48,[red,jade,0xe1aa56,jade][i])
-  for(let i=-20;i<=20;i++)upper(i*.3,17.1,z,.085,.88,.085,red)
-  for(const x of [-4,0,4])upper(x,17.52,z,4.3,.12,.15,red)
- }
- // Swept hip roof with raised corners, individual tile rolls and painted rafters.
- for(const side of [-1,1])for(let i=0;i<25;i++){
-  const t=i/24,w=5.2+4*t,z=side*5.8*t,y=24.2-5.2*t+2.3*t*t
-  for(let j=-29;j<=29;j++){
-   const u=j/29,lift=.86*t*u**6
-   upper(w*u,y+lift,z,w/28,.24,.4,j%2?tile:0x414956,0,0,undefined,side*(.8-.7*t))
-   if(i===24){
-    upper(w*u,y+lift-.23,z,w/28,.23,.33,j%2?jade:0xc08441)
-    upper(w*u,y+lift-.4,z-side*.53,.17,.16,1.4,j%2?0x37655a:0xd4dfc3)
-   }
-  }
- }
- for(const side of [-1,1]){
-  for(let j=-30;j<=30;j++){
-   const u=j/30,lift=.86*u**6,x=u*9.2
-   upper(x,21.34+lift,side*5.9,.21,.52,.21,tile,0,0,pole,Math.PI/2)
-   upper(x,21.34+lift,side*6.17,.15,.025,.15,0x646456,0,0,pole,Math.PI/2)
-   upper(x,20.97+lift,side*5.98,.107,.033,.107,0xe5cc94,0,0,pole,Math.PI/2)
-  }
-  for(let j=-7;j<=7;j++){
-   upper(j,17.15,side*3.68,.125,1.07,.125,red)
-   upper(j,17.71,side*3.68,.16,.08,.16,0x432f24)
-  }
-  for(const y of [16.89,17.24,17.57])upper(0,y,side*3.68,14.6,.1,.125,red)
-  for(const x of [-6,-2,2,6]){
-   for(let k=-2;k<=2;k++)upper(x+.33*k,20.47+.08*Math.abs(k),side*3.95,.23,.29,1.41,k%2?0x81352c:jade)
-  }
- }
- for(const s of [-1,1]){
-  for(let i=0;i<24;i++)upper(s*6.1,21.3+i*.12,0,.22,.14,8.5-i*.35,red)
-  for(let i=0;i<16;i++)upper(s*(6.1+i*.19),21.84-i*.045,0,.28,.2,8.4+i*.18,tile)
- }
- upper(0,24.5,0,11,.48,.48,tile)
- sign('太 平 樓',0,22.87,4.62,3.6,1.1)
- // Gun carriages flanking the pavilion, facing the channel.
- for(const x of [-11,11]){
-  box(x,16.49,7,1.42,.54,2.1,0x563421)
-  for(const side of [-1,1]){
-   box(x+side*.55,16.85,7,.19,.58,1.7,0x72452b)
-   for(const z of [6.4,7.6])box(x+side*.74,16.38,z,.57,.18,.57,0x342e27,0,1.57,pole)
-  }
-  for(const [z,r,len] of [[7.4,.55,2.85],[6.1,.68,.33],[7,.62,.12],[8.78,.65,.22],[8.9,.43,.025]])
-   box(x,17.1+(z-7)*.14,z,r,len,r,z===8.9?0x08090a:0x252d30,0,0,pole,1.43)
- }
- for(const side of [-1,1])for(let i=-17;i<=17;i++){
-  const x=i*.39
-  upper(x,19.95,side*3.45,.31,.26,.61,i%2?jade:0x973b24)
-  upper(x,19.95,side*3.78,.15,.15,.05,0xf0b551,0,.785)
- }
- sign('太 平 樓',0,22.87,-4.62,3.6,1.1,Math.PI)
+ taepyeongnu(group)
+ // Low timber fence in front of the western guns. The promenade passes the eastern ones.
+ for(const x of [-9.6,-11.95,-14.3])box(x,16.42,9.4,.13,.72,.13,0x5e3129)
+ for(const y of [16.4,16.64])box(-11.95,y,9.4,4.8,.1,.07,0x6b392f)
 }
 
 function railway(tools){

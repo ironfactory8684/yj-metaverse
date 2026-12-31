@@ -19,6 +19,30 @@ test('all branches of the Jin park walk are traversable',()=>{
   }
  }
 })
+test('both pavilion stairs lead up to the deck and back, and the rails hold',()=>{
+ const walk=(points,y)=>{
+  let [x,z]=points[0]
+  for(const [u,v] of points.slice(1)){
+   const n=Math.ceil(Math.hypot(u-x,v-z)/.1),dx=(u-x)/n,dz=(v-z)/n
+   for(let i=0;i<n;i++){
+    if(!canWalk(7102+x+dx,23+z+dz,y))return {x,z,y,stopped:true}
+    x+=dx;z+=dz;y=floorAt(7102+x,23+z,y)
+   }
+  }
+  return {x,z,y}
+ }
+ for(const s of [-1,1]){
+  const up=[[s*6.05,-7],[s*6.05,3],[0,3],[0,-4.8]]
+  assert.equal(walk(up,16.08).y,19.2)
+  const down=walk(up.slice().reverse(),19.2)
+  assert.ok(!down.stopped&&Math.abs(down.y-16.08)<.02,JSON.stringify(down))
+  // Rails around the deck and the stair opening, and the closed back of the stair.
+  for(const line of [[[0,3],[0,7]],[[0,3.2],[s*10,3.2]],[[s*3,-1],[s*7,-1]],[[s*6.05,-3.2],[s*6.05,0]]])
+   assert.ok(walk(line,19.2).stopped,JSON.stringify(line))
+  assert.ok(walk([[s*6.05,4],[s*6.05,0]],16.08).stopped)
+ }
+ assert.ok(!walk([[0,-8],[0,8]],16.08).stopped)
+})
 test('ground and upper deck are separate walk surfaces',()=>{
  assert.equal(floorAt(7102,23,16),16.08)
  assert.equal(floorAt(7102,23,19),19.2)
