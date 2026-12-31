@@ -406,7 +406,7 @@ export function makeSea(sun){
   fog:true,
   uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),time:{value:0},lightDir:{value:light},
    wake:{value:new T.Vector4()},thrust:{value:0},mirrorOn:{value:0},mirrorMap:{value:null},mirrorVP:{value:new T.Matrix4()},
-   night:{value:0},overcast:{value:0}},
+   night:{value:0},overcast:{value:0},glow:{value:new T.Color(0)},glowFrom:{value:new T.Vector3()}},
   vertexShader:`varying vec3 wp;
   #include <fog_pars_vertex>
   void main(){
@@ -417,7 +417,7 @@ export function makeSea(sun){
   }`,
   fragmentShader:`varying vec3 wp;
   uniform float time,night,overcast;
-  uniform vec3 lightDir;
+  uniform vec3 lightDir,glow,glowFrom;
   uniform vec4 wake;
   uniform float thrust,mirrorOn;
   uniform sampler2D mirrorMap;
@@ -474,6 +474,9 @@ export function makeSea(sun){
     dark+=vec3(.025,.046,.055)*(silt-.25);
     dark+=vec3(.57,.78,1.)*(.07*pow(spec,7.)+.24*pow(spec,42.)+1.15*pow(spec,440.));
     col=mix(col,dark,night);
+    // Fireworks stretch into coloured streaks on the ripples.
+    float fire=clamp(dot(r,normalize(glowFrom-wp)),0.,1.);
+    col+=glow*(.05*pow(fire,5.)+.3*pow(fire,40.));
    }
    if(overcast>0.){
     vec3 gray=mix(vec3(.165,.239,.26),vec3(.5,.57,.61),.14*silt+f*.78);
