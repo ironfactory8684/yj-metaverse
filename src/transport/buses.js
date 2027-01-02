@@ -2,6 +2,7 @@ import {terrainHeight} from '../terrain/elevation.js'
 import {alignVehicle} from '../player/steering.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 import {routes,busAt,boarding,arrivals} from './bus-service.js'
+import {loadCityBus,cityBusReady,cityBus} from './city-bus.js'
 
 const cube=new T.BoxGeometry(),wheel=new T.CylinderGeometry(.49,.49,.34,20)
 const blue=0x1968bd,glass=0x142e42,white=0xf1f5f4
@@ -146,10 +147,32 @@ function livery(n){
  if(n.startsWith('M'))return 0x148cb1
  if(/^(영종|무의)/.test(n))return 0x539c48
  if(/^(e음|22\d\d)/.test(n))return 0x14a578
- if(['111','117','304','306','307','320'].includes(n))return 0xc94240
+ if(['304','307','320'].includes(n))return 0x1f66cc
+ if(['111','117','306'].includes(n))return 0xc94240
  return blue
 }
+// The boxes stand in for the full model far away and until it has loaded.
 export function coach(number){
+ const lod=new T.LOD(),far=simpleCoach(number),last=new T.Vector3()
+ let near
+ lod.addLevel(far,0)
+ loadCityBus().catch(e=>console.warn('Coach fallback',e))
+ lod.update=camera=>{
+  if(!near&&cityBusReady()&&lod.getWorldPosition(new T.Vector3()).distanceTo(camera.position)<60){
+   near=cityBus(number,{color:livery(number),to:(destinations[number]??'').split(' · ')[0],from:'영종',riders:14})
+   lod.levels[0].distance=70;lod.levels[0].hysteresis=.1;lod.addLevel(near,0)
+   near.updateMatrixWorld(true)
+  }
+  T.LOD.prototype.update.call(lod,camera)
+  if(near?.visible){
+   const metres=lod.position.distanceTo(last)
+   if(metres<5)near.userData.roll(metres)
+  }
+  last.copy(lod.position)
+ }
+ return lod
+}
+function simpleCoach(number){
  const g=new T.Group()
  const box=(...args)=>part(g,...args)
  box(0,1,0,2.45,1.36,10.7,livery(number))

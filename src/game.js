@@ -120,6 +120,11 @@ import {refineRoads} from './map/district-roads.js'
 import {district,cityPoint,cityViews,direction} from './regions/district.js'
 import {extendSouth,southern,onCrossing,southAt} from './regions/south.js'
 extendSouth(data,await (await fetch('assets/data/south.json')).json())
+import {extendUnseo,forestTrees,propAt} from './regions/unseo-layout.js'
+import {unseoStreets} from './regions/unseo-street.js'
+import {peaceForest} from './regions/peace-forest.js'
+import {unseoLandmarks} from './landmarks/unseo.js'
+extendUnseo(data,await (await fetch('assets/data/unseo.json')).json())
 await loadingStage('도로와 건물을 배치하고 있어요')
 refineRoads(data)
 prepareGateways(data)
@@ -153,7 +158,7 @@ import {bmwViews,drivingCenter} from './landmarks/bmw.js'
 bmwSite(data)
 const bmw=drivingCenter(scene,lotCar,data)
 park981Site(data)
-data.cityTrees.push(...plazaTrees())
+data.cityTrees.push(...plazaTrees(),...forestTrees(data.unseo,data.buildings,data.roads))
 const gravityPark=park981(scene,lotCar)
 const net=network(data.roads),places=locations(net)
 const terminalEdges=new Set(net.edges.filter(e=>terminalRoad(e)||e.name===trackName).flatMap(e=>[e,e.reverse]))
@@ -212,6 +217,7 @@ const player=car(0xe12217,true),driver={path:[],target:null}
 const guide=guidance({net,driver,laneOffset})
 const winterMode=new URLSearchParams(location.search).has('winter')||[11,0,1].includes(new Date().getMonth())
 const visitors=winterMode?winterVisitors(scene):null
+const unseoTown=unseoStreets(scene,data,avatar,winterMode),updateForest=peaceForest(scene,data),updateLandmarks=unseoLandmarks(scene)
 const animatePerson=avatar(scene,winterMode?0:null),parkedCar=car(0xe12217,true)
 let portrait=false
 let parkedRoad=null,accessMotion=null,walkVelocity=0,cameraReturn=null
@@ -264,7 +270,7 @@ function unseoLocal(x,z){
  const c=cos(-1.022),s=sin(-1.022)
  return {u:(x+595)*c+(z+240)*s,v:-(x+595)*s+(z+240)*c}
 }
-const canWalk=(x,z,y)=>campWalk(x,z)&&stationOpen(x,z)&&(!west||west.outside(x,z))&&outsideGateways(x,z)&&(onCrossing(data,x,z)||unseoPlaza(x,z)||walkIsland(x,z,y))
+const canWalk=(x,z,y)=>campWalk(x,z)&&!unseoTown.blocked(x,z)&&!propAt(x,z)&&stationOpen(x,z)&&(!west||west.outside(x,z))&&outsideGateways(x,z)&&(onCrossing(data,x,z)||unseoPlaza(x,z)||walkIsland(x,z,y))
 let salon,busTrip=null,indoor=null
 let platformWalk=null,taxiOverview=null
 function canDrive(){
@@ -722,7 +728,11 @@ if(query.has('pier'))arriveAtPier()
 const unseoViews=[null,
  [-638,2.6,-266,.544,.095,'운서역 광장'],
  [-665,2.6,-350,-2.81,.115,'메가스타 영종'],
- [-635,78,-285,-2.533,-.275,'운서역 상권 전경']]
+ [-635,78,-285,-2.533,-.275,'운서역 상권 전경'],
+ [-668,2.3,-430,2.98,.13,'메가스타 영종 먹자골목'],
+ [-786,2.3,-476.8,3.13,.13,'운서역 술집 거리'],
+ [-880,2.6,-212,-.78,.2,'롯데마트 영종도점'],
+ [-598,2.6,-365,-2.64,.2,'메가스타 영종 유리 타워']]
 function approachView(t,r,y,angle,pitch,label){
  const [x,z]=approach.at(t,r)
  return [x,y,z,angle-approach.yaw,pitch,label]
@@ -2448,6 +2458,7 @@ function tick(dt){
  arex.visible=Math.hypot(center.x-2144,center.z+2448)<950
  buses.update(busTime,center,busTrip?.room)
  terrain(center.x,center.z,clock);signs(driver.e)
+ unseoTown.update(center.x,center.z,clock,dt);updateForest(center.x,center.z);updateLandmarks(center.x,center.z)
  if(skyBridge.group.visible)skyBridge.updateUsers(clock,center)
  advanceTraffic(dt,view,busTime/1000)
  if(mode==='car')heading+=wrap((driver.pose?.yaw??driver.e.angle)-heading)*(1-Math.exp(-dt*7))

@@ -74,6 +74,11 @@ export function initTerrain(data,net){
  }
  for(const {a,b,width,crossing} of net.edges)
   corridor(a.x,a.z,b.x,b.z,Math.ceil(width/(2*step))+1,crossing||a.level||b.level?2:1)
+ // Reclaimed flats with ground-level models: clear the area and its rim.
+ for(const ring of data.flats||[]){
+  fillGrid(mask,ring,0)
+  ring.forEach((p,i)=>corridor(...p,...ring[(i+1)%ring.length],1,2))
+ }
  for(const path of data.runways)for(let i=1;i<path.length;i++)corridor(...path[i-1],...path[i],5,2)
  const h=new Float32Array(mask.length)
  for(let j=1;j<rows-1;j++)for(let i=1;i<cols-1;i++){

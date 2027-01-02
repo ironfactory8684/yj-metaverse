@@ -15,3 +15,8 @@ pedestrian/card.png
 /.guestbook.json*
 /.race981.json*
 /.local-guestbook/
+
+# 홍보 영상 작업물과 업로드용 파일은 로컬에만 둔다
+/promo/
+/goods/
+/Yeongjong-Reels.mp4

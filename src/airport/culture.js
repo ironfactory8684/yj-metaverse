@@ -67,22 +67,7 @@ function horizon(two){
  })
 }
 function artist(group,soloist){
- const move=avatar(group)
- move.root?.traverse(m=>{
-  if(!m.isSkinnedMesh)return
-  const original=m.material,mat=m.material=original.clone()
-  const fabric=soloist?'vec3(.035,.037,.055)':'vec3(.098,.41,.74)'
-  mat.customProgramCacheKey=()=>'airport-'+fabric
-  mat.onBeforeCompile=(shader,renderer)=>{
-   original.onBeforeCompile(shader,renderer)
-   shader.fragmentShader=shader.fragmentShader.replace('diffuseColor.rgb=c*(1.+relief);',`
-    float costume=(1.-step(.5,region))*(1.-smoothstep(1.23,1.32,rest.y))*
-     (1.-smoothstep(.145,.185,abs(rest.x))*smoothstep(.86,.94,rest.y));
-    c=mix(c,${fabric}*(.82+folds+.2*seam),costume);
-    diffuseColor.rgb=c*(1.+relief);`)
-  }
- })
- return move
+ return avatar(group,soloist?{id:2,hair:'bun',top:'coat',topColor:0x17181d,inner:0xf1efea,bottom:'slim',pants:0x17181d,shoe:0x17181b}:{id:0,hair:'pony',top:'knit',topColor:0x3d78c4,bottom:'slim',pants:0x1e2a3f})
 }
 function pool(group,x,z,w,d,shade){
  const material=new T.ShaderMaterial({

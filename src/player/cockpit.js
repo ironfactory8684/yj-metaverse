@@ -125,7 +125,7 @@ export function cockpit(){
   wheel.rotation.z=-steer*3.7
   for(const i of occupied){
    if(i===seat||riders.has(i))continue
-   riders.set(i,avatar(scene))
+   riders.set(i,avatar(scene,i?{id:i}:null))
   }
   for(const [i,animate] of riders){
    const [x,z]=seats[i]

@@ -80,19 +80,9 @@ function concert(group,warm){
  }
  for(const i of [-1,0,1]){
   const rig=new T.Group();group.add(rig)
-  const dance=avatar(rig)
-  // Keep costume changes local to the performers.
-  dance.root?.traverse(m=>{
-   if(!m.isSkinnedMesh)return
-   const original=m.material,mat=m.material=original.clone()
-   const fabric=i===0?'1.4,.95,.3':warm?'.8,.12,.21':'.1,.83,1.1'
-   mat.customProgramCacheKey=()=>'concert-'+fabric
-   mat.onBeforeCompile=(shader,renderer)=>{
-    original.onBeforeCompile(shader,renderer)
-    shader.fragmentShader=shader.fragmentShader.replace('vec3(.75,.69,.59)','vec3('+fabric+')')
-     .replace('vec3(.048,.092,.156)','vec3(.034,.028,.063)')
-   }
-  })
+  // The singer shines in gold, the dancers match the song.
+  const fabric=i===0?0xe8b84a:warm?0xb8324a:0x2aa7c4
+  const dance=avatar(rig,{id:i+1,male:i>0?1:0,hair:i===0?'long':i<0?'part':'crop',top:'knit',topColor:fabric,bottom:'slim',pants:0x17161f,shoe:0x17161f,height:1,width:1})
   rig.scale.setScalar(i===0?1.05:.98)
   actors.push({dance,i,p:new T.Vector3(),pose:{gesture:'dance',phase:0}})
  }
