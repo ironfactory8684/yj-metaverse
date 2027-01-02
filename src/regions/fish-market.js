@@ -128,7 +128,7 @@ export function fishMarket(tourist=false){
    add(7.68*d,1.1,z,1.26,2.16,4.38,0x99b1b8)
    for(let k=-2;k<3;k++)add(7.01*d,1.79,z+k*.79,.08,.65,.72,k%2?navy:ivory)
    if(j%2===0){
-    const actor=avatar(scene,null)
+    const actor=avatar(scene,{id:vendors.length+3,senior:vendors.length%2,male:vendors.length%3===2?1:0,hair:vendors.length%3===2?'crop':'perm',top:'knit',topColor:[0x7a3b4a,0x3f5d73,0x6d6a4a][vendors.length%3],bottom:'wide',pants:0x2b2d31,shoe:0x24443a,apron:0x1f5f7a})
     vendors.push([actor,new T.Vector3((tourist?3.92:6.74)*d,0,z),d>0?Math.PI:0])
    }
   }

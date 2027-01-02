@@ -98,10 +98,10 @@ function market(x,z,h,name,district){
 const bays=l=>Math.min(8,Math.max(1,Math.round(l/8)))
 const trim=[0x475356,0x655140,0x334350,0x41575c]
 const canvas=[0x194e4a,0x914037,0x283a52,0xb07c45]
-export function front(batch,solid,name,x,z,u,v,h,seed,showName=true,district='',verifiedName){
+export function front(batch,solid,name,x,z,u,v,h,seed,showName=true,district='',verifiedName,leased=false){
  const l=Math.hypot(u-x,v-z)
  if(l<6)return
- const title=verifiedName||name,titles=market(x,z,h,name,district)
+ const title=verifiedName||name,titles=leased?undefined:market(x,z,h,name,district)
  if(!titles&&!title)return
  const point=(d,r)=>[x+((u-x)*d-(v-z)*r)/l,z+((v-z)*d+(u-x)*r)/l]
  if(showName&&title&&(l>10||verifiedName)&&h>2.2&&(!titles||h>=6.4)){
@@ -193,18 +193,18 @@ export function asphalt(){
  }
  return road
 }
-export function highlights(scene,boards,solid){
+export function highlights(scene,solid){
  const parts=[],part=new T.Object3D()
  function box(x,y,z,w,h,d,color,angle=0){
   part.position.set(x,y,z);part.scale.set(w,h,d);part.rotation.y=-angle
   part.updateMatrix()
   parts.push([part.matrix.clone(),new T.Color(color)])
  }
- // Station plaza, glazing and the arch spanning the main entrance.
+ // Station plaza. The station itself comes from landmarks/unseo.js.
  const angle=-1.022,ax=Math.cos(angle),az=Math.sin(angle)
  const pt=(d,r)=>[-595+ax*d-az*r,-240+az*d+ax*r]
  const panel=(d,y,r,w,h,depth,color)=>{const [x,z]=pt(d,r);return box(x,y,z,w,h,depth,color,angle)}
- // Plaza paving, station entrances and bollards.
+ // Paving, bollards and planters.
  for(let i=-47;i<47;i++){
   for(let j=-78;j<0;j++){
    const v=(a,b)=>{const [x,z]=pt(a,b);return [x,-.083,z]}
@@ -224,59 +224,8 @@ export function highlights(scene,boards,solid){
    panel(i,.49,j-1.69,6,.13,.7,0x7d5132)
   }
  }
- panel(0,5,0,63,10,28,0x265160)
- for(let i=-16;i<=16;i+=8){
-  panel(i,1.9,-14.5,6.6,3.8,.55,0x132026)
-  for(let dx of [-3,0,3])panel(i+dx,1.9,-14.85,.11,3.8,.08,0xe3e4da)
-  panel(i,2,-14.9,6.6,.1,.12,0xa6c6df)
- }
- panel(0,4.8,-16,65,.42,7,0xdcdfe1)
- panel(0,4.64,-19.52,65,.24,.14,0x146da0)
- for(let i=-20;i<=20;i+=8){
-  panel(i,2.3,-18,.36,4.6,.36,0xd0d7d9)
-  panel(i+4,4.52,-18,3.8,.08,.34,0xfff6db)
- }
- for(let i=-16;i<=16;i+=8){
-  panel(i,3.55,-15.02,5.8,.35,.1,0x176492)
-  panel(i,1.26,-15.03,5.8,.09,.1,0xf5c94a)
-  panel(i,1.65,-15,.08,3.3,.2,0xd4dade)
- }
- for(let i=-30;i<=30;i+=3)panel(i,5,-14.15,.13,10,.2,0xced5db)
- for(let i=1;i<=10;i++)panel(0,i,-14.2,62,.08,.13,0x97a5a5)
- for(let i=-35;i<35;i++){
-  const y=d=>5+10*Math.cos(d*Math.PI/70)
-  const a=pt(i,-17),b=pt(i+1,-17),c=pt(i+1,16),d=pt(i,16)
-  const v=(p,h)=>[p[0],h,p[1]]
-  solid.quad(v(a,y(i)),v(b,y(i+1)),v(c,y(i+1)),v(d,y(i)),i%3?0xc4c7cb:0xadb5c1)
-  if(y(i)>9.9){
-   solid.quad(v(a,9.9),v(b,9.9),v(b,y(i+1)),v(a,y(i)),0x37616b)
-   solid.strip(a,b,.18,9.92,0xa5b1b2)
-  }
-  solid.quad(v(a,y(i)),v(b,y(i+1)),v(b,y(i+1)-.55),v(a,y(i)-.55),0xf4f4f1)
- }
- // Recessed glazed bays, aluminium door frames and the canopy soffit.
- for(let i=-30;i<30;i+=3){
-  panel(i+1.5,7.52,-14.06,2.87,4.84,.08,[0x375966,0x416373,0x3c5662][Math.abs(i/3)%3])
-  panel(i+1.5,9.62,-14.35,2.94,.19,.61,0xa4b7bd)
- }
- for(let i=-16;i<=16;i+=8){
-  for(const dx of [-1.5,1.5]){
-   panel(i+dx,1.68,-15.06,2.87,3.17,.055,0x2b4653)
-   panel(i+dx,1.29,-15.1,2.88,.12,.055,0xecd67e)
-   panel(i+dx,2.86,-15.1,2.88,.08,.055,0xbbc8c9)
-   panel(i+dx*.13,1.37,-15.16,.07,.75,.1,0xd5dede)
-  }
-  panel(i,3.7,-15.2,6.53,.56,.34,0x154b75)
-  panel(i,3.33,-15.22,6.53,.095,.52,0xd0dce2)
- }
- for(let i=-30;i<=30;i+=2){
-  panel(i,4.5,-16.83,.085,.23,5.2,0x8296a0)
-  if(i%6===0)panel(i,4.37,-16.97,.19,.07,3.9,0xfff3d5)
- }
  const batch=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.58}),parts.length)
  parts.forEach(([m,c],i)=>{batch.setMatrixAt(i,m);batch.setColorAt(i,c)})
  batch.castShadow=batch.receiveShadow=true
  scene.add(batch)
- label(boards,'A08   운서역  Unseo',pt(9,-17.4),pt(-9,-17.4),6.7,2.8)
- label(boards,'공항철도  1',pt(21,-17.4),pt(11,-17.4),5,1.65)
 }

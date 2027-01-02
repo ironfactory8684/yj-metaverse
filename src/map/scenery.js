@@ -4,6 +4,7 @@ import {scan} from '../landmarks/history-materials.js'
 import {roadWetness,cityNight,streetLights} from '../environment/city-lights.js'
 import {architecture,housingBlock} from './architecture.js'
 import {districtAt,verifiedName,nameFaces} from './commerce.js'
+import {tenanted,modelled} from '../regions/unseo-layout.js'
 import {vegetation} from '../nature/vegetation.js'
 import {bounds,terrainHeight,fillGrid} from '../terrain/elevation.js'
 import {parkStreet} from '../regions/park-streets.js'
@@ -211,7 +212,7 @@ function pave(e,ground,paving){
 export function scenery(scene,data,net,quality){
  const cells=new Map(),ground=new Batch(),paving=new Batch(),boards=new Batch()
  paving.section=true
- highlights(scene,boards,ground);boards.build(scene,signs)
+ highlights(scene,ground)
  function cell(x,z){
   const i=Math.floor(x/size),j=Math.floor(z/size),key=i+','+j
   if(!cells.has(key))cells.set(key,{i,j,roads:[],blocks:[],trees:[],group:null})
@@ -292,7 +293,7 @@ export function scenery(scene,data,net,quality){
    if(p[0][0]===1310.6&&p[0][1]===2286.9)continue // Incheon Bridge Memorial Hall
    const verified=verifiedName(p)
    const name=verified||names[p[0].join(',')]
-   if(replaces.has(p[0].join(',')))continue
+   if(replaces.has(p[0].join(','))||modelled.has(p[0].join(',')))continue
    if(neighborhood.draw(p,h))continue
    if(name==='운서역'||[7277.9,7168.3].includes(p[0][0])&&p[0][1]<0)continue
    // The multipolygon exterior covers the station approach. Preserve the south wing.
@@ -306,16 +307,16 @@ export function scenery(scene,data,net,quality){
    const titles=name&&nameFaces(p)
    solid.base=boards.base=faces[type].base=foundation
    solid.polygon(p,h,0xa3abb0)
-   const [cx,cz]=p[0],district=districtAt(cx,cz)
+   const [cx,cz]=p[0],district=districtAt(cx,cz),leased=tenanted.has(cx+','+cz)
    // Cache by small blocks so approaching a street does not rebuild a 420 m tile.
    const bx=Math.floor(cx/105),bz=Math.floor(cz/105),key=bx+','+bz
    if(!tile.facades.has(key))tile.facades.set(key,{x:(bx+.5)*105,z:(bz+.5)*105,blocks:[]})
-   tile.facades.get(key).blocks.push({p,h,name,foundation,seed,district})
+   tile.facades.get(key).blocks.push({p,h,name,foundation,seed,district,leased})
    for(let i=0;i<p.length;i++){
     const [x,z]=p[i],[u,v]=p[(i+1)%p.length]
     const w=Math.max(1,Math.round(Math.hypot(u-x,v-z)/3.5)),n=Math.max(1,Math.round(h/3.2))
     faces[type].quad([x,bottom,z,0,(bottom+.4)/12.8],[u,bottom,v,w/4,(bottom+.4)/12.8],[u,h,v,w/4,n/4],[x,h,z,0,n/4],color)
-    front(boards,solid,name,x,z,u,v,h,seed+i,titles?.has(i),district,verified)
+    front(boards,solid,name,x,z,u,v,h,seed+i,titles?.has(i),district,verified,leased)
    }
    solid.base=boards.base=faces[type].base=0
   }
@@ -400,9 +401,10 @@ export function scenery(scene,data,net,quality){
     }
    }else if(d<detailRange**2){
     const detail=new Batch()
-    for(const {p,h,name,foundation,seed,district} of block.blocks){
+    for(const {p,h,name,foundation,seed,district,leased} of block.blocks){
      detail.base=foundation
      architecture(detail,p,h,name,seed)
+     if(leased)continue
      for(let i=0;i<p.length;i++){
       const [a,b]=p[i],[u,v]=p[(i+1)%p.length]
       storefront(detail,name,a,b,u,v,h,seed+i,district)

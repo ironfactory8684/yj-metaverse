@@ -48,7 +48,7 @@ for(const page of ['index.html','loop.html','bus.html']){
  if(process.env.VERCEL)html=html.replace('</title>','</title><script defer src="/_vercel/insights/script.js"></script>')
  if(page==='index.html'){
   const hints=[...needed(built.get('src/game.js'))].map(file=>`<link rel="modulepreload" href="${url(file)}">`)
-  hints.push(...['assets/data/island.json','assets/data/south.json','pedestrian/actor.glb'].filter(f=>existsSync(f)).map(f=>`<link rel="preload" as="fetch" crossorigin href="${f}">`))
+  hints.push(...['assets/data/island.json','assets/data/south.json','assets/data/unseo.json','pedestrian/actor.glb','assets/models/people.glb'].filter(f=>existsSync(f)).map(f=>`<link rel="preload" as="fetch" crossorigin href="${f}">`))
   html=html.replace('<style>',hints.join('')+'\n<style>')
  }
  copy(page,html)

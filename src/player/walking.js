@@ -10,6 +10,7 @@ import {stationFloor} from '../transport/yeongjong-station.js'
 import {shorePoint} from '../transport/rail.js'
 import {beachHeight,jinHill,jinFloor,jinBlocked} from '../landmarks/jin-layout.js'
 import {relief,village,huts,walkDistance,mudHeight} from '../regions/south.js'
+import {onDeck} from '../regions/unseo-layout.js'
 import {deckHeight} from '../regions/coast-sites.js'
 import {terrainHeight} from '../terrain/elevation.js'
 const {cos,sin,PI,abs,hypot}=Math
@@ -97,6 +98,7 @@ export function walkable(data){
    return true
   }
   if(hill(u,v)<7&&blocks.get(Math.floor(x/50)*1000+Math.floor(z/50))?.some(r=>inside(x,z,r)))return false
+  if(data.ponds?.some(r=>inside(x,z,r))&&!onDeck(x,z))return false
   return data.land.some(r=>inside(x,z,r))
  }
 }

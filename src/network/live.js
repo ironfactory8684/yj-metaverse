@@ -2,6 +2,7 @@ import {alignVehicle} from '../player/steering.js'
 import {syncDeer} from '../regions/water-deer.js'
 import * as T from '../../node_modules/three/build/three.module.js'
 import {avatar} from '../player/avatar.js'
+import {stranger} from '../player/people.js'
 import {phrases,phraseTime,title} from './social.js'
 import {rideAt} from '../player/walking.js'
 import {bikeMotion,duration} from '../transport/timetable.js'
@@ -26,7 +27,7 @@ function label(background,color){
 }
 const speech=()=>{const s=label('#fff4d6','#17263a');s.sprite.visible=false;return s}
 function visitor(id){
- const group=new T.Group(),animate=avatar(group),position=new T.Vector3()
+ const group=new T.Group(),animate=avatar(group,stranger(id,[11,0,1].includes(new Date().getMonth()))),position=new T.Vector3()
  const name=label('#10283be0','hsl('+id*137+' 85% 76%)'),bubble=speech(),tag=name.sprite
  group.add(tag,bubble.sprite)
  return {group,animate,position,tag,name,bubble,dispose(){
